@@ -1,41 +1,32 @@
 @echo off
 chcp 65001 >nul
-title GodCar Automotive Platform — Launcher
+title GodCar Automotive Platform
 color 0B
+cd /d "%~dp0"
 
-echo =====================================================================
-echo                 🚗 GODCAR — AUTOMOTIVE PLATFORM
-echo =====================================================================
-echo.
-echo  [1/3] Налаштування середовища Node.js...
 set "PATH=C:\Program Files\nodejs;%PATH%"
 
-echo  [2/3] Запуск сервера Backend API (порт 4000)...
-start "GodCar [1] Backend API (Port 4000)" cmd /k "cd /d D:\GodCar\backend && set PATH=C:\Program Files\nodejs;%%PATH%% && npx tsx watch src/index.ts"
-
-echo  [3/3] Запуск клієнтського сайту Frontend (порт 3000)...
-start "GodCar [2] Frontend Next.js (Port 3000)" cmd /k "cd /d D:\GodCar\frontend && set PATH=C:\Program Files\nodejs;%%PATH%% && npm run dev"
-
-echo.
-echo  Зачекайте кілька секунд для ініціалізації...
-timeout /t 4 /nobreak >nul
-
-echo  Відкриваємо платформу GodCar у вашому браузері...
-start http://localhost:3000
-
-echo.
 echo =====================================================================
-echo   ✅ Платформа GodCar успішно запущена!
-echo.
-echo   🌐 Головний сайт:       http://localhost:3000
-echo   🛡️  Панель керування:    http://localhost:3000/admin
-echo   🔍 VIN-перевірка:       http://localhost:3000/vin-check
-echo   💼 Заявки клієнтів:     http://localhost:3000/admin/submissions
-echo.
-echo   Вхід адміністратора:
-echo   - Email:    admin@godcar.ua
-echo   - Пароль:   GodCarAdmin2026!
+echo                GODCAR - AUTOMOTIVE PLATFORM
 echo =====================================================================
 echo.
-echo  Щоб зупинити роботу серверів, просто закрийте відповідні вікна.
+echo  [1/2] Perevirka ta pidhotovka portiv 3000 i 4000...
+powershell -NoProfile -ExecutionPolicy Bypass -Command "foreach($c in Get-NetTCPConnection -LocalPort 3000,4000 -State Listen -EA SilentlyContinue){Stop-Process -Id $c.OwningProcess -Force -EA SilentlyContinue}"
+
+echo  [2/2] Zapusk GodCar v odnomu terminali (Backend + Frontend)...
+echo        - Backend API:  http://localhost:4000
+echo        - Frontend Web: http://localhost:3000
+echo.
+echo =====================================================================
+echo  Admin Credentials:
+echo  - Email:    admin@godcar.ua
+echo  - Password: GodCarAdmin2026!
+echo =====================================================================
+echo.
+echo  Vidkryvaiemo http://localhost:3000 u brauzeri cherez 5 sekund...
+echo.
+
+start "" cmd /c "timeout /t 5 /nobreak >nul & start http://localhost:3000"
+
+call npm run dev
 pause
