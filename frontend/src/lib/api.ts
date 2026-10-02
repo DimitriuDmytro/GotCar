@@ -1,0 +1,170 @@
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
+
+function buildQuery(params: Record<string, any> = {}): string {
+  const query = new URLSearchParams();
+  Object.entries(params).forEach(([key, val]) => {
+    if (val !== undefined && val !== null && val !== '' && val !== 'undefined') {
+      query.append(key, String(val));
+    }
+  });
+  return query.toString();
+}
+
+export async function apiRequest<T = any>(
+  endpoint: string,
+  options: RequestInit = {}
+): Promise<T> {
+  const token = typeof window !== 'undefined' ? localStorage.getItem('godcar_token') : null;
+
+  const headers: HeadersInit = {
+    'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(options.headers || {}),
+  };
+
+  const response = await fetch(`${API_URL}${endpoint}`, {
+    ...options,
+    headers,
+  });
+
+  const data = await response.json().catch(() => ({
+    success: false,
+    message: 'Не вдалося обробити відповідь сервера.',
+  }));
+
+  if (!response.ok) {
+    throw new Error(data.message || 'Сталася помилка при виконанні запиту.');
+  }
+
+  return data;
+}
+
+export const api = {
+  // Auth
+  login: (data: any) => apiRequest('/auth/login', { method: 'POST', body: JSON.stringify(data) }),
+  register: (data: any) => apiRequest('/auth/register', { method: 'POST', body: JSON.stringify(data) }),
+  getMe: () => apiRequest('/auth/me'),
+  updateProfile: (data: any) => apiRequest('/auth/profile', { method: 'PUT', body: JSON.stringify(data) }),
+
+  // Listings
+  getListings: (params: Record<string, any> = {}) => {
+    const q = buildQuery(params);
+    return apiRequest(`/listings${q ? `?${q}` : ''}`);
+  },
+  getListing: (id: string) => apiRequest(`/listings/${id}`),
+  trackContactClick: (id: string) => apiRequest(`/listings/${id}/contact-click`, { method: 'POST' }),
+  trackShare: (id: string) => apiRequest(`/listings/${id}/share`, { method: 'POST' }),
+
+  // File Uploads
+  uploadPhotos: async (files: File[]) => {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('godcar_token') : null;
+    const formData = new FormData();
+    files.forEach((f) => formData.append('photos', f));
+
+    const response = await fetch(`${API_URL}/upload/multiple`, {
+      method: 'POST',
+      headers: {
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: formData,
+    });
+
+    const data = await response.json().catch(() => ({
+      success: false,
+      message: 'Помилка обробки файлів.',
+    }));
+
+    if (!response.ok) {
+      throw new Error(data.message || 'Помилка завантаження фотографій.');
+    }
+
+    return data;
+  },
+
+  uploadVideo: async (file: File) => {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('godcar_token') : null;
+    const formData = new FormData();
+    formData.append('video', file);
+
+    const response = await fetch(`${API_URL}/upload/video`, {
+      method: 'POST',
+      headers: {
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: formData,
+    });
+
+    const data = await response.json().catch(() => ({
+      success: false,
+      message: 'Помилка обробки відео.',
+    }));
+
+    if (!response.ok) {
+      throw new Error(data.message || 'Помилка завантаження відео.');
+    }
+
+    return data;
+  },
+
+  // Submissions (Sell Car)
+  submitVehicle: (data: any) => apiRequest('/submissions', { method: 'POST', body: JSON.stringify(data) }),
+
+  // Interactions
+  toggleFavorite: (listingId: string) => apiRequest(`/interactions/favorites/toggle/${listingId}`, { method: 'POST' }),
+  getFavorites: () => apiRequest('/interactions/favorites'),
+  toggleLike: (listingId: string) => apiRequest(`/interactions/likes/toggle/${listingId}`, { method: 'POST' }),
+  getLiked: () => apiRequest('/interactions/likes'),
+  toggleComparison: (listingId: string) => apiRequest(`/interactions/comparisons/toggle/${listingId}`, { method: 'POST' }),
+  getComparisons: () => apiRequest('/interactions/comparisons'),
+  clearComparisons: () => apiRequest('/interactions/comparisons', { method: 'DELETE' }),
+
+  // Saved Searches & Notifications
+  saveSearch: (data: any) => apiRequest('/interactions/saved-searches', { method: 'POST', body: JSON.stringify(data) }),
+  getSavedSearches: () => apiRequest('/interactions/saved-searches'),
+  deleteSavedSearch: (id: string) => apiRequest(`/interactions/saved-searches/${id}`, { method: 'DELETE' }),
+  getNotifications: () => apiRequest('/interactions/notifications'),
+  markNotificationRead: (id: string) => apiRequest(`/interactions/notifications/${id}/read`, { method: 'PATCH' }),
+  markAllNotificationsRead: () => apiRequest('/interactions/notifications/read-all', { method: 'PATCH' }),
+
+  // Chat
+  getConversations: () => apiRequest('/chat/conversations'),
+  createConversation: (data: any) => apiRequest('/chat/conversations', { method: 'POST', body: JSON.stringify(data) }),
+  getMessages: (convId: string) => apiRequest(`/chat/conversations/${convId}/messages`),
+  sendMessage: (convId: string, data: any) => apiRequest(`/chat/conversations/${convId}/messages`, { method: 'POST', body: JSON.stringify(data) }),
+
+  // VIN Check
+  checkVin: (vin: string) => apiRequest('/vin/check', { method: 'POST', body: JSON.stringify({ vin }) }),
+
+  // Settings
+  getContactSettings: () => apiRequest('/settings/contact'),
+  getSiteSettings: () => apiRequest('/settings/site'),
+  getBrands: () => apiRequest('/settings/brands'),
+
+  // Admin
+  getDashboardStats: () => apiRequest('/admin/dashboard'),
+  adminGetUsers: (params?: any) => {
+    const q = buildQuery(params);
+    return apiRequest(`/admin/users${q ? `?${q}` : ''}`);
+  },
+  adminToggleBlockUser: (id: string) => apiRequest(`/admin/users/${id}/block`, { method: 'PATCH' }),
+  adminGetSubmissions: (params?: any) => {
+    const q = buildQuery(params);
+    return apiRequest(`/submissions${q ? `?${q}` : ''}`);
+  },
+  adminUpdateSubmissionStatus: (id: string, status: string, notes?: string) =>
+    apiRequest(`/submissions/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status, adminNotes: notes }) }),
+  adminConvertSubmission: (id: string) => apiRequest(`/submissions/${id}/convert-to-listing`, { method: 'POST' }),
+  adminPublishSubmissionDirect: (id: string) => apiRequest(`/submissions/${id}/publish-direct`, { method: 'POST' }),
+  adminCreateListing: (data: any) => apiRequest('/listings', { method: 'POST', body: JSON.stringify(data) }),
+  adminUpdateListing: (id: string, data: any) => apiRequest(`/listings/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  adminDeleteListing: (id: string) => apiRequest(`/listings/${id}`, { method: 'DELETE' }),
+  adminPublishListing: (id: string) => apiRequest(`/listings/${id}/publish`, { method: 'POST' }),
+  adminHideListing: (id: string) => apiRequest(`/listings/${id}/hide`, { method: 'POST' }),
+  adminUpdateContactSettings: (data: any) => apiRequest('/settings/contact', { method: 'PUT', body: JSON.stringify(data) }),
+  adminUpdateSiteSettings: (data: any) => apiRequest('/settings/site', { method: 'PUT', body: JSON.stringify(data) }),
+  adminGetTelegramSettings: () => apiRequest('/settings/telegram'),
+  adminUpdateTelegramSettings: (data: any) => apiRequest('/settings/telegram', { method: 'PUT', body: JSON.stringify(data) }),
+  adminTestTelegram: (data?: any) => apiRequest('/settings/telegram/test', { method: 'POST', body: JSON.stringify(data || {}) }),
+  adminGetReports: () => apiRequest('/admin/reports'),
+  adminCreateReport: (data: any) => apiRequest('/admin/reports', { method: 'POST', body: JSON.stringify(data) }),
+};

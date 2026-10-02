@@ -1,0 +1,25 @@
+{
+  "name": "godcar-platform",
+  "version": "1.0.0",
+  "description": "GodCar Premium Automotive Marketplace for Ukraine",
+  "scripts": {
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "build:backend": "npm --prefix backend run build",
+    "build:frontend": "npm --prefix frontend run build",
+    "prisma:seed": "npm --prefix backend run prisma:seed",
+    "prisma:push": "npm --prefix backend run prisma:push",
+    "prisma:generate": "npm --prefix backend run prisma:generate",
+    "test:rbac": "node test-rbac.cjs"
+  },
+  "keywords": [
+    "godcar",
+    "automotive",
+    "ukraine",
+    "marketplace",
+    "nextjs",
+    "prisma"
+  ],
+  "author": "GodCar Team",
+  "license": "ISC"
+}

@@ -1,0 +1,342 @@
+// GodCar Prisma Schema
+// Compatible with SQLite for standalone zero-dependency local development
+// and PostgreSQL for production / Docker
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String       @id @default(cuid())
+  email             String       @unique
+  passwordHash      String
+  phone             String?      @unique
+  role              String       @default("USER") // USER, ADMIN
+  isEmailVerified   Boolean      @default(false)
+  isPhoneVerified   Boolean      @default(false)
+  status            String       @default("ACTIVE") // ACTIVE, BLOCKED
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  profile           UserProfile?
+  favorites         Favorite[]
+  likes             Like[]
+  comparisons       Comparison[]
+  savedSearches     SavedSearch[]
+  notifications     Notification[]
+  listingViews      ListingView[]
+  conversations     Conversation[]
+  messagesSent      Message[]
+  submissions       VehicleSubmissionRequest[]
+  reports           Report[]
+  reviews           Review[]
+  adminLogs         AdminLog[]
+}
+
+model UserProfile {
+  id                     String   @id @default(cuid())
+  userId                 String   @unique
+  user                   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  firstName              String?
+  lastName               String?
+  avatarUrl              String?
+  city                   String?
+  notificationEmail      Boolean  @default(true)
+  notificationPush       Boolean  @default(true)
+  notificationPriceDrop  Boolean  @default(true)
+  notificationNewMatch   Boolean  @default(true)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+}
+
+model AdminLog {
+  id        String   @id @default(cuid())
+  adminId   String
+  admin     User     @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  action    String   // ADMIN_CREATED_LISTING, ADMIN_UPDATED_LISTING, ADMIN_DELETED_LISTING, ADMIN_PUBLISHED_LISTING, ADMIN_HIDDEN_LISTING, ADMIN_UPDATED_PRICE, ADMIN_BLOCKED_USER
+  entity    String   // Listing, User, Submission, Settings
+  entityId  String?
+  metadata  String?  // JSON string
+  createdAt DateTime @default(now())
+}
+
+model Brand {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  slug      String    @unique
+  logoUrl   String?
+  isPopular Boolean   @default(false)
+  createdAt DateTime  @default(now())
+
+  models    Model[]
+  listings  Listing[]
+}
+
+model Model {
+  id              String       @id @default(cuid())
+  brandId         String
+  brand           Brand        @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  name            String
+  slug            String
+  bodyTypeDefault String?
+  createdAt       DateTime     @default(now())
+
+  generations     Generation[]
+  listings        Listing[]
+
+  @@unique([brandId, name])
+}
+
+model Generation {
+  id        String    @id @default(cuid())
+  modelId   String
+  model     Model     @relation(fields: [modelId], references: [id], onDelete: Cascade)
+  name      String
+  yearFrom  Int
+  yearTo    Int?
+  createdAt DateTime  @default(now())
+
+  listings  Listing[]
+}
+
+model Listing {
+  id                 String         @id @default(cuid())
+  slug               String         @unique
+  title              String
+  brandId            String
+  brand              Brand          @relation(fields: [brandId], references: [id])
+  modelId            String
+  model              Model          @relation(fields: [modelId], references: [id])
+  generationId       String?
+  generation         Generation?    @relation(fields: [generationId], references: [id])
+  year               Int
+  priceUsd           Int
+  priceUah           Int
+  mileage            Int            // km
+  bodyType           String         // Sedan, SUV, Coupe, Hatchback, Wagon, Convertible, Pickup, Minivan
+  fuelType           String         // Petrol, Diesel, Hybrid, Electric, Gas/LPG
+  engineVolume       String         // e.g. "3.0"
+  enginePower        Int?           // hp
+  gearbox            String         // Automatic, Manual, Robot, Variator
+  driveType          String         // AWD, FWD, RWD
+  color              String
+  city               String
+  region             String
+  vin                String
+  vinVerified        Boolean        @default(false)
+  description        String
+  status             String         @default("DRAFT") // DRAFT, PUBLISHED, HIDDEN, SOLD, ARCHIVED
+  isFeatured         Boolean        @default(false)
+  viewsCount         Int            @default(0)
+  contactClicksCount Int            @default(0)
+  sharesCount        Int            @default(0)
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  photos             ListingPhoto[]
+  videos             ListingVideo[]
+  favorites          Favorite[]
+  likes              Like[]
+  comparisons        Comparison[]
+  listingViews       ListingView[]
+  conversations      Conversation[]
+  reports            Report[]
+}
+
+model ListingPhoto {
+  id        String   @id @default(cuid())
+  listingId String
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  url       String
+  isMain    Boolean  @default(false)
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+}
+
+model ListingVideo {
+  id        String   @id @default(cuid())
+  listingId String
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  url       String
+  title     String?
+  createdAt DateTime @default(now())
+}
+
+model Favorite {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listingId String
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, listingId])
+}
+
+model Like {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listingId String
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, listingId])
+}
+
+model Comparison {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listingId String
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, listingId])
+}
+
+model SavedSearch {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  criteria    String   // JSON string of query filters
+  notifyEmail Boolean  @default(true)
+  notifyPush  Boolean  @default(true)
+  createdAt   DateTime @default(now())
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String   // NEW_MATCH, PRICE_DROP, NEW_MESSAGE, LISTING_UPDATE, SYSTEM
+  title     String
+  message   String
+  linkUrl   String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model ListingView {
+  id        String   @id @default(cuid())
+  listingId String
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+}
+
+model VinCheck {
+  id          String   @id @default(cuid())
+  vin         String
+  requestedBy String?
+  status      String   // COMPLETED, FAILED, UNAVAILABLE
+  data        String?  // JSON string
+  createdAt   DateTime @default(now())
+}
+
+model Conversation {
+  id               String    @id @default(cuid())
+  userId           String
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listingId        String?
+  listing          Listing?  @relation(fields: [listingId], references: [id], onDelete: SetNull)
+  submissionId     String?
+  subject          String?
+  lastMessageText  String?
+  lastMessageAt    DateTime  @default(now())
+  unreadUserCount  Int       @default(0)
+  unreadAdminCount Int       @default(0)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  messages         Message[]
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String
+  sender         User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  text           String
+  attachmentUrl  String?
+  attachmentType String       @default("NONE") // NONE, IMAGE, FILE
+  isRead         Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+}
+
+model VehicleSubmissionRequest {
+  id                String   @id @default(cuid())
+  userId            String?
+  user              User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  name              String
+  phone             String
+  contactMethod     String   // PHONE, WHATSAPP, VIBER, TELEGRAM, INSTAGRAM, CHAT
+  brand             String
+  model             String
+  year              Int
+  mileage           Int
+  price             Int
+  city              String
+  vin               String?
+  description       String?
+  photos            String?  // JSON string array of photo URLs
+  status            String   @default("NEW") // NEW, CONTACTED, IN_PROGRESS, PUBLISHED, REJECTED, CLOSED
+  adminNotes        String?
+  createdListingId  String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model Report {
+  id        String   @id @default(cuid())
+  listingId String
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  reason    String   // WRONG_INFO, SUSPICIOUS, WRONG_PRICE, WRONG_PHOTOS, ALREADY_SOLD, OTHER
+  comment   String
+  status    String   @default("PENDING") // PENDING, REVIEWED, DISMISSED
+  createdAt DateTime @default(now())
+}
+
+model Review {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rating      Int      // 1-5
+  comment     String
+  isModerated Boolean  @default(false)
+  createdAt   DateTime @default(now())
+}
+
+model ContactSettings {
+  id           String   @id @default("default")
+  phone        String   @default("+380 67 111 22 33")
+  whatsapp     String   @default("https://wa.me/380671112233")
+  viber        String   @default("viber://chat?number=%2B380671112233")
+  telegram     String   @default("https://t.me/godcar_ua")
+  instagram    String   @default("https://instagram.com/godcar.ua")
+  email        String   @default("info@godcar.ua")
+  address      String   @default("м. Київ, вул. Автомобільна, 1")
+  workingHours String   @default("Пн-Сб: 09:00 - 20:00, Нд: 10:00 - 18:00")
+  updatedAt    DateTime @updatedAt
+}
+
+model SiteSettings {
+  id            String   @id @default("default")
+  heroTitle     String   @default("Знайди автомобіль своєї мрії")
+  heroSubtitle  String   @default("Переглядай перевірені пропозиції та знаходь авто без зайвих складнощів.")
+  usdToUahRate  Float    @default(41.5)
+  eurToUsdRate  Float    @default(1.08)
+  updatedAt     DateTime @updatedAt
+}

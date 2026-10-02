@@ -1,0 +1,50 @@
+# Dependencies
+node_modules/
+*/node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Next.js
+frontend/.next/
+frontend/out/
+
+# Build artifacts
+dist/
+*/dist/
+build/
+*/build/
+
+# Environment files (keep local secrets private)
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+*/.env
+*/.env.local
+
+# Database
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+backend/prisma/dev.db
+backend/prisma/dev.db-journal
+
+# Uploaded media (preserve local storage)
+uploads/
+*/uploads/
+.cache/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Logs & TS Cache
+*.log
+*.tsbuildinfo
