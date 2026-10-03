@@ -18,9 +18,47 @@ export class AuthService {
     phone?: string;
     firstName?: string;
     lastName?: string;
+    city?: string;
   }) {
+    const cleanEmail = data.email?.trim().toLowerCase();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      const err: any = new Error('Вкажіть коректну адресу електронної пошти.');
+      err.isCustomUserFacing = true;
+      err.statusCode = 400;
+      throw err;
+    }
+
+    if (!data.password || data.password.length < 6) {
+      const err: any = new Error('Пароль повинен містити щонайменше 6 символів.');
+      err.isCustomUserFacing = true;
+      err.statusCode = 400;
+      throw err;
+    }
+
+    if (!data.firstName || data.firstName.trim().length < 2) {
+      const err: any = new Error("Будь ласка, вкажіть ваше ім'я (мінімум 2 символи).");
+      err.isCustomUserFacing = true;
+      err.statusCode = 400;
+      throw err;
+    }
+
+    if (!data.lastName || data.lastName.trim().length < 2) {
+      const err: any = new Error('Будь ласка, вкажіть ваше прізвище (мінімум 2 символи).');
+      err.isCustomUserFacing = true;
+      err.statusCode = 400;
+      throw err;
+    }
+
+    const cleanPhone = data.phone?.trim();
+    if (!cleanPhone || cleanPhone.length < 10) {
+      const err: any = new Error('Будь ласка, вкажіть дійсний номер телефону (наприклад: +380 50 123 45 67).');
+      err.isCustomUserFacing = true;
+      err.statusCode = 400;
+      throw err;
+    }
+
     const existing = await prisma.user.findUnique({
-      where: { email: data.email.toLowerCase() },
+      where: { email: cleanEmail },
     });
 
     if (existing) {
@@ -30,17 +68,30 @@ export class AuthService {
       throw err;
     }
 
+    if (cleanPhone) {
+      const existingPhone = await prisma.user.findFirst({
+        where: { phone: cleanPhone },
+      });
+      if (existingPhone) {
+        const err: any = new Error('Користувач із цим номером телефону вже зареєстрований.');
+        err.isCustomUserFacing = true;
+        err.statusCode = 400;
+        throw err;
+      }
+    }
+
     const passwordHash = await bcrypt.hash(data.password, 10);
     const user = await prisma.user.create({
       data: {
-        email: data.email.toLowerCase(),
+        email: cleanEmail,
         passwordHash,
-        phone: data.phone || null,
+        phone: cleanPhone,
         role: 'USER',
         profile: {
           create: {
-            firstName: data.firstName || '',
-            lastName: data.lastName || '',
+            firstName: data.firstName.trim(),
+            lastName: data.lastName.trim(),
+            city: data.city?.trim() || 'Київ',
           },
         },
       },

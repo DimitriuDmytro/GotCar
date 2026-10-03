@@ -6,11 +6,8 @@ export const authRouter = Router();
 
 authRouter.post('/register', async (req, res, next) => {
   try {
-    const { email, password, phone, firstName, lastName } = req.body;
-    if (!email || !password) {
-      return res.status(400).json({ success: false, message: 'Вкажіть email та пароль.' });
-    }
-    const result = await AuthService.register({ email, password, phone, firstName, lastName });
+    const { email, password, phone, firstName, lastName, city } = req.body;
+    const result = await AuthService.register({ email, password, phone, firstName, lastName, city });
     res.status(201).json({ success: true, ...result });
   } catch (error) {
     next(error);
