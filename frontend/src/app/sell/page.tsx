@@ -51,6 +51,47 @@ export default function SellPage() {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [isDecodingVin, setIsDecodingVin] = useState(false);
+  const [vinSuccessInfo, setVinSuccessInfo] = useState<string | null>(null);
+  const [vinError, setVinError] = useState<string | null>(null);
+
+  const handleDecodeVin = async () => {
+    const clean = vin.trim().toUpperCase().replace(/\s+/g, '');
+    if (clean.length !== 17) {
+      setVinError(`VIN-код повинен містити рівно 17 символів (введено ${clean.length}).`);
+      return;
+    }
+    setIsDecodingVin(true);
+    setVinError(null);
+    setVinSuccessInfo(null);
+    try {
+      const res = await api.checkVin(clean);
+      if (res.success && res.specs) {
+        const s = res.specs;
+        if (s.make && s.make !== 'Невідомий виробник') setBrand(s.make);
+        if (s.model && !s.model.includes('не розпізнано')) setModel(s.model);
+        if (s.modelYear) setYear(String(s.modelYear));
+
+        const details = [
+          s.make,
+          s.model,
+          s.modelYear ? `(${s.modelYear})` : '',
+          s.engineVolume ? `${s.engineVolume}` : '',
+          s.fuelType,
+          s.plantCountry ? `[${s.plantCountry}]` : ''
+        ].filter(Boolean).join(' • ');
+
+        setVinSuccessInfo(`Успішно підтягнуто: ${details}`);
+      } else {
+        setVinError(res.message || 'Не вдалося автоматично отримати характеристики за цим VIN.');
+      }
+    } catch (err: any) {
+      setVinError(err.message || 'Помилка розпізнавання або некоректний VIN-код.');
+    } finally {
+      setIsDecodingVin(false);
+    }
+  };
+
   useEffect(() => {
     api.getContactSettings().then((res) => {
       if (res.success && res.settings) setContacts(res.settings);
@@ -361,6 +402,69 @@ export default function SellPage() {
               <h3 className="text-sm font-bold uppercase tracking-wider text-slate-400 mb-4">
                 2. Інформація про автомобіль
               </h3>
+
+              {/* VIN Auto-fill Card */}
+              <div className="mb-6 p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-blue-50/80 via-slate-50 to-indigo-50/60 border border-blue-100/90 shadow-sm space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                  <div className="flex items-center gap-2">
+                    <span className="p-1 rounded-lg bg-blue-100 text-[#246BFD]">
+                      <Sparkles className="w-3.5 h-3.5" />
+                    </span>
+                    <span className="text-xs font-bold text-slate-800">
+                      Швидке автозаповнення за VIN-кодом
+                    </span>
+                  </div>
+                  <span className="text-[11px] text-slate-500 font-medium">
+                    17 символів кузова (з техпаспорта або вікна авто)
+                  </span>
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-2.5">
+                  <input
+                    type="text"
+                    maxLength={17}
+                    value={vin}
+                    onChange={(e) => {
+                      setVin(e.target.value.toUpperCase().replace(/\s+/g, ''));
+                      setVinError(null);
+                    }}
+                    placeholder="напр. WBA5R7C56M... або TMBJH7NE6K..."
+                    className="flex-1 bg-white border border-slate-200/90 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-mono tracking-wider text-slate-800 placeholder:text-slate-400 placeholder:font-sans focus:outline-none focus:border-[#246BFD] uppercase"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleDecodeVin}
+                    disabled={isDecodingVin || !vin.trim()}
+                    className="px-5 py-2.5 bg-[#246BFD] hover:bg-[#1D58D8] disabled:opacity-50 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 shadow-sm shrink-0 cursor-pointer"
+                  >
+                    {isDecodingVin ? (
+                      <>
+                        <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                        <span>Підтягуємо дані...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>Підтягнути дані по VIN</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                {vinSuccessInfo && (
+                  <div className="flex items-start gap-2 p-3 bg-emerald-50/90 border border-emerald-200 rounded-xl text-xs text-emerald-800 font-medium">
+                    <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                    <span>{vinSuccessInfo}</span>
+                  </div>
+                )}
+
+                {vinError && (
+                  <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 font-medium">
+                    {vinError}
+                  </div>
+                )}
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1.5">Марка *</label>

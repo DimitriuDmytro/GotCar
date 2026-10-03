@@ -173,10 +173,14 @@ function CreateListingForm() {
   const [isDecodingVin, setIsDecodingVin] = useState(false);
 
   const handleAutofillVin = async () => {
-    if (vin.length !== 17) return;
+    const cleanVin = vin.trim().toUpperCase().replace(/\s+/g, '');
+    if (cleanVin.length !== 17) {
+      alert(`VIN-код повинен містити 17 символів (введено ${cleanVin.length}).`);
+      return;
+    }
     setIsDecodingVin(true);
     try {
-      const res = await api.checkVin(vin);
+      const res = await api.checkVin(cleanVin);
       if (res.success && res.specs) {
         const s = res.specs;
         if (s.modelYear) setYear(String(s.modelYear));
@@ -185,14 +189,22 @@ function CreateListingForm() {
         if (s.fuelType) setFuelType(s.fuelType);
         if (s.driveType) setDriveType(s.driveType);
         if (s.bodyType) setBodyType(s.bodyType);
-        if (s.color) setColor(s.color);
+        if (s.color) setColor(s.color.split(' ')[0] || s.color);
 
         if (s.make) {
-          const matchedB = brands.find((b) => b.name.toLowerCase() === s.make.toLowerCase());
+          const normMake = s.make.toLowerCase().replace(/[^a-z0-9а-яіїєґ]/gi, '');
+          const matchedB = brands.find((b) => {
+            const bNorm = b.name.toLowerCase().replace(/[^a-z0-9а-яіїєґ]/gi, '');
+            return bNorm === normMake || bNorm.includes(normMake) || normMake.includes(bNorm);
+          });
           if (matchedB) {
             setBrandId(matchedB.id);
             if (s.model) {
-              const matchedM = matchedB.models?.find((m: any) => m.name.toLowerCase() === s.model.toLowerCase());
+              const normModel = s.model.toLowerCase().replace(/[^a-z0-9а-яіїєґ]/gi, '');
+              const matchedM = matchedB.models?.find((m: any) => {
+                const mNorm = m.name.toLowerCase().replace(/[^a-z0-9а-яіїєґ]/gi, '');
+                return mNorm === normModel || mNorm.includes(normModel) || normModel.includes(mNorm);
+              });
               if (matchedM) setModelId(matchedM.id);
             }
           }
