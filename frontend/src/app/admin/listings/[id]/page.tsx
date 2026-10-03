@@ -60,14 +60,14 @@ export default function EditListingPage() {
   const [status, setStatus] = useState('PUBLISHED');
 
   // Marketing & Sales Boost states
-  const [isBoostEnabled, setIsBoostEnabled] = useState(true);
+  const [isBoostEnabled, setIsBoostEnabled] = useState(false);
   const [oldPriceUsd, setOldPriceUsd] = useState('');
   const [badge, setBadge] = useState('');
   const [isHot, setIsHot] = useState(false);
   const [isFeatured, setIsFeatured] = useState(false);
   const [boostLikes, setBoostLikes] = useState('0');
   const [viewsCount, setViewsCount] = useState('0');
-  const [viewersNow, setViewersNow] = useState('5');
+  const [viewersNow, setViewersNow] = useState('');
   const [discountUntil, setDiscountUntil] = useState('');
 
   // Photo URLs
@@ -117,14 +117,14 @@ export default function EditListingPage() {
           setStatus(l.status || 'PUBLISHED');
 
           // Boost & Marketing fields
-          setIsBoostEnabled(l.isBoostEnabled !== false);
+          setIsBoostEnabled(Boolean(l.isBoostEnabled));
           setOldPriceUsd(l.oldPriceUsd ? String(l.oldPriceUsd) : '');
           setBadge(l.badge || '');
           setIsHot(Boolean(l.isHot));
           setIsFeatured(Boolean(l.isFeatured));
           setBoostLikes(String(l.boostLikes || 0));
           setViewsCount(String(l.viewsCount || 0));
-          setViewersNow(l.viewersNow ? String(l.viewersNow) : '5');
+          setViewersNow(l.viewersNow ? String(l.viewersNow) : '');
           setDiscountUntil(l.discountUntil ? String(l.discountUntil).slice(0, 10) : '');
 
           if (l.photos && l.photos.length > 0) {
@@ -323,7 +323,7 @@ export default function EditListingPage() {
     setDiscountUntil('');
     setBoostLikes('0');
     setViewsCount('0');
-    setViewersNow('5');
+    setViewersNow('');
     setIsHot(false);
   };
 

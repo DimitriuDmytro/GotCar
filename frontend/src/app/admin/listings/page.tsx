@@ -237,9 +237,11 @@ function AdminListingsContent() {
                           <span className="text-blue-400 font-bold" title="Перегляди">
                             👀 {car.viewsCount || 0}
                           </span>
-                          <span className="text-emerald-400 font-bold" title="Дивляться зараз">
-                            🔥 {car.viewersNow || 4}
-                          </span>
+                          {car.viewersNow ? (
+                            <span className="text-emerald-400 font-bold" title="Дивляться зараз">
+                              🔥 {car.viewersNow}
+                            </span>
+                          ) : null}
                         </div>
                       </td>
                       <td className="p-4">{car.city}</td>

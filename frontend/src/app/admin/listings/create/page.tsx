@@ -48,14 +48,14 @@ function CreateListingForm() {
   const submissionId = searchParams.get('submissionId');
 
   // Marketing & Sales Boost states
-  const [isBoostEnabled, setIsBoostEnabled] = useState(true);
+  const [isBoostEnabled, setIsBoostEnabled] = useState(false);
   const [oldPriceUsd, setOldPriceUsd] = useState('');
   const [badge, setBadge] = useState('');
   const [isHot, setIsHot] = useState(false);
   const [isFeatured, setIsFeatured] = useState(false);
   const [boostLikes, setBoostLikes] = useState('0');
   const [viewsCount, setViewsCount] = useState('0');
-  const [viewersNow, setViewersNow] = useState('5');
+  const [viewersNow, setViewersNow] = useState('');
   const [discountUntil, setDiscountUntil] = useState('');
 
   // Photo URLs (prioritize client submission photos from query params)
@@ -342,7 +342,7 @@ function CreateListingForm() {
     setDiscountUntil('');
     setBoostLikes('0');
     setViewsCount('0');
-    setViewersNow('5');
+    setViewersNow('');
     setIsHot(false);
   };
 

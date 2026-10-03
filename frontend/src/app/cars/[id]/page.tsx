@@ -572,21 +572,23 @@ export default function CarDetailPage() {
             {/* SOCIAL PROOF & LIVE VIEWERS BAR */}
             <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs">
               <div className="flex flex-wrap items-center gap-4">
-                {/* Live Viewers Indicator */}
-                <div className="flex items-center gap-2 bg-emerald-50 text-emerald-800 px-3 py-1.5 rounded-xl border border-emerald-200">
-                  <span className="relative flex h-2.5 w-2.5">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-                  </span>
-                  <span>
-                    Зараз на сайті переглядають:{' '}
-                    <strong className="font-black text-emerald-950">{car.viewersNow || 5} людей</strong>
-                  </span>
-                </div>
+                {/* Live Viewers Indicator (only if booster is enabled and has viewers) */}
+                {car.viewersNow ? (
+                  <div className="flex items-center gap-2 bg-emerald-50 text-emerald-800 px-3 py-1.5 rounded-xl border border-emerald-200">
+                    <span className="relative flex h-2.5 w-2.5">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                      <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                    </span>
+                    <span>
+                      Зараз на сайті переглядають:{' '}
+                      <strong className="font-black text-emerald-950">{car.viewersNow} людей</strong>
+                    </span>
+                  </div>
+                ) : null}
 
                 <div className="flex items-center gap-1.5 text-slate-500 font-semibold">
                   <Eye className="w-4 h-4 text-[#246BFD]" />
-                  <span>{car.viewsCount || 120} переглядів</span>
+                  <span>{car.viewsCount || 0} переглядів</span>
                 </div>
 
                 <div className="flex items-center gap-1.5 text-slate-500 font-semibold">
@@ -600,25 +602,6 @@ export default function CarDetailPage() {
                 Офіційно перевірено GotCar
               </span>
             </div>
-
-            {/* HIGH DEMAND METER */}
-            {!isSold && (
-              <div className="mt-2 p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-slate-800 flex items-center gap-1.5">
-                    <Flame className="w-4 h-4 text-rose-500" />
-                    Рівень інтересу до цієї моделі
-                  </span>
-                  <span className="font-black text-rose-600">Дуже високий (94%)</span>
-                </div>
-                <div className="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
-                  <div className="bg-gradient-to-r from-amber-400 via-rose-500 to-rose-600 h-2 rounded-full w-[94%]" />
-                </div>
-                <p className="text-[11px] text-slate-500 leading-tight">
-                  Автомобілі цього класу та року продаються в середньому за 4–7 днів після публікації.
-                </p>
-              </div>
-            )}
           </div>
 
           {/* Photo Gallery with Lightbox */}

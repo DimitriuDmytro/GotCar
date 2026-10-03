@@ -147,13 +147,10 @@ export class ListingsService {
     }
 
     const enhancedItems = items.map((car) => {
-      const isBoosted = car.isBoostEnabled !== false;
-      const hash = car.id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+      const isBoosted = Boolean(car.isBoostEnabled);
       const dynamicViewers =
         isBoosted && car.viewersNow !== null && car.viewersNow !== undefined && car.viewersNow > 0
           ? car.viewersNow
-          : isBoosted
-          ? Math.max(2, (hash % 7) + 3)
           : null;
 
       return {
@@ -261,13 +258,10 @@ export class ListingsService {
       },
     });
 
-    const hash = listing.id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
-    const isBoosted = listing.isBoostEnabled !== false;
+    const isBoosted = Boolean(listing.isBoostEnabled);
     const dynamicViewers =
       isBoosted && listing.viewersNow !== null && listing.viewersNow !== undefined && listing.viewersNow > 0
         ? listing.viewersNow
-        : isBoosted
-        ? Math.max(3, (hash % 8) + 4)
         : null;
 
     return {
@@ -282,7 +276,7 @@ export class ListingsService {
       isFavorite,
       similarCars: similarCars.map((s) => ({
         ...s,
-        likesCount: s._count.likes + (s.isBoostEnabled !== false ? (s.boostLikes || 0) : 0),
+        likesCount: s._count.likes + (Boolean(s.isBoostEnabled) ? (s.boostLikes || 0) : 0),
         favoritesCount: s._count.favorites,
       })),
     };
@@ -349,7 +343,7 @@ export class ListingsService {
         status: data.status || 'DRAFT',
         isFeatured: Boolean(data.isFeatured),
         isHot: Boolean(data.isHot),
-        isBoostEnabled: data.isBoostEnabled !== undefined ? Boolean(data.isBoostEnabled) : true,
+        isBoostEnabled: data.isBoostEnabled !== undefined ? Boolean(data.isBoostEnabled) : false,
         badge: data.badge || null,
         oldPriceUsd: data.oldPriceUsd ? Number(data.oldPriceUsd) : null,
         discountUntil: data.discountUntil ? new Date(data.discountUntil) : null,
