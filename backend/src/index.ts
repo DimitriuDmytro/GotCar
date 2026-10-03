@@ -49,7 +49,8 @@ app.use(express.json({ limit: '20mb' }));
 app.use(express.urlencoded({ extended: true, limit: '20mb' }));
 
 // Static uploads serving
-const uploadsDir = path.resolve(process.cwd(), '../uploads');
+const projectRoot = process.cwd().endsWith('backend') ? path.resolve(process.cwd(), '..') : process.cwd();
+const uploadsDir = path.resolve(projectRoot, 'uploads');
 app.use('/uploads', express.static(uploadsDir));
 
 // Attach JWT authentication state
