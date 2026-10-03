@@ -60,6 +60,7 @@ export default function EditListingPage() {
   const [status, setStatus] = useState('PUBLISHED');
 
   // Marketing & Sales Boost states
+  const [isBoostEnabled, setIsBoostEnabled] = useState(true);
   const [oldPriceUsd, setOldPriceUsd] = useState('');
   const [badge, setBadge] = useState('');
   const [isHot, setIsHot] = useState(false);
@@ -116,6 +117,7 @@ export default function EditListingPage() {
           setStatus(l.status || 'PUBLISHED');
 
           // Boost & Marketing fields
+          setIsBoostEnabled(l.isBoostEnabled !== false);
           setOldPriceUsd(l.oldPriceUsd ? String(l.oldPriceUsd) : '');
           setBadge(l.badge || '');
           setIsHot(Boolean(l.isHot));
@@ -284,6 +286,7 @@ export default function EditListingPage() {
         status,
         isHot,
         isFeatured,
+        isBoostEnabled,
         badge: badge || null,
         oldPriceUsd: oldPriceUsd ? Number(oldPriceUsd) : null,
         boostLikes: Number(boostLikes) || 0,
@@ -311,6 +314,17 @@ export default function EditListingPage() {
 
   const addViews = (amount: number) => {
     setViewsCount((prev) => String((Number(prev) || 0) + amount));
+  };
+
+  // 1-Click Clear / Reset all boost fields
+  const handleResetBoost = () => {
+    setBadge('');
+    setOldPriceUsd('');
+    setDiscountUntil('');
+    setBoostLikes('0');
+    setViewsCount('0');
+    setViewersNow('5');
+    setIsHot(false);
   };
 
   if (isLoading) {
@@ -490,181 +504,233 @@ export default function EditListingPage() {
 
         {/* SPECIAL BLOCK: MARKETING & SALES BOOST */}
         <div className="bg-gradient-to-br from-[#0c1527] to-[#121c32] p-6 rounded-2xl border-2 border-[#246BFD]/30 space-y-6">
-          <div className="flex items-center justify-between border-b border-white/10 pb-3">
-            <div className="flex items-center gap-2">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-4">
+            <div className="flex items-center gap-2.5">
               <Flame className="w-5 h-5 text-amber-400 animate-pulse" />
-              <h3 className="text-sm font-black text-white uppercase tracking-wider">
-                Маркетинг, буст продажів та накрутка метрик
-              </h3>
+              <div>
+                <h3 className="text-sm font-black text-white uppercase tracking-wider">
+                  Маркетинг, буст продажів та накрутка метрик
+                </h3>
+                <p className="text-[11px] text-[#8491A5]">
+                  Увімкніть або вимкніть усі інструменти бусту в 1 клік
+                </p>
+              </div>
             </div>
-            <span className="text-[11px] font-bold text-[#246BFD] bg-[#246BFD]/15 px-2.5 py-1 rounded-lg">
-              GotCar Sales Booster 🚀
-            </span>
-          </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-            {/* 1. Marketing Badge */}
-            <div>
-              <label className="block text-xs font-semibold text-[#8491A5] mb-1.5">
-                Маркетинговий стікер (бейдж)
+            <div className="flex items-center gap-2.5 flex-wrap">
+              {/* MASTER TOGGLE SWITCH: ON / OFF */}
+              <label className="flex items-center gap-2 cursor-pointer bg-[#080D18] px-3.5 py-2 rounded-xl border border-white/10 hover:border-white/20 transition-all select-none">
+                <input
+                  type="checkbox"
+                  checked={isBoostEnabled}
+                  onChange={(e) => setIsBoostEnabled(e.target.checked)}
+                  className="w-4 h-4 rounded text-[#246BFD] focus:ring-0 bg-transparent border-white/30"
+                />
+                <span className="text-xs font-bold text-white flex items-center gap-1.5">
+                  {isBoostEnabled ? (
+                    <span className="text-emerald-400 font-extrabold flex items-center gap-1">
+                      <CheckCircle className="w-3.5 h-3.5" /> Буст увімкнено
+                    </span>
+                  ) : (
+                    <span className="text-slate-400 font-bold flex items-center gap-1">
+                      ⚪ Буст вимкнено
+                    </span>
+                  )}
+                </span>
               </label>
-              <select
-                value={badge}
-                onChange={(e) => setBadge(e.target.value)}
-                className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-[#246BFD]"
+
+              {/* 1-CLICK RESET BUTTON */}
+              <button
+                type="button"
+                onClick={handleResetBoost}
+                className="text-[11px] font-bold text-slate-300 hover:text-rose-300 px-3 py-2 rounded-xl bg-white/5 hover:bg-rose-500/15 border border-white/10 transition-all flex items-center gap-1.5"
+                title="Очистити всі поля бусту в 1 клік"
               >
-                <option value="">Немає (Звичайне)</option>
-                <option value="HOT_DEAL">🔥 HOT_DEAL (Гаряча пропозиція)</option>
-                <option value="TOP_PRICE">⚡ TOP_PRICE (Найкраща ціна)</option>
-                <option value="EXCLUSIVE">⭐ EXCLUSIVE (Ексклюзивне авто)</option>
-                <option value="MINT_CONDITION">💎 MINT_CONDITION (Ідеальний стан)</option>
-                <option value="FRESH_IMPORT">🚗 FRESH_IMPORT (Свіжопригнане)</option>
-                <option value="URGENT">📉 URGENT (Терміновий продаж)</option>
-              </select>
-            </div>
-
-            {/* 2. Old Price (Discount) */}
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="text-xs font-semibold text-[#8491A5]">Стара ціна ($) (для знижки)</label>
-                {discountAmount > 0 && (
-                  <span className="text-[10px] font-bold text-rose-400">
-                    Знижка -${discountAmount.toLocaleString()} (-{discountPercent}%)
-                  </span>
-                )}
-              </div>
-              <input
-                type="number"
-                value={oldPriceUsd}
-                onChange={(e) => setOldPriceUsd(e.target.value)}
-                placeholder="Наприклад: 135000"
-                className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-[#246BFD]"
-              />
-            </div>
-
-            {/* 3. Discount Deadline Timer */}
-            <div>
-              <label className="block text-xs font-semibold text-[#8491A5] mb-1.5">
-                Дедлайн знижки (Таймер на сайті)
-              </label>
-              <input
-                type="date"
-                value={discountUntil}
-                onChange={(e) => setDiscountUntil(e.target.value)}
-                className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-[#246BFD]"
-              />
-            </div>
-
-            {/* 4. Fake Likes Boost */}
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="text-xs font-semibold text-[#8491A5] flex items-center gap-1">
-                  <Heart className="w-3.5 h-3.5 text-rose-400" />
-                  <span>Накрутка лайків (Вподобайки)</span>
-                </label>
-              </div>
-              <div className="flex gap-2">
-                <input
-                  type="number"
-                  value={boostLikes}
-                  onChange={(e) => setBoostLikes(e.target.value)}
-                  className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white font-mono"
-                />
-                <button
-                  type="button"
-                  onClick={() => addLikes(10)}
-                  className="px-2.5 py-1 bg-white/10 hover:bg-white/20 text-white rounded-lg text-[10px] font-bold"
-                  title="Додати 10 лайків"
-                >
-                  +10
-                </button>
-                <button
-                  type="button"
-                  onClick={() => addLikes(50)}
-                  className="px-2.5 py-1 bg-white/10 hover:bg-white/20 text-white rounded-lg text-[10px] font-bold"
-                  title="Додати 50 лайків"
-                >
-                  +50
-                </button>
-              </div>
-            </div>
-
-            {/* 5. Views Count Boost */}
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="text-xs font-semibold text-[#8491A5] flex items-center gap-1">
-                  <Eye className="w-3.5 h-3.5 text-blue-400" />
-                  <span>Кількість переглядів</span>
-                </label>
-              </div>
-              <div className="flex gap-2">
-                <input
-                  type="number"
-                  value={viewsCount}
-                  onChange={(e) => setViewsCount(e.target.value)}
-                  className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white font-mono"
-                />
-                <button
-                  type="button"
-                  onClick={() => addViews(100)}
-                  className="px-2.5 py-1 bg-white/10 hover:bg-white/20 text-white rounded-lg text-[10px] font-bold"
-                  title="Додати 100 переглядів"
-                >
-                  +100
-                </button>
-                <button
-                  type="button"
-                  onClick={() => addViews(500)}
-                  className="px-2.5 py-1 bg-white/10 hover:bg-white/20 text-white rounded-lg text-[10px] font-bold"
-                  title="Додати 500 переглядів"
-                >
-                  +500
-                </button>
-              </div>
-            </div>
-
-            {/* 6. Viewers Now */}
-            <div>
-              <label className="block text-xs font-semibold text-[#8491A5] mb-1.5">
-                Глядачів зараз онлайн на сайті
-              </label>
-              <input
-                type="number"
-                value={viewersNow}
-                onChange={(e) => setViewersNow(e.target.value)}
-                placeholder="5"
-                className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white font-mono"
-              />
+                <Trash2 className="w-3.5 h-3.5 text-rose-400" />
+                <span>Очистити все (в 1 клік)</span>
+              </button>
             </div>
           </div>
 
-          {/* Checkboxes row */}
-          <div className="pt-3 border-t border-white/10 flex flex-wrap items-center gap-6">
-            <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-300 font-semibold">
-              <input
-                type="checkbox"
-                checked={isHot}
-                onChange={(e) => setIsHot(e.target.checked)}
-                className="w-4 h-4 rounded text-[#246BFD] focus:ring-0 bg-[#080D18] border-white/20"
-              />
-              <span className="flex items-center gap-1">
-                <Flame className="w-4 h-4 text-rose-500" />
-                Гаряча пропозиція (isHot)
-              </span>
-            </label>
+          {!isBoostEnabled && (
+            <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs font-semibold flex items-center justify-between">
+              <span>⚪ Маркетинговий буст зараз <strong>повністю вимкнено</strong> для цього авто. На сайті відображатимуться лише реальні органічні дані без знижок, таймерів та накручених метрик.</span>
+              <button
+                type="button"
+                onClick={() => setIsBoostEnabled(true)}
+                className="px-3 py-1 rounded-lg bg-amber-500 text-slate-950 font-black text-[11px] shrink-0 hover:bg-amber-400 transition-all ml-3"
+              >
+                Увімкнути
+              </button>
+            </div>
+          )}
 
-            <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-300 font-semibold">
-              <input
-                type="checkbox"
-                checked={isFeatured}
-                onChange={(e) => setIsFeatured(e.target.checked)}
-                className="w-4 h-4 rounded text-[#246BFD] focus:ring-0 bg-[#080D18] border-white/20"
-              />
-              <span className="flex items-center gap-1">
-                <Star className="w-4 h-4 text-amber-400" />
-                Закріпити на головній сторінці (isFeatured)
-              </span>
-            </label>
+          {/* Inputs Container - dimmed when boost is disabled */}
+          <div className={`space-y-6 transition-all ${!isBoostEnabled ? 'opacity-40 pointer-events-none' : ''}`}>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+              {/* 1. Marketing Badge */}
+              <div>
+                <label className="block text-xs font-semibold text-[#8491A5] mb-1.5">
+                  Маркетинговий стікер (бейдж)
+                </label>
+                <select
+                  value={badge}
+                  onChange={(e) => setBadge(e.target.value)}
+                  className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-[#246BFD]"
+                >
+                  <option value="">Немає (Звичайне)</option>
+                  <option value="HOT_DEAL">🔥 HOT_DEAL (Гаряча пропозиція)</option>
+                  <option value="TOP_PRICE">⚡ TOP_PRICE (Найкраща ціна)</option>
+                  <option value="EXCLUSIVE">⭐ EXCLUSIVE (Ексклюзивне авто)</option>
+                  <option value="MINT_CONDITION">💎 MINT_CONDITION (Ідеальний стан)</option>
+                  <option value="FRESH_IMPORT">🚗 FRESH_IMPORT (Свіжопригнане)</option>
+                  <option value="URGENT">📉 URGENT (Терміновий продаж)</option>
+                </select>
+              </div>
+
+              {/* 2. Old Price (Discount) */}
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-xs font-semibold text-[#8491A5]">Стара ціна ($) (для знижки)</label>
+                  {discountAmount > 0 && (
+                    <span className="text-[10px] font-bold text-rose-400">
+                      Знижка -${discountAmount.toLocaleString()} (-{discountPercent}%)
+                    </span>
+                  )}
+                </div>
+                <input
+                  type="number"
+                  value={oldPriceUsd}
+                  onChange={(e) => setOldPriceUsd(e.target.value)}
+                  placeholder="Наприклад: 135000"
+                  className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-[#246BFD]"
+                />
+              </div>
+
+              {/* 3. Discount Deadline Timer */}
+              <div>
+                <label className="block text-xs font-semibold text-[#8491A5] mb-1.5">
+                  Дедлайн знижки (Таймер на сайті)
+                </label>
+                <input
+                  type="date"
+                  value={discountUntil}
+                  onChange={(e) => setDiscountUntil(e.target.value)}
+                  className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-[#246BFD]"
+                />
+              </div>
+
+              {/* 4. Fake Likes Boost */}
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-xs font-semibold text-[#8491A5] flex items-center gap-1">
+                    <Heart className="w-3.5 h-3.5 text-rose-400" />
+                    <span>Накрутка лайків (Вподобайки)</span>
+                  </label>
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    type="number"
+                    value={boostLikes}
+                    onChange={(e) => setBoostLikes(e.target.value)}
+                    className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white font-mono"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => addLikes(10)}
+                    className="px-2.5 py-1 bg-white/10 hover:bg-white/20 text-white rounded-lg text-[10px] font-bold"
+                    title="Додати 10 лайків"
+                  >
+                    +10
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => addLikes(50)}
+                    className="px-2.5 py-1 bg-white/10 hover:bg-white/20 text-white rounded-lg text-[10px] font-bold"
+                    title="Додати 50 лайків"
+                  >
+                    +50
+                  </button>
+                </div>
+              </div>
+
+              {/* 5. Views Count Boost */}
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-xs font-semibold text-[#8491A5] flex items-center gap-1">
+                    <Eye className="w-3.5 h-3.5 text-blue-400" />
+                    <span>Кількість переглядів</span>
+                  </label>
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    type="number"
+                    value={viewsCount}
+                    onChange={(e) => setViewsCount(e.target.value)}
+                    className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white font-mono"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => addViews(100)}
+                    className="px-2.5 py-1 bg-white/10 hover:bg-white/20 text-white rounded-lg text-[10px] font-bold"
+                    title="Додати 100 переглядів"
+                  >
+                    +100
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => addViews(500)}
+                    className="px-2.5 py-1 bg-white/10 hover:bg-white/20 text-white rounded-lg text-[10px] font-bold"
+                    title="Додати 500 переглядів"
+                  >
+                    +500
+                  </button>
+                </div>
+              </div>
+
+              {/* 6. Viewers Now */}
+              <div>
+                <label className="block text-xs font-semibold text-[#8491A5] mb-1.5">
+                  Глядачів зараз онлайн на сайті
+                </label>
+                <input
+                  type="number"
+                  value={viewersNow}
+                  onChange={(e) => setViewersNow(e.target.value)}
+                  placeholder="5"
+                  className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white font-mono"
+                />
+              </div>
+            </div>
+
+            {/* Checkboxes row */}
+            <div className="pt-3 border-t border-white/10 flex flex-wrap items-center gap-6">
+              <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-300 font-semibold">
+                <input
+                  type="checkbox"
+                  checked={isHot}
+                  onChange={(e) => setIsHot(e.target.checked)}
+                  className="w-4 h-4 rounded text-[#246BFD] focus:ring-0 bg-[#080D18] border-white/20"
+                />
+                <span className="flex items-center gap-1">
+                  <Flame className="w-4 h-4 text-rose-500" />
+                  Гаряча пропозиція (isHot)
+                </span>
+              </label>
+
+              <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-300 font-semibold">
+                <input
+                  type="checkbox"
+                  checked={isFeatured}
+                  onChange={(e) => setIsFeatured(e.target.checked)}
+                  className="w-4 h-4 rounded text-[#246BFD] focus:ring-0 bg-[#080D18] border-white/20"
+                />
+                <span className="flex items-center gap-1">
+                  <Star className="w-4 h-4 text-amber-400" />
+                  Закріпити на головній сторінці (isFeatured)
+                </span>
+              </label>
+            </div>
           </div>
         </div>
 

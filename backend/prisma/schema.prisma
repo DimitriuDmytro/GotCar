@@ -133,6 +133,7 @@ model Listing {
   status             String         @default("DRAFT") // DRAFT, PUBLISHED, HIDDEN, SOLD, RESERVED, ARCHIVED
   isFeatured         Boolean        @default(false)
   isHot              Boolean        @default(false)
+  isBoostEnabled     Boolean        @default(true)
   badge              String?        // HOT_DEAL, TOP_PRICE, EXCLUSIVE, MINT_CONDITION, FRESH_IMPORT, URGENT
   oldPriceUsd        Int?
   discountUntil      DateTime?

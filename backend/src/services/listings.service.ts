@@ -147,17 +147,23 @@ export class ListingsService {
     }
 
     const enhancedItems = items.map((car) => {
+      const isBoosted = car.isBoostEnabled !== false;
       const hash = car.id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
       const dynamicViewers =
-        car.viewersNow !== null && car.viewersNow !== undefined && car.viewersNow > 0
+        isBoosted && car.viewersNow !== null && car.viewersNow !== undefined && car.viewersNow > 0
           ? car.viewersNow
-          : Math.max(2, (hash % 7) + 3);
+          : isBoosted
+          ? Math.max(2, (hash % 7) + 3)
+          : null;
 
       return {
         ...car,
-        likesCount: car._count.likes + (car.boostLikes || 0),
+        likesCount: car._count.likes + (isBoosted ? (car.boostLikes || 0) : 0),
         favoritesCount: car._count.favorites,
         viewersNow: dynamicViewers,
+        oldPriceUsd: isBoosted ? car.oldPriceUsd : null,
+        badge: isBoosted ? car.badge : null,
+        isHot: isBoosted ? car.isHot : false,
         isLiked: userLikes.has(car.id),
         isFavorite: userFavorites.has(car.id),
       };
@@ -256,21 +262,27 @@ export class ListingsService {
     });
 
     const hash = listing.id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+    const isBoosted = listing.isBoostEnabled !== false;
     const dynamicViewers =
-      listing.viewersNow !== null && listing.viewersNow !== undefined && listing.viewersNow > 0
+      isBoosted && listing.viewersNow !== null && listing.viewersNow !== undefined && listing.viewersNow > 0
         ? listing.viewersNow
-        : Math.max(3, (hash % 8) + 4);
+        : isBoosted
+        ? Math.max(3, (hash % 8) + 4)
+        : null;
 
     return {
       ...listing,
-      likesCount: listing._count.likes + (listing.boostLikes || 0),
+      likesCount: listing._count.likes + (isBoosted ? (listing.boostLikes || 0) : 0),
       favoritesCount: listing._count.favorites,
       viewersNow: dynamicViewers,
+      oldPriceUsd: isBoosted ? listing.oldPriceUsd : null,
+      badge: isBoosted ? listing.badge : null,
+      isHot: isBoosted ? listing.isHot : false,
       isLiked,
       isFavorite,
       similarCars: similarCars.map((s) => ({
         ...s,
-        likesCount: s._count.likes + (s.boostLikes || 0),
+        likesCount: s._count.likes + (s.isBoostEnabled !== false ? (s.boostLikes || 0) : 0),
         favoritesCount: s._count.favorites,
       })),
     };
@@ -337,6 +349,7 @@ export class ListingsService {
         status: data.status || 'DRAFT',
         isFeatured: Boolean(data.isFeatured),
         isHot: Boolean(data.isHot),
+        isBoostEnabled: data.isBoostEnabled !== undefined ? Boolean(data.isBoostEnabled) : true,
         badge: data.badge || null,
         oldPriceUsd: data.oldPriceUsd ? Number(data.oldPriceUsd) : null,
         discountUntil: data.discountUntil ? new Date(data.discountUntil) : null,
@@ -433,6 +446,8 @@ export class ListingsService {
         status: data.status !== undefined ? data.status : existing.status,
         isFeatured: data.isFeatured !== undefined ? Boolean(data.isFeatured) : existing.isFeatured,
         isHot: data.isHot !== undefined ? Boolean(data.isHot) : existing.isHot,
+        isBoostEnabled:
+          data.isBoostEnabled !== undefined ? Boolean(data.isBoostEnabled) : existing.isBoostEnabled,
         badge: data.badge !== undefined ? (data.badge || null) : existing.badge,
         oldPriceUsd:
           data.oldPriceUsd !== undefined
