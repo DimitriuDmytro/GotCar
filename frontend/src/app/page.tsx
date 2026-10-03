@@ -92,7 +92,7 @@ export default function HomePage() {
             </h1>
 
             <p className="text-lg text-[#8491A5] font-normal leading-relaxed max-w-2xl">
-              Переглядай перевірені пропозиції та знаходь авто без зайвих складнощів. Кожне авто проходить комплексну перевірку експертами GodCar.
+              Переглядай перевірені пропозиції та знаходь авто без зайвих складнощів. Кожне авто проходить комплексну перевірку експертами GotCar.
             </p>
           </div>
 
@@ -273,13 +273,13 @@ export default function HomePage() {
           
           <div className="max-w-2xl relative z-10 space-y-4">
             <span className="inline-block bg-[#246BFD]/20 text-[#246BFD] text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">
-              Ексклюзивний сервіс GodCar
+              Ексклюзивний сервіс GotCar
             </span>
             <h2 className="text-3xl sm:text-4xl font-black text-white leading-tight">
               Хочете продати автомобіль?
             </h2>
             <p className="text-base text-[#8491A5] leading-relaxed">
-              Зв'яжіться з GodCar — ми допоможемо підготувати та розмістити ваше авто на платформі. Вам не потрібно витрачати час на дзвінки чи складання описів — усе робить наша команда.
+              Зв'яжіться з GotCar — ми допоможемо підготувати та розмістити ваше авто на платформі. Вам не потрібно витрачати час на дзвінки чи складання описів — усе робить наша команда.
             </p>
 
             <div className="pt-4 flex flex-wrap items-center gap-4">
@@ -301,10 +301,10 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 5. WHY GODCAR ADVANTAGES */}
+      {/* 5. WHY GOTCAR ADVANTAGES */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-xl mx-auto mb-10">
-          <h2 className="text-3xl font-black text-[#080D18]">Чому обирають GodCar</h2>
+          <h2 className="text-3xl font-black text-[#080D18]">Чому обирають GotCar</h2>
           <p className="text-sm text-slate-500 mt-2">
             Створюємо новий стандарт безпеки та комфорту при купівлі перевіреного транспорту
           </p>
@@ -327,7 +327,7 @@ export default function HomePage() {
             </div>
             <h3 className="text-xl font-bold text-[#080D18]">Модеровані оголошення</h3>
             <p className="text-sm text-slate-600 leading-relaxed">
-              На GodCar публікують авто виключно сертифіковані менеджери платформи. Тільки справжні якісні фотографії та правдиві описи.
+              На GotCar публікують авто виключно сертифіковані менеджери платформи. Тільки справжні якісні фотографії та правдиві описи.
             </p>
           </div>
 

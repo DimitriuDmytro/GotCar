@@ -16,9 +16,9 @@ export function MobileBottomNav() {
     phone: '+380 67 111 22 33',
     whatsapp: 'https://wa.me/380671112233',
     viber: 'viber://chat?number=%2B380671112233',
-    telegram: 'https://t.me/godcar_ua',
-    instagram: 'https://instagram.com/godcar.ua',
-    email: 'info@godcar.ua',
+    telegram: 'https://t.me/gotcar_ua',
+    instagram: 'https://instagram.com/gotcar.ua',
+    email: 'info@gotcar.ua',
   });
 
   useEffect(() => {

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { Phone, Mail, MapPin, Send, MessageCircle, Clock } from 'lucide-react';
 import { InstagramIcon } from './Icons';
 import { api } from '@/lib/api';
@@ -32,12 +33,18 @@ export function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 pb-12 border-b border-white/10">
           {/* Brand Info */}
           <div className="lg:col-span-2 space-y-4">
-            <Link href="/" className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-[#246BFD] flex items-center justify-center text-white font-extrabold text-lg">
-                G
+            <Link href="/" className="flex items-center gap-3 group">
+              <div className="relative w-10 h-10 rounded-full overflow-hidden border border-white/20 shadow-md shadow-[#246BFD]/20 shrink-0 bg-white p-0.5">
+                <Image
+                  src="/logo.jpg"
+                  alt="GotCar Logo"
+                  width={40}
+                  height={40}
+                  className="w-full h-full object-cover rounded-full"
+                />
               </div>
               <span className="font-black text-2xl tracking-widest text-white">
-                GOD<span className="text-[#246BFD]">CAR</span>
+                GOT<span className="text-[#246BFD]">CAR</span>
               </span>
             </Link>
             <p className="text-white font-medium text-base">

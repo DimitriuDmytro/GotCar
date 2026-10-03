@@ -60,7 +60,7 @@ app.use(authenticateToken);
 app.get('/api/health', (req, res) => {
   res.json({
     status: 'ok',
-    service: 'GodCar Automotive Platform Backend',
+    service: 'GotCar Automotive Platform Backend',
     timestamp: new Date().toISOString(),
   });
 });
@@ -82,7 +82,7 @@ app.use(errorHandler);
 const PORT = Number(process.env.PORT) || 4000;
 server.listen(PORT, () => {
   console.log(`===============================================`);
-  console.log(`🚗 GodCar Backend API listening on port ${PORT}`);
+  console.log(`🚗 GotCar Backend API listening on port ${PORT}`);
   console.log(`📡 Socket.IO server running`);
   console.log(`📁 Uploads served from ${uploadsDir}`);
   console.log(`===============================================`);

@@ -74,7 +74,7 @@ export default function VinCheckPage() {
         <div className="text-center space-y-4">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#246BFD]/15 border border-[#246BFD]/30 text-[#246BFD] text-xs font-bold uppercase tracking-wider">
             <ShieldCheck className="w-4 h-4" />
-            <span>Офіційний реєстр перевірки GodCar</span>
+            <span>Офіційний реєстр перевірки GotCar</span>
           </div>
           <h1 className="text-3xl sm:text-5xl font-black tracking-tight">
             Повна перевірка авто за <span className="text-[#246BFD]">VIN-кодом</span>

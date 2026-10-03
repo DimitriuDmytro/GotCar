@@ -28,9 +28,9 @@ export default function SellPage() {
     phone: '+380 67 111 22 33',
     whatsapp: 'https://wa.me/380671112233',
     viber: 'viber://chat?number=%2B380671112233',
-    telegram: 'https://t.me/godcar_ua',
-    instagram: 'https://instagram.com/godcar.ua',
-    email: 'info@godcar.ua',
+    telegram: 'https://t.me/gotcar_ua',
+    instagram: 'https://instagram.com/gotcar.ua',
+    email: 'info@gotcar.ua',
   });
 
   // Form states
@@ -258,7 +258,7 @@ export default function SellPage() {
               className="flex flex-col items-center justify-center p-4 rounded-2xl bg-[#246BFD] hover:bg-[#1D58D8] text-white transition-all text-center shadow-lg shadow-[#246BFD]/30 group"
             >
               <MessageSquare className="w-5 h-5 text-white mb-2 group-hover:scale-110 transition-transform" />
-              <span className="text-xs font-bold text-white">Чат GodCar</span>
+              <span className="text-xs font-bold text-white">Чат GotCar</span>
               <span className="text-[10px] text-blue-100 mt-0.5">Внутрішній</span>
             </Link>
           </div>
@@ -303,7 +303,7 @@ export default function SellPage() {
           </div>
           <h3 className="font-bold text-[#080D18] text-base">Публікація</h3>
           <p className="text-xs text-slate-500 leading-relaxed">
-            Адміністратор публікує автомобіль у каталозі GodCar для тисяч покупців.
+            Адміністратор публікує автомобіль у каталозі GotCar для тисяч покупців.
           </p>
         </div>
       </div>
@@ -319,7 +319,7 @@ export default function SellPage() {
               Дякуємо! Заявку отримано.
             </h2>
             <p className="text-sm text-slate-600 max-w-md mx-auto">
-              Менеджер GodCar зв'яжеться з вами найближчим часом через обраний спосіб зв'язку для узгодження деталей розміщення.
+              Менеджер GotCar зв'яжеться з вами найближчим часом через обраний спосіб зв'язку для узгодження деталей розміщення.
             </p>
             <div className="pt-4 flex justify-center gap-3">
               <Link

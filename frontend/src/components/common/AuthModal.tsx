@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Image from 'next/image';
 import { X, Mail, Lock, User, Phone, CheckCircle, ShieldAlert } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 
@@ -62,10 +63,18 @@ export function AuthModal() {
         {/* Modal Header */}
         <div className="text-center mb-6">
           <div className="inline-flex items-center gap-2 mb-2">
-            <div className="w-8 h-8 rounded-lg bg-[#246BFD] flex items-center justify-center font-black text-white text-base">
-              G
+            <div className="relative w-8 h-8 rounded-full overflow-hidden border border-white/20 shrink-0 bg-white p-0.5">
+              <Image
+                src="/logo.jpg"
+                alt="GotCar Logo"
+                width={32}
+                height={32}
+                className="w-full h-full object-cover rounded-full"
+              />
             </div>
-            <span className="font-extrabold text-xl tracking-wider">GODCAR</span>
+            <span className="font-extrabold text-xl tracking-wider">
+              GOT<span className="text-[#246BFD]">CAR</span>
+            </span>
           </div>
           <h2 className="text-xl font-bold">
             {tab === 'login' ? 'Вхід до облікового запису' : 'Створення акаунта'}

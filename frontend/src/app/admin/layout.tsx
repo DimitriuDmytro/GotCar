@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard,
@@ -79,12 +80,18 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <div className="space-y-6">
           {/* Logo & Badge */}
           <div className="flex items-center justify-between pb-4 border-b border-white/10">
-            <Link href="/" className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-[#246BFD] flex items-center justify-center font-black text-white text-base">
-                G
+            <Link href="/" className="flex items-center gap-2.5 group">
+              <div className="relative w-8 h-8 rounded-full overflow-hidden border border-white/20 shrink-0 bg-white p-0.5">
+                <Image
+                  src="/logo.jpg"
+                  alt="GotCar Logo"
+                  width={32}
+                  height={32}
+                  className="w-full h-full object-cover rounded-full"
+                />
               </div>
               <span className="font-extrabold text-xl tracking-wider text-white">
-                GOD<span className="text-[#246BFD]">CAR</span>
+                GOT<span className="text-[#246BFD]">CAR</span>
               </span>
             </Link>
             <span className="text-[10px] bg-red-500/20 text-red-400 font-bold px-2 py-0.5 rounded-full border border-red-500/30">

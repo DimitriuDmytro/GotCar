@@ -20,10 +20,10 @@ export default function ContactPage() {
     phone: '+380 67 111 22 33',
     whatsapp: 'https://wa.me/380671112233',
     viber: 'viber://chat?number=%2B380671112233',
-    telegram: 'https://t.me/godcar_ua',
-    instagram: 'https://instagram.com/godcar.ua',
-    email: 'info@godcar.ua',
-    address: 'м. Київ, вул. Автомобільна, 1 (Автохаб GodCar)',
+    telegram: 'https://t.me/gotcar_ua',
+    instagram: 'https://instagram.com/gotcar.ua',
+    email: 'info@gotcar.ua',
+    address: 'м. Київ, вул. Автомобільна, 1 (Автохаб GotCar)',
     workingHours: 'Пн-Сб: 09:00 - 20:00, Нд: 10:00 - 18:00',
   });
 
@@ -39,7 +39,7 @@ export default function ContactPage() {
       <div className="text-center max-w-2xl mx-auto space-y-3">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-[#246BFD] text-xs font-bold">
           <Sparkles className="w-3.5 h-3.5" />
-          <span>Контактний центр GodCar</span>
+          <span>Контактний центр GotCar</span>
         </div>
         <h1 className="text-3xl sm:text-4xl font-black text-[#080D18]">
           Ми завжди на зв'язку
