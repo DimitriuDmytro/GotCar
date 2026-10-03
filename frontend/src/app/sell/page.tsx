@@ -92,9 +92,15 @@ export default function SellPage() {
     }
   };
 
+  const [brandsList, setBrandsList] = useState<any[]>([]);
+
   useEffect(() => {
     api.getContactSettings().then((res) => {
       if (res.success && res.settings) setContacts(res.settings);
+    }).catch(() => {});
+
+    api.getBrands().then((res) => {
+      if (res.success && res.brands) setBrandsList(res.brands);
     }).catch(() => {});
   }, []);
 
@@ -471,11 +477,17 @@ export default function SellPage() {
                   <input
                     type="text"
                     required
+                    list="sell-car-brands-list"
                     value={brand}
                     onChange={(e) => setBrand(e.target.value)}
-                    placeholder="напр. BMW"
+                    placeholder="напр. BMW або Toyota"
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm text-slate-800 focus:outline-none focus:border-[#246BFD]"
                   />
+                  <datalist id="sell-car-brands-list">
+                    {brandsList.map((b) => (
+                      <option key={b.id} value={b.name} />
+                    ))}
+                  </datalist>
                 </div>
 
                 <div>
@@ -483,11 +495,19 @@ export default function SellPage() {
                   <input
                     type="text"
                     required
+                    list="sell-car-models-list"
                     value={model}
                     onChange={(e) => setModel(e.target.value)}
-                    placeholder="напр. X5"
+                    placeholder="напр. X5 або Camry"
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm text-slate-800 focus:outline-none focus:border-[#246BFD]"
                   />
+                  <datalist id="sell-car-models-list">
+                    {brandsList
+                      .find((b) => b.name.toLowerCase() === brand.trim().toLowerCase())
+                      ?.models?.map((m: any) => (
+                        <option key={m.id} value={m.name} />
+                      ))}
+                  </datalist>
                 </div>
 
                 <div>
