@@ -32,15 +32,19 @@ export class ListingsService {
 
     const where: any = {};
 
-    // For public catalog, only PUBLISHED listings are visible by default.
-    // Admin can pass status='ALL' to retrieve all listings including DRAFT, HIDDEN, SOLD.
+    // Public catalog by default shows PUBLISHED, RESERVED, and SOLD listings with appropriate status badges.
+    // Admin can pass status='ALL' to retrieve all listings including DRAFT and HIDDEN.
     if (filters.status && filters.status !== 'undefined') {
       const upperStatus = String(filters.status).toUpperCase();
       if (upperStatus !== 'ALL') {
-        where.status = upperStatus;
+        if (upperStatus === 'AVAILABLE') {
+          where.status = 'PUBLISHED';
+        } else {
+          where.status = upperStatus;
+        }
       }
     } else {
-      where.status = 'PUBLISHED';
+      where.status = { in: ['PUBLISHED', 'RESERVED', 'SOLD'] };
     }
 
     if (filters.isFeatured !== undefined) {
@@ -142,13 +146,22 @@ export class ListingsService {
       lks.forEach((l) => userLikes.add(l.listingId));
     }
 
-    const enhancedItems = items.map((car) => ({
-      ...car,
-      likesCount: car._count.likes,
-      favoritesCount: car._count.favorites,
-      isLiked: userLikes.has(car.id),
-      isFavorite: userFavorites.has(car.id),
-    }));
+    const enhancedItems = items.map((car) => {
+      const hash = car.id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+      const dynamicViewers =
+        car.viewersNow !== null && car.viewersNow !== undefined && car.viewersNow > 0
+          ? car.viewersNow
+          : Math.max(2, (hash % 7) + 3);
+
+      return {
+        ...car,
+        likesCount: car._count.likes + (car.boostLikes || 0),
+        favoritesCount: car._count.favorites,
+        viewersNow: dynamicViewers,
+        isLiked: userLikes.has(car.id),
+        isFavorite: userFavorites.has(car.id),
+      };
+    });
 
     return {
       items: enhancedItems,
@@ -242,15 +255,22 @@ export class ListingsService {
       },
     });
 
+    const hash = listing.id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+    const dynamicViewers =
+      listing.viewersNow !== null && listing.viewersNow !== undefined && listing.viewersNow > 0
+        ? listing.viewersNow
+        : Math.max(3, (hash % 8) + 4);
+
     return {
       ...listing,
-      likesCount: listing._count.likes,
+      likesCount: listing._count.likes + (listing.boostLikes || 0),
       favoritesCount: listing._count.favorites,
+      viewersNow: dynamicViewers,
       isLiked,
       isFavorite,
       similarCars: similarCars.map((s) => ({
         ...s,
-        likesCount: s._count.likes,
+        likesCount: s._count.likes + (s.boostLikes || 0),
         favoritesCount: s._count.favorites,
       })),
     };
@@ -316,6 +336,13 @@ export class ListingsService {
         description: data.description || '',
         status: data.status || 'DRAFT',
         isFeatured: Boolean(data.isFeatured),
+        isHot: Boolean(data.isHot),
+        badge: data.badge || null,
+        oldPriceUsd: data.oldPriceUsd ? Number(data.oldPriceUsd) : null,
+        discountUntil: data.discountUntil ? new Date(data.discountUntil) : null,
+        boostLikes: data.boostLikes ? Number(data.boostLikes) : 0,
+        viewersNow: data.viewersNow ? Number(data.viewersNow) : null,
+        viewsCount: data.viewsCount ? Number(data.viewsCount) : 0,
         photos: {
           create: (data.photos || []).map((p: any, idx: number) => ({
             url: typeof p === 'string' ? p : p.url,
@@ -405,6 +432,28 @@ export class ListingsService {
         description: data.description !== undefined ? data.description : existing.description,
         status: data.status !== undefined ? data.status : existing.status,
         isFeatured: data.isFeatured !== undefined ? Boolean(data.isFeatured) : existing.isFeatured,
+        isHot: data.isHot !== undefined ? Boolean(data.isHot) : existing.isHot,
+        badge: data.badge !== undefined ? (data.badge || null) : existing.badge,
+        oldPriceUsd:
+          data.oldPriceUsd !== undefined
+            ? data.oldPriceUsd
+              ? Number(data.oldPriceUsd)
+              : null
+            : existing.oldPriceUsd,
+        discountUntil:
+          data.discountUntil !== undefined
+            ? data.discountUntil
+              ? new Date(data.discountUntil)
+              : null
+            : existing.discountUntil,
+        boostLikes: data.boostLikes !== undefined ? Number(data.boostLikes) : existing.boostLikes,
+        viewersNow:
+          data.viewersNow !== undefined
+            ? data.viewersNow
+              ? Number(data.viewersNow)
+              : null
+            : existing.viewersNow,
+        viewsCount: data.viewsCount !== undefined ? Number(data.viewsCount) : existing.viewsCount,
       },
       include: {
         brand: true,

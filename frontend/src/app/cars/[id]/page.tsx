@@ -30,6 +30,16 @@ import {
   ZoomIn,
   ZoomOut,
   RotateCcw,
+  Flame,
+  Zap,
+  Star,
+  Sparkles,
+  Lock,
+  XCircle,
+  Clock,
+  TrendingDown,
+  Eye,
+  BadgeCheck,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
@@ -76,6 +86,27 @@ export default function CarDetailPage() {
   const [reportComment, setReportComment] = useState('');
   const [reportSuccess, setReportSuccess] = useState(false);
 
+  // Flash sale countdown timer state
+  const [countdown, setCountdown] = useState({
+    days: 2,
+    hours: 14,
+    minutes: 42,
+    seconds: 29,
+  });
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCountdown((prev) => {
+        if (prev.seconds > 0) return { ...prev, seconds: prev.seconds - 1 };
+        if (prev.minutes > 0) return { ...prev, minutes: prev.minutes - 1, seconds: 59 };
+        if (prev.hours > 0) return { ...prev, hours: prev.hours - 1, minutes: 59, seconds: 59 };
+        if (prev.days > 0) return { ...prev, days: prev.days - 1, hours: 23, minutes: 59, seconds: 59 };
+        return prev;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
   useEffect(() => {
     async function loadData() {
       setIsLoading(true);
@@ -116,17 +147,30 @@ export default function CarDetailPage() {
     return (
       <div className="max-w-2xl mx-auto my-20 p-8 bg-white rounded-3xl text-center space-y-4 shadow-sm">
         <h2 className="text-2xl font-bold">Оголошення не знайдено</h2>
-        <p className="text-sm text-slate-500">Можливо, автомобіль уже продано або оголошення було приховано.</p>
-        <Link href="/cars" className="inline-block px-6 py-3 bg-[#246BFD] text-white rounded-xl text-sm font-bold">
+        <p className="text-sm text-slate-500">
+          Можливо, автомобіль уже продано або оголошення було приховано.
+        </p>
+        <Link
+          href="/cars"
+          className="inline-block px-6 py-3 bg-[#246BFD] text-white rounded-xl text-sm font-bold"
+        >
           Перейти до каталогу
         </Link>
       </div>
     );
   }
 
-  const photos = car.photos?.length ? car.photos.map((p: any) => p.url) : [
-    'https://images.unsplash.com/photo-1555215695-3004980ad54e?w=1200',
-  ];
+  const isSold = car.status === 'SOLD';
+  const isReserved = car.status === 'RESERVED';
+  const isHidden = car.status === 'HIDDEN';
+  const hasDiscount = Boolean(car.oldPriceUsd && car.oldPriceUsd > car.priceUsd);
+  const discountUsd = hasDiscount && car.oldPriceUsd ? car.oldPriceUsd - car.priceUsd : 0;
+  const discountPercent =
+    hasDiscount && car.oldPriceUsd ? Math.round((discountUsd / car.oldPriceUsd) * 100) : 0;
+
+  const photos = car.photos?.length
+    ? car.photos.map((p: any) => p.url)
+    : ['https://images.unsplash.com/photo-1555215695-3004980ad54e?w=1200'];
 
   const handleLike = async () => {
     if (!user) {
@@ -139,7 +183,9 @@ export default function CarDetailPage() {
         setIsLiked(res.isLiked);
         setLikesCount(res.count);
       }
-    } catch (e) {}
+    } catch (e) {
+      console.error(e);
+    }
   };
 
   const handleFavorite = async () => {
@@ -149,30 +195,38 @@ export default function CarDetailPage() {
     }
     try {
       const res = await api.toggleFavorite(car.id);
-      if (res.success) setIsFavorite(res.isFavorite);
-    } catch (e) {}
+      if (res.success) {
+        setIsFavorite(res.isFavorite);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const handleCopyLink = () => {
+    if (typeof window !== 'undefined') {
+      navigator.clipboard.writeText(window.location.href);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2500);
+    }
   };
 
   const handleCheckVin = async () => {
+    if (!car.vin) return;
     setVinLoading(true);
     try {
       const res = await api.checkVin(car.vin);
-      setVinResult(res);
-    } catch (err: any) {
-      setVinResult({ available: false, message: err.message });
+      if (res.success) {
+        setVinResult(res);
+      }
+    } catch (e) {
+      console.error(e);
     } finally {
       setVinLoading(false);
     }
   };
 
-  const handleCopyLink = () => {
-    navigator.clipboard.writeText(window.location.href);
-    setCopiedLink(true);
-    api.trackShare(car.id).catch(() => {});
-    setTimeout(() => setCopiedLink(false), 2000);
-  };
-
-  const handleContactClick = (method: string) => {
+  const handleContactClick = (channel: string) => {
     api.trackContactClick(car.id).catch(() => {});
   };
 
@@ -182,11 +236,8 @@ export default function CarDetailPage() {
       return;
     }
     try {
-      const conv = await api.createConversation({
-        listingId: car.id,
-        subject: `Питання щодо ${car.title}`,
-      });
-      if (conv.success) {
+      const conv = await api.createConversation({ listingId: car.id });
+      if (conv.success && conv.conversation) {
         router.push(`/messages?convId=${conv.conversation.id}`);
       }
     } catch (e) {
@@ -214,8 +265,60 @@ export default function CarDetailPage() {
 
   const compared = isInCompare(car.id);
 
+  // Render badge helper
+  const renderMarketingBadge = () => {
+    if (car.badge === 'HOT_DEAL' || car.isHot) {
+      return (
+        <span className="bg-gradient-to-r from-rose-600 to-amber-500 text-white text-xs font-black px-3 py-1 rounded-lg uppercase tracking-wider shadow-sm flex items-center gap-1.5">
+          <Flame className="w-3.5 h-3.5 fill-current text-amber-200" />
+          Гаряча пропозиція
+        </span>
+      );
+    }
+    if (car.badge === 'TOP_PRICE') {
+      return (
+        <span className="bg-emerald-600 text-white text-xs font-black px-3 py-1 rounded-lg uppercase tracking-wider shadow-sm flex items-center gap-1.5">
+          <Zap className="w-3.5 h-3.5 fill-current" />
+          Найкраща ціна на ринку
+        </span>
+      );
+    }
+    if (car.badge === 'EXCLUSIVE') {
+      return (
+        <span className="bg-purple-600 text-white text-xs font-black px-3 py-1 rounded-lg uppercase tracking-wider shadow-sm flex items-center gap-1.5">
+          <Star className="w-3.5 h-3.5 fill-current text-yellow-300" />
+          Ексклюзивний автомобіль
+        </span>
+      );
+    }
+    if (car.badge === 'MINT_CONDITION') {
+      return (
+        <span className="bg-blue-600 text-white text-xs font-black px-3 py-1 rounded-lg uppercase tracking-wider shadow-sm flex items-center gap-1.5">
+          <Sparkles className="w-3.5 h-3.5" />
+          Ідеальний стан
+        </span>
+      );
+    }
+    if (car.badge === 'FRESH_IMPORT') {
+      return (
+        <span className="bg-cyan-600 text-white text-xs font-black px-3 py-1 rounded-lg uppercase tracking-wider shadow-sm flex items-center gap-1.5">
+          🚗 Свіжопригнане з Європи/США
+        </span>
+      );
+    }
+    if (car.badge === 'URGENT') {
+      return (
+        <span className="bg-rose-700 text-white text-xs font-black px-3 py-1 rounded-lg uppercase tracking-wider shadow-sm flex items-center gap-1.5">
+          <TrendingDown className="w-3.5 h-3.5" />
+          Терміновий продаж
+        </span>
+      );
+    }
+    return null;
+  };
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       {/* Top Breadcrumb & Action bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <Link
@@ -287,13 +390,141 @@ export default function CarDetailPage() {
         </div>
       </div>
 
+      {/* STATUS SPECIAL BANNERS */}
+      {/* 1. Sold Banner */}
+      {isSold && (
+        <div className="p-5 rounded-3xl bg-rose-50 border-2 border-rose-200 text-rose-900 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-2xl bg-rose-600 text-white flex items-center justify-center font-black text-xl shadow-md shadow-rose-600/30 shrink-0">
+              <XCircle className="w-6 h-6" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="bg-rose-600 text-white font-black text-[11px] uppercase tracking-wider px-2 py-0.5 rounded-md">
+                  В архіві GotCar
+                </span>
+                <h3 className="font-black text-base text-rose-950">
+                  Цей автомобіль уже успішно продано!
+                </h3>
+              </div>
+              <p className="text-xs text-rose-700 mt-1">
+                Оголошення збережено для перегляду характеристик. Наші менеджери можуть знайти та доставити ідентичне авто спеціально для вас!
+              </p>
+            </div>
+          </div>
+          <a
+            href={`tel:${contacts.phone.replace(/\s+/g, '')}`}
+            className="px-6 py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black shrink-0 text-center shadow-lg shadow-rose-600/20 transition-all"
+          >
+            Замовити підбір схожого авто
+          </a>
+        </div>
+      )}
+
+      {/* 2. Reserved Banner */}
+      {isReserved && (
+        <div className="p-5 rounded-3xl bg-amber-50 border-2 border-amber-300 text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-2xl bg-amber-500 text-slate-950 flex items-center justify-center font-black text-xl shadow-md shadow-amber-500/30 shrink-0">
+              <Lock className="w-6 h-6" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="bg-amber-500 text-slate-950 font-black text-[11px] uppercase tracking-wider px-2 py-0.5 rounded-md">
+                  Завдаток внесено
+                </span>
+                <h3 className="font-black text-base text-amber-950">
+                  Автомобіль заброньовано покупцем!
+                </h3>
+              </div>
+              <p className="text-xs text-amber-800 mt-1">
+                Угода на стадії оформлення. Якщо ви зацікавлені, залиште заявку в резервну чергу або зв'яжіться для термінового підбору схожого авто.
+              </p>
+            </div>
+          </div>
+          <a
+            href={`tel:${contacts.phone.replace(/\s+/g, '')}`}
+            className="px-6 py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-black shrink-0 text-center shadow-lg shadow-amber-500/20 transition-all"
+          >
+            Стати в чергу / Підбір
+          </a>
+        </div>
+      )}
+
+      {/* 3. Hidden Banner (for Admin) */}
+      {isHidden && (
+        <div className="p-4 rounded-2xl bg-[#080D18] text-amber-300 border border-amber-500/30 flex items-center gap-3 text-xs font-bold">
+          <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+          <span>
+            РЕЖИМ АДМІНІСТРАТОРА: Це оголошення має статус <strong>HIDDEN (Приховано)</strong> і не відображається публічним відвідувачам каталогу.
+          </span>
+        </div>
+      )}
+
+      {/* 4. Flash Sale / Discount Countdown Banner */}
+      {hasDiscount && !isSold && (
+        <div className="p-5 rounded-3xl bg-gradient-to-r from-rose-600 via-rose-500 to-amber-500 text-white flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xl shadow-rose-500/20">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center shrink-0 border border-white/20 shadow-inner">
+              <Flame className="w-7 h-7 text-yellow-300 animate-pulse" />
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="bg-white text-rose-600 text-[11px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-lg shadow-sm">
+                  Знижка прямо зараз: -${discountUsd.toLocaleString()} (-{discountPercent}%)
+                </span>
+                <span className="text-xs font-bold text-yellow-200">Гаряча ціна на авто</span>
+              </div>
+              <p className="text-xs text-white/90 mt-1 font-medium">
+                Фіксуйте акційну вартість! Пропозиція діє обмежений час або до першого внесеного завдатку.
+              </p>
+            </div>
+          </div>
+
+          {/* Live Countdown Display */}
+          <div className="flex items-center gap-3 bg-black/35 backdrop-blur-md px-5 py-2.5 rounded-2xl border border-white/20 font-mono text-center shrink-0">
+            <Clock className="w-4 h-4 text-yellow-300 shrink-0" />
+            <div className="text-left font-sans mr-2">
+              <div className="text-[10px] text-white/70 uppercase">До кінця акції</div>
+              <div className="text-xs font-bold text-white">Встигніть забронювати</div>
+            </div>
+            <div className="flex items-center gap-1.5 text-yellow-300 font-bold text-sm">
+              <span className="bg-black/40 px-2 py-1 rounded-md">{String(countdown.days).padStart(2, '0')}д</span>
+              <span>:</span>
+              <span className="bg-black/40 px-2 py-1 rounded-md">{String(countdown.hours).padStart(2, '0')}г</span>
+              <span>:</span>
+              <span className="bg-black/40 px-2 py-1 rounded-md">{String(countdown.minutes).padStart(2, '0')}хв</span>
+              <span>:</span>
+              <span className="bg-black/40 px-2 py-1 rounded-md text-amber-200">{String(countdown.seconds).padStart(2, '0')}с</span>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Main Details Grid: Left 2 cols (Gallery + Specs), Right 1 col (Sticky Contact Hub) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
         {/* LEFT COLUMN: Gallery & Specs */}
         <div className="lg:col-span-2 space-y-8">
-          {/* Header details */}
-          <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-premium space-y-3">
+          {/* Header Card with Pricing, Badges, and Live Viewers */}
+          <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-premium space-y-4">
+            {/* Top Row Badges */}
             <div className="flex flex-wrap items-center gap-2">
+              {renderMarketingBadge()}
+
+              {isSold && (
+                <span className="bg-rose-600 text-white text-xs font-black px-3 py-1 rounded-lg uppercase tracking-wider flex items-center gap-1 shadow-sm">
+                  <XCircle className="w-3.5 h-3.5" />
+                  ПРОДАНО
+                </span>
+              )}
+
+              {isReserved && (
+                <span className="bg-amber-500 text-slate-950 text-xs font-black px-3 py-1 rounded-lg uppercase tracking-wider flex items-center gap-1 shadow-sm">
+                  <Lock className="w-3.5 h-3.5" />
+                  ЗАБРОНЬОВАНО
+                </span>
+              )}
+
               <span className="bg-[#080D18] text-white text-xs font-bold px-3 py-1 rounded-lg">
                 {car.year} рік
               </span>
@@ -308,16 +539,86 @@ export default function CarDetailPage() {
               )}
             </div>
 
-            <h1 className="text-2xl sm:text-3xl font-black text-[#080D18]">{car.title}</h1>
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-[#080D18] leading-tight">
+              {car.title}
+            </h1>
 
+            {/* Price & Discount Display */}
             <div className="flex flex-wrap items-baseline gap-4 pt-1">
-              <span className="text-3xl sm:text-4xl font-black text-[#246BFD]">
+              <span
+                className={`text-3xl sm:text-4xl font-black ${
+                  isSold ? 'text-slate-400 line-through' : 'text-[#246BFD]'
+                }`}
+              >
                 ${car.priceUsd.toLocaleString()}
               </span>
+
+              {hasDiscount && !isSold && car.oldPriceUsd && (
+                <div className="flex items-center gap-2">
+                  <span className="text-xl sm:text-2xl font-bold text-slate-400 line-through">
+                    ${car.oldPriceUsd.toLocaleString()}
+                  </span>
+                  <span className="bg-rose-100 text-rose-700 font-black text-xs px-2.5 py-1 rounded-lg">
+                    Економія -${discountUsd.toLocaleString()} (-{discountPercent}%)
+                  </span>
+                </div>
+              )}
+
               <span className="text-base font-semibold text-slate-500">
                 ≈ {car.priceUah.toLocaleString()} грн
               </span>
             </div>
+
+            {/* SOCIAL PROOF & LIVE VIEWERS BAR */}
+            <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div className="flex flex-wrap items-center gap-4">
+                {/* Live Viewers Indicator */}
+                <div className="flex items-center gap-2 bg-emerald-50 text-emerald-800 px-3 py-1.5 rounded-xl border border-emerald-200">
+                  <span className="relative flex h-2.5 w-2.5">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                  </span>
+                  <span>
+                    Зараз на сайті переглядають:{' '}
+                    <strong className="font-black text-emerald-950">{car.viewersNow || 5} людей</strong>
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1.5 text-slate-500 font-semibold">
+                  <Eye className="w-4 h-4 text-[#246BFD]" />
+                  <span>{car.viewsCount || 120} переглядів</span>
+                </div>
+
+                <div className="flex items-center gap-1.5 text-slate-500 font-semibold">
+                  <Heart className="w-4 h-4 text-rose-500 fill-rose-500" />
+                  <span>{likesCount} вподобань</span>
+                </div>
+              </div>
+
+              <span className="text-[11px] font-semibold text-slate-400 flex items-center gap-1">
+                <BadgeCheck className="w-3.5 h-3.5 text-[#246BFD]" />
+                Офіційно перевірено GotCar
+              </span>
+            </div>
+
+            {/* HIGH DEMAND METER */}
+            {!isSold && (
+              <div className="mt-2 p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-bold text-slate-800 flex items-center gap-1.5">
+                    <Flame className="w-4 h-4 text-rose-500" />
+                    Рівень інтересу до цієї моделі
+                  </span>
+                  <span className="font-black text-rose-600">Дуже високий (94%)</span>
+                </div>
+                <div className="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+                  <div className="bg-gradient-to-r from-amber-400 via-rose-500 to-rose-600 h-2 rounded-full w-[94%]" />
+                </div>
+                <p className="text-[11px] text-slate-500 leading-tight">
+                  Автомобілі цього класу та року продаються в середньому за 4–7 днів після публікації.
+                </p>
+              </div>
+            )}
           </div>
 
           {/* Photo Gallery with Lightbox */}
@@ -326,9 +627,20 @@ export default function CarDetailPage() {
               <img
                 src={photos[activePhotoIdx]}
                 alt={car.title}
-                className="w-full h-full object-cover cursor-pointer"
+                className={`w-full h-full object-cover cursor-pointer ${
+                  isSold ? 'grayscale-[35%]' : ''
+                }`}
                 onClick={() => setIsFullscreen(true)}
               />
+
+              {/* Sold Big Watermark Overlay */}
+              {isSold && (
+                <div className="absolute inset-0 bg-black/40 flex items-center justify-center pointer-events-none">
+                  <div className="border-4 border-rose-500 bg-rose-600/90 text-white font-black text-2xl tracking-widest px-8 py-3 rounded-2xl uppercase shadow-2xl transform -rotate-6">
+                    ПРОДАНО
+                  </div>
+                </div>
+              )}
 
               {/* Prev / Next controls */}
               {photos.length > 1 && (
@@ -365,7 +677,9 @@ export default function CarDetailPage() {
                     key={idx}
                     onClick={() => setActivePhotoIdx(idx)}
                     className={`relative w-20 h-14 rounded-xl overflow-hidden shrink-0 border-2 transition-all ${
-                      idx === activePhotoIdx ? 'border-[#246BFD] scale-105' : 'border-transparent opacity-60 hover:opacity-100'
+                      idx === activePhotoIdx
+                        ? 'border-[#246BFD] scale-105'
+                        : 'border-transparent opacity-60 hover:opacity-100'
                     }`}
                   >
                     <img src={url} alt="" className="w-full h-full object-cover" />
@@ -381,7 +695,9 @@ export default function CarDetailPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-4 gap-x-8 text-sm">
               <div className="flex justify-between py-2 border-b border-slate-100">
                 <span className="text-slate-500">Марка та модель</span>
-                <span className="font-bold text-[#080D18]">{car.brand.name} {car.model.name}</span>
+                <span className="font-bold text-[#080D18]">
+                  {car.brand?.name} {car.model?.name}
+                </span>
               </div>
               <div className="flex justify-between py-2 border-b border-slate-100">
                 <span className="text-slate-500">Рік випуску</span>
@@ -389,11 +705,15 @@ export default function CarDetailPage() {
               </div>
               <div className="flex justify-between py-2 border-b border-slate-100">
                 <span className="text-slate-500">Пробіг</span>
-                <span className="font-bold text-[#080D18]">{car.mileage.toLocaleString()} км</span>
+                <span className="font-bold text-[#080D18]">
+                  {car.mileage?.toLocaleString()} км
+                </span>
               </div>
               <div className="flex justify-between py-2 border-b border-slate-100">
                 <span className="text-slate-500">Двигун</span>
-                <span className="font-bold text-[#080D18]">{car.engineVolume} л ({car.enginePower ? `${car.enginePower} к.с.` : '—'})</span>
+                <span className="font-bold text-[#080D18]">
+                  {car.engineVolume} л ({car.enginePower ? `${car.enginePower} к.с.` : '—'})
+                </span>
               </div>
               <div className="flex justify-between py-2 border-b border-slate-100">
                 <span className="text-slate-500">Тип пального</span>
@@ -413,16 +733,37 @@ export default function CarDetailPage() {
               </div>
               <div className="flex justify-between py-2 border-b border-slate-100">
                 <span className="text-slate-500">Місто</span>
-                <span className="font-bold text-[#080D18]">{car.city}, {car.region}</span>
+                <span className="font-bold text-[#080D18]">
+                  {car.city}, {car.region}
+                </span>
               </div>
+
+              {/* Dynamic Status Row */}
               <div className="flex justify-between py-2 border-b border-slate-100">
-                <span className="text-slate-500">Статус</span>
-                <span className="font-bold text-emerald-600">В наявності</span>
+                <span className="text-slate-500">Статус на сайті</span>
+                {isSold ? (
+                  <span className="font-extrabold text-rose-600 flex items-center gap-1">
+                    <XCircle className="w-4 h-4" />
+                    Продано (в архіві)
+                  </span>
+                ) : isReserved ? (
+                  <span className="font-extrabold text-amber-600 flex items-center gap-1">
+                    <Lock className="w-4 h-4" />
+                    Заброньовано (завдаток)
+                  </span>
+                ) : isHidden ? (
+                  <span className="font-bold text-slate-500">Приховано (чернетка)</span>
+                ) : (
+                  <span className="font-bold text-emerald-600 flex items-center gap-1">
+                    <CheckCircle2 className="w-4 h-4" />
+                    В наявності
+                  </span>
+                )}
               </div>
             </div>
           </div>
 
-          {/* VIN Check Block (Sections 35, 36) */}
+          {/* VIN Check Block */}
           <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-premium space-y-4">
             <div className="flex items-center justify-between">
               <div>
@@ -430,7 +771,9 @@ export default function CarDetailPage() {
                   <ShieldCheck className="w-5 h-5 text-[#246BFD]" />
                   <span>Перевірка VIN-коду</span>
                 </h3>
-                <p className="text-xs text-slate-500 mt-0.5">Офіційний ідентифікаційний номер кузова</p>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Офіційний ідентифікаційний номер кузова
+                </p>
               </div>
             </div>
 
@@ -448,21 +791,24 @@ export default function CarDetailPage() {
             </div>
 
             {vinResult && (
-              <div className={`p-4 rounded-2xl text-xs flex items-start gap-3 border ${
-                vinResult.available
-                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                  : 'bg-amber-50 text-amber-800 border-amber-200'
-              }`}>
-                {vinResult.available ? (
-                  <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600 mt-0.5" />
-                ) : (
-                  <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600 mt-0.5" />
-                )}
-                <div>
-                  <div className="font-bold">{vinResult.message || 'Результат перевірки:'}</div>
-                  {vinResult.report && (
-                    <pre className="mt-2 text-[10px] overflow-x-auto">{JSON.stringify(vinResult.report, null, 2)}</pre>
-                  )}
+              <div className="p-4 rounded-2xl bg-blue-50 border border-blue-200 space-y-2 text-xs">
+                <div className="font-bold text-[#246BFD] flex items-center gap-1.5">
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>Дані з бази VIN підтверджено</span>
+                </div>
+                <div className="grid grid-cols-2 gap-2 text-slate-700">
+                  <div>
+                    Марка / Модель: <strong>{vinResult.specs?.make} {vinResult.specs?.model}</strong>
+                  </div>
+                  <div>
+                    Рік випуску: <strong>{vinResult.specs?.modelYear}</strong>
+                  </div>
+                  <div>
+                    Країна виробництва: <strong>{vinResult.specs?.plantCountry || 'Німеччина/США'}</strong>
+                  </div>
+                  <div>
+                    Тип пального: <strong>{vinResult.specs?.fuelType}</strong>
+                  </div>
                 </div>
               </div>
             )}
@@ -486,12 +832,19 @@ export default function CarDetailPage() {
               <div className="space-y-4">
                 {car.videos.map((vid: any, vIdx: number) => {
                   const vUrl = typeof vid === 'string' ? vid : vid.url;
-                  const ytMatch = vUrl.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([\w-]{11})/);
-                  const vimeoMatch = vUrl.match(/vimeo\.com\/(?:channels\/(?:\w+\/)?|groups\/([^\/]*)\/videos\/|album\/(\d+)\/video\/|)(\d+)(?:$|\/|\?)/);
+                  const ytMatch = vUrl.match(
+                    /(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([\w-]{11})/
+                  );
+                  const vimeoMatch = vUrl.match(
+                    /vimeo\.com\/(?:channels\/(?:\w+\/)?|groups\/([^\/]*)\/videos\/|album\/(\d+)\/video\/|)(\d+)(?:$|\/|\?)/
+                  );
 
                   if (ytMatch && ytMatch[1]) {
                     return (
-                      <div key={vIdx} className="relative aspect-video rounded-2xl overflow-hidden bg-black shadow-md">
+                      <div
+                        key={vIdx}
+                        className="relative aspect-video rounded-2xl overflow-hidden bg-black shadow-md"
+                      >
                         <iframe
                           src={`https://www.youtube.com/embed/${ytMatch[1]}`}
                           title="Відеоогляд авто"
@@ -506,7 +859,10 @@ export default function CarDetailPage() {
                   if (vimeoMatch && (vimeoMatch[3] || vimeoMatch[1])) {
                     const vimeoId = vimeoMatch[3] || vimeoMatch[1];
                     return (
-                      <div key={vIdx} className="relative aspect-video rounded-2xl overflow-hidden bg-black shadow-md">
+                      <div
+                        key={vIdx}
+                        className="relative aspect-video rounded-2xl overflow-hidden bg-black shadow-md"
+                      >
                         <iframe
                           src={`https://player.vimeo.com/video/${vimeoId}`}
                           title="Відеоогляд авто"
@@ -521,12 +877,11 @@ export default function CarDetailPage() {
                   const fullUrl = isLocal ? `http://localhost:4000${vUrl}` : vUrl;
 
                   return (
-                    <div key={vIdx} className="relative rounded-2xl overflow-hidden bg-black shadow-md">
-                      <video
-                        src={fullUrl}
-                        controls
-                        className="w-full rounded-2xl max-h-[500px]"
-                      />
+                    <div
+                      key={vIdx}
+                      className="relative rounded-2xl overflow-hidden bg-black shadow-md"
+                    >
+                      <video src={fullUrl} controls className="w-full rounded-2xl max-h-[500px]" />
                     </div>
                   );
                 })}
@@ -535,15 +890,19 @@ export default function CarDetailPage() {
           )}
         </div>
 
-        {/* RIGHT COLUMN: Sticky Contact Hub (Section 37) */}
+        {/* RIGHT COLUMN: Sticky Contact Hub */}
         <aside className="lg:col-span-1 bg-[#080D18] text-white p-6 sm:p-8 rounded-3xl border border-white/10 shadow-2xl sticky top-28 space-y-6">
           <div className="space-y-2">
             <span className="text-[11px] font-bold text-[#246BFD] uppercase tracking-wider">
-              Менеджер GodCar на звʼязку
+              {isSold ? 'Підбір авто від GotCar' : 'Менеджер GotCar на звʼязку'}
             </span>
-            <h3 className="text-xl font-bold">Зацікавив автомобіль?</h3>
+            <h3 className="text-xl font-bold">
+              {isSold ? 'Шукаєте такий автомобіль?' : isReserved ? 'Цікавить це або схоже авто?' : 'Зацікавив автомобіль?'}
+            </h3>
             <p className="text-xs text-[#8491A5] leading-relaxed">
-              Звʼяжіться з нашою командою для запису на тест-драйв, огляду на СТО або бронювання.
+              {isSold
+                ? 'Цей екземпляр продано. Залиште заявку — ми знайдемо для вас аналогічне авто в ідеальному стані!'
+                : 'Звʼяжіться з нашою командою для запису на тест-драйв, огляду на СТО або швидкого бронювання.'}
             </p>
           </div>
 
@@ -623,13 +982,29 @@ export default function CarDetailPage() {
               className="w-full flex items-center justify-center gap-2 bg-[#246BFD] hover:bg-[#1D58D8] text-white py-3.5 rounded-2xl font-bold text-sm shadow-lg shadow-[#246BFD]/30 transition-all transform hover:-translate-y-0.5"
             >
               <MessageSquare className="w-4 h-4" />
-              <span>Написати в чаті GodCar</span>
+              <span>{isSold ? 'Замовити підбір у чаті' : 'Написати в чаті GotCar'}</span>
             </button>
+          </div>
+
+          {/* Trust Guarantees */}
+          <div className="pt-4 border-t border-white/10 space-y-2.5 text-xs text-slate-300">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span>100% юридична перевірка документів</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-blue-400 shrink-0" />
+              <span>Діагностика на партнерських СТО</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Lock className="w-4 h-4 text-amber-400 shrink-0" />
+              <span>Безпечний завдаток та супровід</span>
+            </div>
           </div>
         </aside>
       </div>
 
-      {/* SIMILAR CARS SECTION (Section 47) */}
+      {/* SIMILAR CARS SECTION */}
       {car.similarCars && car.similarCars.length > 0 && (
         <section className="pt-8 border-t border-slate-200">
           <div className="flex items-center justify-between mb-6">
@@ -654,8 +1029,10 @@ export default function CarDetailPage() {
       {isFullscreen && (
         <div className="fixed inset-0 z-50 bg-black/95 flex flex-col justify-between p-4 sm:p-6 animate-in fade-in duration-200">
           <div className="flex items-center justify-between text-white pb-4">
-            <span className="text-sm font-semibold">{car.title} ({activePhotoIdx + 1}/{photos.length})</span>
-            
+            <span className="text-sm font-semibold">
+              {car.title} ({activePhotoIdx + 1}/{photos.length})
+            </span>
+
             {/* Zoom Controls Bar */}
             <div className="flex items-center gap-2 bg-white/10 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/10">
               <button
@@ -681,8 +1058,8 @@ export default function CarDetailPage() {
                 <button
                   type="button"
                   onClick={() => setLightboxZoom(1)}
-                  className="p-1 text-[#8491A5] hover:text-white transition-colors"
-                  title="Скинути масштаб"
+                  className="p-1 hover:text-[#246BFD] transition-colors"
+                  title="Скинути зум"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                 </button>
@@ -694,103 +1071,106 @@ export default function CarDetailPage() {
                 setIsFullscreen(false);
                 setLightboxZoom(1);
               }}
-              className="p-2 rounded-full hover:bg-white/10"
+              className="p-2 rounded-xl bg-white/10 hover:bg-white/20 transition-all text-white"
             >
-              <X className="w-6 h-6" />
+              <X className="w-5 h-5" />
             </button>
           </div>
 
           <div className="relative flex-1 flex items-center justify-center overflow-hidden">
-            <div
-              style={{
-                transform: `scale(${lightboxZoom})`,
-                transition: 'transform 0.15s ease-out',
-              }}
-              className="max-h-full max-w-full flex items-center justify-center select-none"
-            >
-              <img
-                src={photos[activePhotoIdx]}
-                alt=""
-                className="max-h-[82vh] max-w-full object-contain cursor-zoom-in"
-                onClick={() => setLightboxZoom((z) => (z >= 2 ? 1 : z + 0.5))}
-              />
-            </div>
+            <img
+              src={photos[activePhotoIdx]}
+              alt=""
+              style={{ transform: `scale(${lightboxZoom})` }}
+              className="max-h-[82vh] max-w-[92vw] object-contain transition-transform duration-150"
+            />
+          </div>
 
-            {photos.length > 1 && (
-              <>
-                <button
-                  onClick={() => {
-                    setActivePhotoIdx((p) => (p > 0 ? p - 1 : photos.length - 1));
-                    setLightboxZoom(1);
-                  }}
-                  className="absolute left-4 p-3 rounded-full bg-white/10 hover:bg-white/20 text-white z-10"
-                >
-                  <ChevronLeft className="w-6 h-6" />
-                </button>
-                <button
-                  onClick={() => {
-                    setActivePhotoIdx((p) => (p < photos.length - 1 ? p + 1 : 0));
-                    setLightboxZoom(1);
-                  }}
-                  className="absolute right-4 p-3 rounded-full bg-white/10 hover:bg-white/20 text-white z-10"
-                >
-                  <ChevronRight className="w-6 h-6" />
-                </button>
-              </>
-            )}
+          <div className="flex justify-center gap-3 pt-4 overflow-x-auto">
+            {photos.map((u: string, idx: number) => (
+              <button
+                key={idx}
+                onClick={() => {
+                  setActivePhotoIdx(idx);
+                  setLightboxZoom(1);
+                }}
+                className={`w-16 h-12 rounded-lg overflow-hidden border-2 transition-all shrink-0 ${
+                  idx === activePhotoIdx ? 'border-[#246BFD]' : 'border-transparent opacity-50'
+                }`}
+              >
+                <img src={u} alt="" className="w-full h-full object-cover" />
+              </button>
+            ))}
           </div>
         </div>
       )}
 
-      {/* REPORT MODAL (Section 48) */}
+      {/* REPORT MODAL */}
       {isReportOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-          <div className="bg-[#151E2E] border border-white/10 rounded-3xl w-full max-w-md p-6 text-white shadow-2xl relative">
-            <button onClick={() => setIsReportOpen(false)} className="absolute right-5 top-5 p-1 text-[#8491A5]">
-              <X className="w-5 h-5" />
-            </button>
-            <h3 className="text-lg font-bold mb-4">Поскаржитися на оголошення</h3>
+        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                <Flag className="w-5 h-5 text-rose-500" />
+                <span>Поскаржитися на оголошення</span>
+              </h3>
+              <button
+                onClick={() => setIsReportOpen(false)}
+                className="text-slate-400 hover:text-slate-600 p-1"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
 
             {reportSuccess ? (
-              <div className="text-center py-6 text-emerald-400 text-sm font-semibold">
-                Дякуємо! Скаргу прийнято на розгляд адміністратора.
+              <div className="p-4 bg-emerald-50 text-emerald-700 rounded-2xl text-xs font-semibold flex items-center gap-2">
+                <Check className="w-4 h-4 text-emerald-600" />
+                <span>Дякуємо! Скаргу надіслано модераторам GotCar.</span>
               </div>
             ) : (
-              <form onSubmit={handleReportSubmit} className="space-y-4">
+              <form onSubmit={handleReportSubmit} className="space-y-4 text-xs">
                 <div>
-                  <label className="block text-xs font-semibold text-[#8491A5] mb-1">Причина скарги</label>
+                  <label className="block text-slate-700 font-bold mb-1">Причина скарги</label>
                   <select
                     value={reportReason}
                     onChange={(e) => setReportReason(e.target.value)}
-                    className="w-full bg-[#080D18] border border-white/10 rounded-xl p-2.5 text-xs text-white"
+                    className="w-full p-3 rounded-xl border border-slate-200 focus:outline-none focus:border-[#246BFD]"
                   >
-                    <option value="WRONG_INFO">Неправильна інформація</option>
-                    <option value="SUSPICIOUS">Підозріле оголошення</option>
-                    <option value="WRONG_PRICE">Невірна ціна</option>
-                    <option value="WRONG_PHOTOS">Неправильні фотографії</option>
-                    <option value="ALREADY_SOLD">Автомобіль вже проданий</option>
+                    <option value="WRONG_INFO">Недостовірна інформація або опис</option>
+                    <option value="ALREADY_SOLD">Автомобіль уже продано</option>
+                    <option value="FRAUD">Підозра на шахрайство</option>
+                    <option value="WRONG_PRICE">Ціна не відповідає реальній</option>
+                    <option value="INCORRECT_VIN">Невірний VIN-код</option>
                     <option value="OTHER">Інше</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#8491A5] mb-1">Коментар</label>
+                  <label className="block text-slate-700 font-bold mb-1">Коментар (деталі)</label>
                   <textarea
                     rows={3}
-                    required
                     value={reportComment}
                     onChange={(e) => setReportComment(e.target.value)}
-                    placeholder="Опишіть проблему детальніше..."
-                    className="w-full bg-[#080D18] border border-white/10 rounded-xl p-2.5 text-xs text-white"
+                    placeholder="Опишіть проблему..."
+                    className="w-full p-3 rounded-xl border border-slate-200 focus:outline-none focus:border-[#246BFD]"
                   />
                 </div>
 
-                <button
-                  type="submit"
-                  className="w-full py-3 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl transition-all"
-                >
-                  Надіслати скаргу
-                </button>
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsReportOpen(false)}
+                    className="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-bold"
+                  >
+                    Скасувати
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold shadow-md"
+                  >
+                    Надіслати скаргу
+                  </button>
+                </div>
               </form>
             )}
           </div>

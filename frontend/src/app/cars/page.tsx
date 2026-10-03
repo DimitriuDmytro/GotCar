@@ -35,6 +35,7 @@ function CarsContent() {
   const currentCity = searchParams.get('city') || '';
   const currentSort = searchParams.get('sort') || 'newest';
   const currentSearch = searchParams.get('search') || '';
+  const currentStatus = searchParams.get('status') || '';
   const currentPage = Number(searchParams.get('page')) || 1;
 
   // Local filter states
@@ -52,6 +53,7 @@ function CarsContent() {
   const [city, setCity] = useState(currentCity);
   const [sort, setSort] = useState(currentSort);
   const [search, setSearch] = useState(currentSearch);
+  const [status, setStatus] = useState(currentStatus);
 
   // Metadata
   const [brands, setBrands] = useState<any[]>([]);
@@ -76,6 +78,7 @@ function CarsContent() {
     setCity(currentCity);
     setSort(currentSort);
     setSearch(currentSearch);
+    setStatus(currentStatus);
   }, [searchParams]);
 
   // Load brands list
@@ -105,6 +108,7 @@ function CarsContent() {
           city: currentCity,
           sort: currentSort,
           search: currentSearch,
+          status: currentStatus || undefined,
           page: currentPage,
           limit: 12,
         });
@@ -139,6 +143,7 @@ function CarsContent() {
     if (city) params.append('city', city);
     if (sort) params.append('sort', sort);
     if (search) params.append('search', search);
+    if (status) params.append('status', status);
     if (customPage > 1) params.append('page', String(customPage));
 
     router.push(`/cars?${params.toString()}`);
@@ -159,6 +164,7 @@ function CarsContent() {
     setDriveType('');
     setCity('');
     setSearch('');
+    setStatus('');
     router.push('/cars');
     setIsMobileFiltersOpen(false);
   };
@@ -243,6 +249,38 @@ function CarsContent() {
             </select>
           </div>
         </div>
+      </div>
+
+      {/* Availability Status Tabs */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+        {[
+          { id: '', label: 'Всі пропозиції' },
+          { id: 'AVAILABLE', label: '🟢 В наявності' },
+          { id: 'RESERVED', label: '🟡 Заброньовані' },
+          { id: 'SOLD', label: '🔴 Продані (Архів)' },
+        ].map((tab) => {
+          const isActive = (currentStatus || '') === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => {
+                setStatus(tab.id);
+                const p = new URLSearchParams(searchParams.toString());
+                if (tab.id) p.set('status', tab.id);
+                else p.delete('status');
+                p.delete('page');
+                router.push(`/cars?${p.toString()}`);
+              }}
+              className={`px-4 py-2 rounded-2xl text-xs font-bold transition-all whitespace-nowrap border ${
+                isActive
+                  ? 'bg-[#080D18] text-white border-[#080D18] shadow-md'
+                  : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
       </div>
 
       {/* 2-COLUMN LAYOUT: FILTERS (Left) + RESULTS (Right) */}

@@ -130,8 +130,14 @@ model Listing {
   vin                String
   vinVerified        Boolean        @default(false)
   description        String
-  status             String         @default("DRAFT") // DRAFT, PUBLISHED, HIDDEN, SOLD, ARCHIVED
+  status             String         @default("DRAFT") // DRAFT, PUBLISHED, HIDDEN, SOLD, RESERVED, ARCHIVED
   isFeatured         Boolean        @default(false)
+  isHot              Boolean        @default(false)
+  badge              String?        // HOT_DEAL, TOP_PRICE, EXCLUSIVE, MINT_CONDITION, FRESH_IMPORT, URGENT
+  oldPriceUsd        Int?
+  discountUntil      DateTime?
+  boostLikes         Int            @default(0)
+  viewersNow         Int?
   viewsCount         Int            @default(0)
   contactClicksCount Int            @default(0)
   sharesCount        Int            @default(0)

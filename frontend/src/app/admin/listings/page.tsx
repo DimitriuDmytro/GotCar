@@ -141,13 +141,14 @@ function AdminListingsContent() {
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="w-full sm:w-48 bg-[#080D18] border border-white/10 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-[#246BFD]"
+          className="w-full sm:w-56 bg-[#080D18] border border-white/10 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-[#246BFD]"
         >
           <option value="ALL">Всі статуси (Всі авто)</option>
-          <option value="PUBLISHED">PUBLISHED (Опубліковано)</option>
-          <option value="DRAFT">DRAFT (Чернетка)</option>
-          <option value="HIDDEN">HIDDEN (Приховано)</option>
-          <option value="SOLD">SOLD (Продано)</option>
+          <option value="PUBLISHED">🟢 PUBLISHED (Опубліковано)</option>
+          <option value="RESERVED">🟡 RESERVED (Заброньовано)</option>
+          <option value="SOLD">🔴 SOLD (Продано)</option>
+          <option value="HIDDEN">🔒 HIDDEN (Приховано)</option>
+          <option value="DRAFT">📝 DRAFT (Чернетка)</option>
         </select>
       </div>
 
@@ -160,7 +161,7 @@ function AdminListingsContent() {
                 <th className="p-4 px-6">Авто</th>
                 <th className="p-4">Рік / Пробіг</th>
                 <th className="p-4">Ціна USD</th>
-                <th className="p-4">VIN</th>
+                <th className="p-4">Буст & Метрики</th>
                 <th className="p-4">Місто</th>
                 <th className="p-4">Статус</th>
                 <th className="p-4 px-6 text-right">Дії</th>
@@ -196,7 +197,16 @@ function AdminListingsContent() {
                           />
                           <div>
                             <div className="font-bold text-white text-xs line-clamp-1">{car.title}</div>
-                            <div className="text-[10px] text-[#8491A5]">{car.brand?.name} • {car.bodyType}</div>
+                            <div className="text-[10px] text-[#8491A5] flex items-center gap-1.5 mt-0.5">
+                              <span>{car.brand?.name}</span>
+                              <span>•</span>
+                              <span>{car.bodyType}</span>
+                              {car.badge && (
+                                <span className="bg-[#246BFD]/20 text-[#246BFD] font-bold px-1.5 py-0.2 rounded text-[9px]">
+                                  {car.badge}
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </div>
                       </td>
@@ -206,6 +216,11 @@ function AdminListingsContent() {
                       </td>
                       <td className="p-4">
                         <div className="font-black text-white">${car.priceUsd?.toLocaleString()}</div>
+                        {car.oldPriceUsd && car.oldPriceUsd > car.priceUsd && (
+                          <div className="text-[10px] text-rose-400 line-through">
+                            ${car.oldPriceUsd.toLocaleString()}
+                          </div>
+                        )}
                         <button
                           onClick={() => handlePriceChange(car.id, car.priceUsd)}
                           className="text-[10px] text-[#246BFD] hover:underline flex items-center gap-0.5 mt-0.5"
@@ -214,8 +229,18 @@ function AdminListingsContent() {
                           Змінити
                         </button>
                       </td>
-                      <td className="p-4 font-mono text-[11px] text-[#8491A5]">
-                        {car.vin ? `${car.vin.slice(0, 11)}...` : '—'}
+                      <td className="p-4 text-[11px]">
+                        <div className="flex items-center gap-2">
+                          <span className="text-rose-400 font-bold" title="Лайки">
+                            ❤️ {car.likesCount || 0}
+                          </span>
+                          <span className="text-blue-400 font-bold" title="Перегляди">
+                            👀 {car.viewsCount || 0}
+                          </span>
+                          <span className="text-emerald-400 font-bold" title="Дивляться зараз">
+                            🔥 {car.viewersNow || 4}
+                          </span>
+                        </div>
                       </td>
                       <td className="p-4">{car.city}</td>
                       <td className="p-4">
@@ -223,12 +248,24 @@ function AdminListingsContent() {
                           className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${
                             car.status === 'PUBLISHED'
                               ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                              : car.status === 'DRAFT'
+                              : car.status === 'RESERVED'
                               ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                              : car.status === 'SOLD'
+                              ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
+                              : car.status === 'DRAFT'
+                              ? 'bg-orange-500/20 text-orange-400 border border-orange-500/30'
                               : 'bg-slate-500/20 text-slate-400 border border-slate-500/30'
                           }`}
                         >
-                          {car.status}
+                          {car.status === 'PUBLISHED'
+                            ? '🟢 В НАЯВНОСТІ'
+                            : car.status === 'RESERVED'
+                            ? '🟡 ЗАБРОНЬОВАНО'
+                            : car.status === 'SOLD'
+                            ? '🔴 ПРОДАНО'
+                            : car.status === 'HIDDEN'
+                            ? '🔒 ПРИХОВАНО'
+                            : '📝 ЧЕРНЕТКА'}
                         </span>
                       </td>
                       <td className="p-4 px-6 text-right">
