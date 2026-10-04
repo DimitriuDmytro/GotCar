@@ -520,28 +520,6 @@ const ALL_BRANDS: BrandData[] = [
     isPopular: true,
     models: ['1102 Таврія', '1103 Славута', '1105 Дана', 'Forza', 'Lanos', 'Sens', 'Vida'],
   },
-  {
-    name: 'ВАЗ / Lada',
-    slug: 'vaz-lada',
-    isPopular: false,
-    models: [
-      '2101', '2102', '2103', '2104', '2105', '2106', '2107', '2108', '2109', '21099',
-      '2110', '2111', '2112', '2113', '2114', '2115',
-      'Granta', 'Kalina', 'Largus', 'Niva (4x4)', 'Niva Travel', 'Priora', 'Samara', 'Vesta', 'XRAY'
-    ],
-  },
-  {
-    name: 'ГАЗ',
-    slug: 'gaz',
-    isPopular: false,
-    models: ['24 Волга', '3102 Волга', '3110 Волга', 'Газель', 'Соболь'],
-  },
-  {
-    name: 'УАЗ',
-    slug: 'uaz',
-    isPopular: false,
-    models: ['469', '3151', 'Буханка (452)', 'Патріот', 'Хантер'],
-  },
 ];
 
 async function main() {

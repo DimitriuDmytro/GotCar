@@ -1,5 +1,6 @@
 import { Server, Socket } from 'socket.io';
 import jwt from 'jsonwebtoken';
+import { prisma } from '../prisma.js';
 import { ChatService } from '../services/chat.service.js';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'godcar_super_secret_jwt_key_2026_secure_key';
@@ -31,15 +32,34 @@ export function setupChatSocket(io: Server) {
       socket.join('admin_room');
     }
 
-    // Join specific conversation room
-    socket.on('conversation:join', (conversationId: string) => {
-      socket.join(`conv_${conversationId}`);
-      console.log(`User ${user.id} joined conv_${conversationId}`);
+    // Join specific conversation room with authorization check
+    socket.on('conversation:join', async (conversationId: string) => {
+      try {
+        if (!conversationId) return;
+
+        if (user.role !== 'ADMIN') {
+          const conv = await prisma.conversation.findUnique({
+            where: { id: conversationId },
+            select: { userId: true },
+          });
+          if (!conv || conv.userId !== user.id) {
+            socket.emit('error', { message: 'Доступ до діалогу заборонено.' });
+            return;
+          }
+        }
+
+        socket.join(`conv_${conversationId}`);
+        console.log(`User ${user.id} joined conv_${conversationId}`);
+      } catch (err) {
+        console.error('Error joining conversation room:', err);
+      }
     });
 
     // Leave conversation room
     socket.on('conversation:leave', (conversationId: string) => {
-      socket.leave(`conv_${conversationId}`);
+      if (conversationId) {
+        socket.leave(`conv_${conversationId}`);
+      }
     });
 
     // Send real-time message

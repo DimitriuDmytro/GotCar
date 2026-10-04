@@ -20,6 +20,7 @@ import {
 import { api } from '@/lib/api';
 import { getSocket } from '@/lib/socket';
 import { useAuth } from '@/context/AuthContext';
+import { formatVehicleTitle } from '@/components/common/VehicleTitle';
 
 function AdminMessagesContent() {
   const searchParams = useSearchParams();
@@ -356,7 +357,7 @@ function AdminMessagesContent() {
                   )}
                   <div className="text-left">
                     <div className="text-xs font-bold text-white truncate max-w-[150px]">
-                      {activeConv.listing.title}
+                      {formatVehicleTitle(activeConv.listing)}
                     </div>
                     <div className="text-[11px] text-emerald-400 font-bold">
                       ${activeConv.listing.priceUsd?.toLocaleString()} USD
@@ -396,7 +397,9 @@ function AdminMessagesContent() {
                       className={`flex flex-col ${isMe ? 'items-end' : 'items-start'} space-y-1`}
                     >
                       <div className="flex items-center gap-1.5 text-[10px] text-[#8491A5] px-1">
-                        <span>{isMe ? 'GodCar Admin' : activeConv.user?.email || 'Клієнт'}</span>
+                        <span className={isMe ? 'font-bold text-sky-400' : 'font-semibold text-white'}>
+                          {isMe ? 'Ви (Адміністратор)' : activeConv.user?.profile?.name || activeConv.user?.email || 'Клієнт'}
+                        </span>
                         <span>•</span>
                         <span>
                           {new Date(msg.createdAt).toLocaleTimeString([], {

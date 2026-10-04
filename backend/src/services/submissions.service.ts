@@ -1,6 +1,7 @@
 import { prisma } from '../prisma.js';
 import { ListingsService } from './listings.service.js';
 import { TelegramService } from './telegram.service.js';
+import { VinCheckService } from './vin.service.js';
 
 export class SubmissionsService {
   static async createSubmission(data: {
@@ -13,15 +14,61 @@ export class SubmissionsService {
     mileage: number;
     price: number;
     city: string;
-    vin?: string;
+    vin: string;
+    vinData?: any;
     description?: string;
     photos?: string[];
+    specs?: any;
+    features?: string[];
   }, userId?: string) {
     if (!data.name || !data.phone || !data.brand || !data.model) {
       const err: any = new Error('Будь ласка, заповніть обовʼязкові поля (імʼя, телефон, марка, модель).');
       err.isCustomUserFacing = true;
       err.statusCode = 400;
       throw err;
+    }
+
+    if (!data.vin || !data.vin.trim()) {
+      const err: any = new Error('VIN-код автомобіля обовʼязковий для подання заявки на продаж.');
+      err.isCustomUserFacing = true;
+      err.statusCode = 400;
+      throw err;
+    }
+
+    const vinValidation = VinCheckService.validateVin(data.vin);
+    if (!vinValidation.valid || !vinValidation.cleanVin) {
+      const err: any = new Error(vinValidation.error || 'Некоректний формат VIN-коду (має містити 17 символів без літер I, O, Q).');
+      err.isCustomUserFacing = true;
+      err.statusCode = 400;
+      throw err;
+    }
+
+    const cleanVin = vinValidation.cleanVin;
+    let vinDataString: string | null = null;
+
+    if (data.vinData) {
+      vinDataString = typeof data.vinData === 'string' ? data.vinData : JSON.stringify(data.vinData);
+    } else {
+      try {
+        const decoded = await VinCheckService.checkVin(cleanVin, userId, {
+          brand: data.brand,
+          model: data.model,
+          year: Number(data.year) || undefined,
+        });
+        vinDataString = JSON.stringify(decoded);
+      } catch (e) {
+        // External decoding failure is non-fatal for client submission, but VIN is saved
+      }
+    }
+
+    let specsString: string | null = null;
+    if (data.specs) {
+      specsString = typeof data.specs === 'string' ? data.specs : JSON.stringify(data.specs);
+    }
+
+    let featuresString: string | null = null;
+    if (data.features) {
+      featuresString = typeof data.features === 'string' ? data.features : JSON.stringify(data.features);
     }
 
     const submission = await prisma.vehicleSubmissionRequest.create({
@@ -36,9 +83,13 @@ export class SubmissionsService {
         mileage: Number(data.mileage) || 0,
         price: Number(data.price) || 0,
         city: data.city || 'Київ',
-        vin: data.vin ? data.vin.toUpperCase().trim() : null,
+        vin: cleanVin,
+        vinVerified: false,
+        vinData: vinDataString,
         description: data.description || '',
         photos: data.photos ? JSON.stringify(data.photos) : null,
+        specs: specsString,
+        features: featuresString,
         status: 'NEW',
       },
     });
@@ -71,10 +122,23 @@ export class SubmissionsService {
     ]);
 
     return {
-      items: items.map((item) => ({
-        ...item,
-        parsedPhotos: item.photos ? JSON.parse(item.photos) : [],
-      })),
+      items: items.map((item) => {
+        let parsedSpecs: any = null;
+        let parsedFeatures: string[] = [];
+        try {
+          if (item.specs) parsedSpecs = JSON.parse(item.specs);
+        } catch {}
+        try {
+          if (item.features) parsedFeatures = JSON.parse(item.features);
+        } catch {}
+
+        return {
+          ...item,
+          parsedPhotos: item.photos ? JSON.parse(item.photos) : [],
+          parsedSpecs,
+          parsedFeatures,
+        };
+      }),
       pagination: {
         page,
         limit,
@@ -97,9 +161,20 @@ export class SubmissionsService {
       throw err;
     }
 
+    let parsedSpecs: any = null;
+    let parsedFeatures: string[] = [];
+    try {
+      if (submission.specs) parsedSpecs = JSON.parse(submission.specs);
+    } catch {}
+    try {
+      if (submission.features) parsedFeatures = JSON.parse(submission.features);
+    } catch {}
+
     return {
       ...submission,
       parsedPhotos: submission.photos ? JSON.parse(submission.photos) : [],
+      parsedSpecs,
+      parsedFeatures,
     };
   }
 
@@ -146,8 +221,11 @@ export class SubmissionsService {
       priceUsd: sub.price,
       city: sub.city,
       vin: sub.vin || '',
+      vinData: sub.vinData || null,
       description: sub.description || '',
       photos: sub.parsedPhotos || [],
+      specs: sub.parsedSpecs || null,
+      features: sub.parsedFeatures || [],
     };
   }
 
@@ -185,25 +263,52 @@ export class SubmissionsService {
       validPhotos = [defaultCarPhoto];
     }
 
-    // Create the listing with PUBLISHED status
+    const subSpecs = sub.parsedSpecs || {};
+
+    // Create the listing with PUBLISHED status using client-provided technical specs
     const listing = await ListingsService.createListing(
       {
         title: `${sub.brand} ${sub.model} ${sub.year}`,
         brandId: brand.id,
         modelId: model.id,
         year: sub.year,
+        month: subSpecs.month ? Number(subSpecs.month) : null,
         priceUsd: sub.price,
         mileage: sub.mileage,
-        bodyType: 'SUV',
-        fuelType: 'Бензин',
-        engineVolume: '3.0',
-        enginePower: 300,
-        gearbox: 'Автомат',
-        driveType: 'Повний',
-        color: 'Чорний',
+        bodyType: subSpecs.bodyType || 'SUV',
+        fuelType: subSpecs.fuelType || 'Бензин',
+        engineVolume: subSpecs.engineVolume || '3.0',
+        enginePower: subSpecs.enginePower ? Number(subSpecs.enginePower) : 300,
+        enginePowerKw: subSpecs.enginePowerKw ? Number(subSpecs.enginePowerKw) : null,
+        engineType: subSpecs.engineType || null,
+        cylindersCount: subSpecs.cylindersCount ? Number(subSpecs.cylindersCount) : null,
+        aspiration: subSpecs.aspiration || null,
+        hybridType: subSpecs.hybridType || null,
+        fuelConsumptionCity: subSpecs.fuelConsumptionCity ? Number(subSpecs.fuelConsumptionCity) : null,
+        fuelConsumptionHighway: subSpecs.fuelConsumptionHighway ? Number(subSpecs.fuelConsumptionHighway) : null,
+        fuelConsumptionCombined: subSpecs.fuelConsumptionCombined ? Number(subSpecs.fuelConsumptionCombined) : null,
+        ecoStandard: subSpecs.ecoStandard || null,
+        gearbox: subSpecs.gearbox || 'Автомат',
+        gearsCount: subSpecs.gearsCount ? Number(subSpecs.gearsCount) : null,
+        driveType: subSpecs.driveType || 'Повний (AWD/4WD)',
+        doorsCount: subSpecs.doorsCount ? Number(subSpecs.doorsCount) : null,
+        seatsCount: subSpecs.seatsCount ? Number(subSpecs.seatsCount) : null,
+        condition: subSpecs.condition || 'Ідеальний',
+        originCountry: subSpecs.originCountry || null,
+        firstRegistrationCountry: subSpecs.firstRegistrationCountry || null,
+        ownersCount: subSpecs.ownersCount ? Number(subSpecs.ownersCount) : null,
+        hasAccident: !!subSpecs.hasAccident,
+        accidentDescription: subSpecs.accidentDescription || null,
+        technicalCondition: subSpecs.technicalCondition || null,
+        isCustomsCleared: subSpecs.isCustomsCleared !== undefined ? !!subSpecs.isCustomsCleared : true,
+        hasServiceBook: !!subSpecs.hasServiceBook,
+        features: sub.parsedFeatures || [],
+        color: subSpecs.color || 'Не вказано',
         city: sub.city === 'Xthysdws' ? 'Чернівці' : sub.city,
-        region: 'Чернівецька обл.',
-        vin: sub.vin || '5UXKU2C5XF0N77254',
+        region: subSpecs.region || 'Київська обл.',
+        vin: sub.vin,
+        vinVerified: true,
+        vinData: sub.vinData || null,
         description: sub.description || 'Офіційний перевірений автомобіль.',
         status: 'PUBLISHED',
         photos: validPhotos,
@@ -211,11 +316,12 @@ export class SubmissionsService {
       adminId
     );
 
-    // Update submission status to PUBLISHED and link createdListingId
+    // Update submission status to PUBLISHED, verified, and link createdListingId
     await prisma.vehicleSubmissionRequest.update({
       where: { id },
       data: {
         status: 'PUBLISHED',
+        vinVerified: true,
         createdListingId: listing.id,
         adminNotes: `Опубліковано як оголошення #${listing.id}`,
       },

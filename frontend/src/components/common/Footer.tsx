@@ -33,14 +33,14 @@ export function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 pb-12 border-b border-white/10">
           {/* Brand Info */}
           <div className="lg:col-span-2 space-y-4">
-            <Link href="/" className="flex items-center gap-3 group">
-              <div className="relative w-10 h-10 rounded-full overflow-hidden border border-white/20 shadow-md shadow-[#246BFD]/20 shrink-0 bg-white p-0.5">
+            <Link href="/" className="flex items-center gap-3.5 group">
+              <div className="relative w-12 h-12 shrink-0 group-hover:scale-105 transition-transform duration-200">
                 <Image
-                  src="/logo.jpg"
+                  src="/logo.png"
                   alt="GotCar Logo"
-                  width={40}
-                  height={40}
-                  className="w-full h-full object-cover rounded-full"
+                  width={48}
+                  height={48}
+                  className="w-full h-full object-contain filter drop-shadow-[0_2px_10px_rgba(36,107,253,0.3)]"
                 />
               </div>
               <span className="font-black text-2xl tracking-widest text-white">

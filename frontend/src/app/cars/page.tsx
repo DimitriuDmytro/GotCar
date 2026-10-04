@@ -15,6 +15,9 @@ import { api } from '@/lib/api';
 import { VehicleCard } from '@/components/cards/VehicleCard';
 import { useAuth } from '@/context/AuthContext';
 
+const CURRENT_YEAR = new Date().getFullYear();
+const YEARS_LIST = Array.from({ length: CURRENT_YEAR - 1990 + 1 }, (_, i) => CURRENT_YEAR - i);
+
 function CarsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -328,8 +331,8 @@ function CarsContent() {
               className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:border-[#246BFD]"
             >
               <option value="">Всі марки</option>
-              {brands.map((b) => (
-                <option key={b.id} value={b.slug}>
+              {brands.map((b: any) => (
+                <option key={b.id || b.slug} value={b.slug}>
                   {b.name}
                 </option>
               ))}
@@ -354,6 +357,33 @@ function CarsContent() {
             </select>
           </div>
 
+          {/* Year Range (перше рік від, друге рік до) */}
+          <div>
+            <label className="block text-xs font-bold text-slate-700 mb-1.5">Рік випуску</label>
+            <div className="grid grid-cols-2 gap-2">
+              <select
+                value={yearFrom}
+                onChange={(e) => setYearFrom(e.target.value)}
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:border-[#246BFD]"
+              >
+                <option value="">Рік від</option>
+                {YEARS_LIST.map((y) => (
+                  <option key={y} value={y}>{y}</option>
+                ))}
+              </select>
+              <select
+                value={yearTo}
+                onChange={(e) => setYearTo(e.target.value)}
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:border-[#246BFD]"
+              >
+                <option value="">Рік до</option>
+                {YEARS_LIST.map((y) => (
+                  <option key={y} value={y}>{y}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
           {/* Price Range */}
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1.5">Ціна, $</label>
@@ -370,27 +400,6 @@ function CarsContent() {
                 placeholder="До"
                 value={priceTo}
                 onChange={(e) => setPriceTo(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:border-[#246BFD]"
-              />
-            </div>
-          </div>
-
-          {/* Year Range */}
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1.5">Рік випуску</label>
-            <div className="grid grid-cols-2 gap-2">
-              <input
-                type="number"
-                placeholder="Від"
-                value={yearFrom}
-                onChange={(e) => setYearFrom(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:border-[#246BFD]"
-              />
-              <input
-                type="number"
-                placeholder="До"
-                value={yearTo}
-                onChange={(e) => setYearTo(e.target.value)}
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:border-[#246BFD]"
               />
             </div>
@@ -546,11 +555,11 @@ function CarsContent() {
                   setBrand(e.target.value);
                   setModel('');
                 }}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs text-slate-800"
               >
                 <option value="">Всі марки</option>
-                {brands.map((b) => (
-                  <option key={b.id} value={b.slug}>
+                {brands.map((b: any) => (
+                  <option key={b.id || b.slug} value={b.slug}>
                     {b.name}
                   </option>
                 ))}
@@ -574,15 +583,52 @@ function CarsContent() {
               </select>
             </div>
 
+            {/* Рік випуску (перше рік від, друге рік до) */}
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Ціна до ($)</label>
-              <input
-                type="number"
-                value={priceTo}
-                onChange={(e) => setPriceTo(e.target.value)}
-                placeholder="50000"
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs"
-              />
+              <label className="block text-xs font-bold text-slate-700 mb-1">Рік випуску</label>
+              <div className="grid grid-cols-2 gap-2">
+                <select
+                  value={yearFrom}
+                  onChange={(e) => setYearFrom(e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs text-slate-800"
+                >
+                  <option value="">Рік від</option>
+                  {YEARS_LIST.map((y) => (
+                    <option key={y} value={y}>{y}</option>
+                  ))}
+                </select>
+                <select
+                  value={yearTo}
+                  onChange={(e) => setYearTo(e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs text-slate-800"
+                >
+                  <option value="">Рік до</option>
+                  {YEARS_LIST.map((y) => (
+                    <option key={y} value={y}>{y}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Ціна */}
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Ціна, $</label>
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="number"
+                  value={priceFrom}
+                  onChange={(e) => setPriceFrom(e.target.value)}
+                  placeholder="Від"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs text-slate-800"
+                />
+                <input
+                  type="number"
+                  value={priceTo}
+                  onChange={(e) => setPriceTo(e.target.value)}
+                  placeholder="До"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs text-slate-800"
+                />
+              </div>
             </div>
 
             <div className="pt-4 flex gap-2">

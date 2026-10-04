@@ -1,5 +1,6 @@
 import { prisma } from '../prisma.js';
 import { NotificationService } from './notifications.service.js';
+import { VinCheckService } from './vin.service.js';
 
 export interface ListingFilterQuery {
   page?: number;
@@ -25,7 +26,13 @@ export interface ListingFilterQuery {
 }
 
 export class ListingsService {
-  static async getListings(filters: ListingFilterQuery, currentUserId?: string) {
+  static async getListings(
+    filters: ListingFilterQuery,
+    currentUser?: { id?: string; email?: string; role?: string } | string
+  ) {
+    const currentUserId = typeof currentUser === 'string' ? currentUser : currentUser?.id;
+    const isAdmin = typeof currentUser === 'object' && currentUser?.role === 'ADMIN';
+
     const page = Math.max(1, Number(filters.page) || 1);
     const limit = Math.min(50, Math.max(1, Number(filters.limit) || 20));
     const skip = (page - 1) * limit;
@@ -146,6 +153,12 @@ export class ListingsService {
       lks.forEach((l) => userLikes.add(l.listingId));
     }
 
+    const siteSettings = await prisma.siteSettings.findFirst();
+    const showViews = siteSettings?.showViewsToPublic ?? false;
+    const showLikes = siteSettings?.showLikesToPublic ?? false;
+    const canSeeViews = isAdmin || showViews;
+    const canSeeLikes = isAdmin || showLikes;
+
     const enhancedItems = items.map((car) => {
       const isBoosted = Boolean(car.isBoostEnabled);
       const dynamicViewers =
@@ -155,9 +168,10 @@ export class ListingsService {
 
       return {
         ...car,
-        likesCount: car._count.likes + (isBoosted ? (car.boostLikes || 0) : 0),
+        likesCount: canSeeLikes ? car._count.likes + (isBoosted ? (car.boostLikes || 0) : 0) : null,
         favoritesCount: car._count.favorites,
-        viewersNow: dynamicViewers,
+        viewsCount: canSeeViews ? car.viewsCount : null,
+        viewersNow: canSeeViews ? dynamicViewers : null,
         oldPriceUsd: isBoosted ? car.oldPriceUsd : null,
         badge: isBoosted ? car.badge : null,
         isHot: isBoosted ? car.isHot : false,
@@ -177,7 +191,14 @@ export class ListingsService {
     };
   }
 
-  static async getById(idOrSlug: string, currentUserId?: string, recordView = false) {
+  static async getById(
+    idOrSlug: string,
+    currentUser?: { id?: string; email?: string; role?: string } | string,
+    recordView = false
+  ) {
+    const currentUserId = typeof currentUser === 'string' ? currentUser : currentUser?.id;
+    const isAdmin = typeof currentUser === 'object' && currentUser?.role === 'ADMIN';
+
     const listing = await prisma.listing.findFirst({
       where: {
         OR: [{ id: idOrSlug }, { slug: idOrSlug }],
@@ -264,11 +285,18 @@ export class ListingsService {
         ? listing.viewersNow
         : null;
 
+    const siteSettings = await prisma.siteSettings.findFirst();
+    const showViews = siteSettings?.showViewsToPublic ?? false;
+    const showLikes = siteSettings?.showLikesToPublic ?? false;
+    const canSeeViews = isAdmin || showViews;
+    const canSeeLikes = isAdmin || showLikes;
+
     return {
       ...listing,
-      likesCount: listing._count.likes + (isBoosted ? (listing.boostLikes || 0) : 0),
+      likesCount: canSeeLikes ? listing._count.likes + (isBoosted ? (listing.boostLikes || 0) : 0) : null,
+      viewsCount: canSeeViews ? listing.viewsCount : null,
       favoritesCount: listing._count.favorites,
-      viewersNow: dynamicViewers,
+      viewersNow: canSeeViews ? dynamicViewers : null,
       oldPriceUsd: isBoosted ? listing.oldPriceUsd : null,
       badge: isBoosted ? listing.badge : null,
       isHot: isBoosted ? listing.isHot : false,
@@ -276,7 +304,8 @@ export class ListingsService {
       isFavorite,
       similarCars: similarCars.map((s) => ({
         ...s,
-        likesCount: s._count.likes + (Boolean(s.isBoostEnabled) ? (s.boostLikes || 0) : 0),
+        viewsCount: canSeeViews ? s.viewsCount : null,
+        likesCount: canSeeLikes ? s._count.likes + (Boolean(s.isBoostEnabled) ? (s.boostLikes || 0) : 0) : null,
         favoritesCount: s._count.favorites,
       })),
     };
@@ -298,6 +327,34 @@ export class ListingsService {
 
   // ADMIN OPERATIONS
   static async createListing(data: any, adminId: string) {
+    if (!data.vin || !data.vin.trim()) {
+      const err: any = new Error('VIN-код автомобіля обовʼязковий для створення оголошення.');
+      err.isCustomUserFacing = true;
+      err.statusCode = 400;
+      throw err;
+    }
+
+    const vinValidation = VinCheckService.validateVin(data.vin);
+    if (!vinValidation.valid || !vinValidation.cleanVin) {
+      const err: any = new Error(vinValidation.error || 'Некоректний VIN-код.');
+      err.isCustomUserFacing = true;
+      err.statusCode = 400;
+      throw err;
+    }
+
+    const cleanVin = vinValidation.cleanVin;
+    const targetStatus = data.status || 'DRAFT';
+    const isVerified = Boolean(data.vinVerified);
+
+    if (targetStatus === 'PUBLISHED' && !isVerified) {
+      const err: any = new Error(
+        'Публікація неможлива: VIN-код автомобіля обовʼязково повинен бути верифікований адміністратором перед публікацією.'
+      );
+      err.isCustomUserFacing = true;
+      err.statusCode = 400;
+      throw err;
+    }
+
     const siteSettings = await prisma.siteSettings.findFirst();
     const rate = siteSettings?.usdToUahRate || 41.5;
     const priceUsd = Number(data.priceUsd);
@@ -325,22 +382,46 @@ export class ListingsService {
         modelId: data.modelId,
         generationId: data.generationId || null,
         year: Number(data.year),
+        month: data.month !== undefined && data.month !== null && data.month !== '' ? Number(data.month) : null,
         priceUsd,
         priceUah,
+        isPriceNegotiable: data.isPriceNegotiable !== undefined ? Boolean(data.isPriceNegotiable) : true,
         mileage: Number(data.mileage),
         bodyType: data.bodyType || 'SUV',
         fuelType: data.fuelType || 'Бензин',
         engineVolume: String(data.engineVolume || '2.0'),
         enginePower: data.enginePower ? Number(data.enginePower) : null,
+        enginePowerKw: data.enginePowerKw ? Number(data.enginePowerKw) : null,
+        cylindersCount: data.cylindersCount ? Number(data.cylindersCount) : null,
+        aspiration: data.aspiration || null,
+        hybridType: data.hybridType || null,
+        fuelConsumptionCity: data.fuelConsumptionCity ? Number(data.fuelConsumptionCity) : null,
+        fuelConsumptionHighway: data.fuelConsumptionHighway ? Number(data.fuelConsumptionHighway) : null,
+        fuelConsumptionCombined: data.fuelConsumptionCombined ? Number(data.fuelConsumptionCombined) : null,
+        ecoStandard: data.ecoStandard || null,
         gearbox: data.gearbox || 'Автомат',
+        gearsCount: data.gearsCount ? Number(data.gearsCount) : null,
         driveType: data.driveType || 'Повний',
-        color: data.color || 'Чорний',
+        color: data.color || 'Не вказано',
+        doorsCount: data.doorsCount ? Number(data.doorsCount) : null,
+        seatsCount: data.seatsCount ? Number(data.seatsCount) : null,
+        condition: data.condition || null,
+        originCountry: data.originCountry || null,
+        firstRegistrationCountry: data.firstRegistrationCountry || null,
+        ownersCount: data.ownersCount ? Number(data.ownersCount) : null,
+        hasAccident: Boolean(data.hasAccident),
+        accidentDescription: data.accidentDescription || null,
+        technicalCondition: data.technicalCondition || null,
+        isCustomsCleared: data.isCustomsCleared !== undefined ? Boolean(data.isCustomsCleared) : true,
+        hasServiceBook: Boolean(data.hasServiceBook),
+        features: data.features ? (typeof data.features === 'string' ? data.features : JSON.stringify(data.features)) : null,
         city: data.city || 'Київ',
         region: data.region || 'Київська обл.',
-        vin: data.vin || '',
-        vinVerified: Boolean(data.vinVerified),
+        vin: cleanVin,
+        vinVerified: isVerified,
+        vinData: data.vinData ? (typeof data.vinData === 'string' ? data.vinData : JSON.stringify(data.vinData)) : null,
         description: data.description || '',
-        status: data.status || 'DRAFT',
+        status: targetStatus,
         isFeatured: Boolean(data.isFeatured),
         isHot: Boolean(data.isHot),
         isBoostEnabled: data.isBoostEnabled !== undefined ? Boolean(data.isBoostEnabled) : false,
@@ -405,6 +486,30 @@ export class ListingsService {
       throw err;
     }
 
+    let cleanVin = existing.vin;
+    if (data.vin !== undefined && data.vin !== null) {
+      const vinValidation = VinCheckService.validateVin(data.vin);
+      if (!vinValidation.valid || !vinValidation.cleanVin) {
+        const err: any = new Error(vinValidation.error || 'Некоректний VIN-код.');
+        err.isCustomUserFacing = true;
+        err.statusCode = 400;
+        throw err;
+      }
+      cleanVin = vinValidation.cleanVin;
+    }
+
+    const targetStatus = data.status !== undefined ? data.status : existing.status;
+    const targetVerified = data.vinVerified !== undefined ? Boolean(data.vinVerified) : existing.vinVerified;
+
+    if (targetStatus === 'PUBLISHED' && !targetVerified) {
+      const err: any = new Error(
+        'Публікація неможлива: VIN-код автомобіля обовʼязково повинен бути верифікований адміністратором перед публікацією.'
+      );
+      err.isCustomUserFacing = true;
+      err.statusCode = 400;
+      throw err;
+    }
+
     const priceUsd = data.priceUsd !== undefined ? Number(data.priceUsd) : existing.priceUsd;
     let priceUah = existing.priceUah;
     if (data.priceUah !== undefined) {
@@ -422,22 +527,46 @@ export class ListingsService {
         brandId: data.brandId !== undefined ? data.brandId : existing.brandId,
         modelId: data.modelId !== undefined ? data.modelId : existing.modelId,
         year: data.year !== undefined ? Number(data.year) : existing.year,
+        month: data.month !== undefined ? (data.month !== null && data.month !== '' ? Number(data.month) : null) : existing.month,
         priceUsd,
         priceUah,
+        isPriceNegotiable: data.isPriceNegotiable !== undefined ? Boolean(data.isPriceNegotiable) : existing.isPriceNegotiable,
         mileage: data.mileage !== undefined ? Number(data.mileage) : existing.mileage,
         bodyType: data.bodyType !== undefined ? data.bodyType : existing.bodyType,
         fuelType: data.fuelType !== undefined ? data.fuelType : existing.fuelType,
         engineVolume: data.engineVolume !== undefined ? String(data.engineVolume) : existing.engineVolume,
-        enginePower: data.enginePower !== undefined ? Number(data.enginePower) : existing.enginePower,
+        enginePower: data.enginePower !== undefined ? (data.enginePower ? Number(data.enginePower) : null) : existing.enginePower,
+        enginePowerKw: data.enginePowerKw !== undefined ? (data.enginePowerKw ? Number(data.enginePowerKw) : null) : existing.enginePowerKw,
+        cylindersCount: data.cylindersCount !== undefined ? (data.cylindersCount ? Number(data.cylindersCount) : null) : existing.cylindersCount,
+        aspiration: data.aspiration !== undefined ? data.aspiration : existing.aspiration,
+        hybridType: data.hybridType !== undefined ? data.hybridType : existing.hybridType,
+        fuelConsumptionCity: data.fuelConsumptionCity !== undefined ? (data.fuelConsumptionCity ? Number(data.fuelConsumptionCity) : null) : existing.fuelConsumptionCity,
+        fuelConsumptionHighway: data.fuelConsumptionHighway !== undefined ? (data.fuelConsumptionHighway ? Number(data.fuelConsumptionHighway) : null) : existing.fuelConsumptionHighway,
+        fuelConsumptionCombined: data.fuelConsumptionCombined !== undefined ? (data.fuelConsumptionCombined ? Number(data.fuelConsumptionCombined) : null) : existing.fuelConsumptionCombined,
+        ecoStandard: data.ecoStandard !== undefined ? data.ecoStandard : existing.ecoStandard,
         gearbox: data.gearbox !== undefined ? data.gearbox : existing.gearbox,
+        gearsCount: data.gearsCount !== undefined ? (data.gearsCount ? Number(data.gearsCount) : null) : existing.gearsCount,
         driveType: data.driveType !== undefined ? data.driveType : existing.driveType,
         color: data.color !== undefined ? data.color : existing.color,
+        doorsCount: data.doorsCount !== undefined ? (data.doorsCount ? Number(data.doorsCount) : null) : existing.doorsCount,
+        seatsCount: data.seatsCount !== undefined ? (data.seatsCount ? Number(data.seatsCount) : null) : existing.seatsCount,
+        condition: data.condition !== undefined ? data.condition : existing.condition,
+        originCountry: data.originCountry !== undefined ? data.originCountry : existing.originCountry,
+        firstRegistrationCountry: data.firstRegistrationCountry !== undefined ? data.firstRegistrationCountry : existing.firstRegistrationCountry,
+        ownersCount: data.ownersCount !== undefined ? (data.ownersCount ? Number(data.ownersCount) : null) : existing.ownersCount,
+        hasAccident: data.hasAccident !== undefined ? Boolean(data.hasAccident) : existing.hasAccident,
+        accidentDescription: data.accidentDescription !== undefined ? data.accidentDescription : existing.accidentDescription,
+        technicalCondition: data.technicalCondition !== undefined ? data.technicalCondition : existing.technicalCondition,
+        isCustomsCleared: data.isCustomsCleared !== undefined ? Boolean(data.isCustomsCleared) : existing.isCustomsCleared,
+        hasServiceBook: data.hasServiceBook !== undefined ? Boolean(data.hasServiceBook) : existing.hasServiceBook,
+        features: data.features !== undefined ? (typeof data.features === 'string' ? data.features : JSON.stringify(data.features)) : existing.features,
         city: data.city !== undefined ? data.city : existing.city,
         region: data.region !== undefined ? data.region : existing.region,
-        vin: data.vin !== undefined ? data.vin : existing.vin,
-        vinVerified: data.vinVerified !== undefined ? Boolean(data.vinVerified) : existing.vinVerified,
+        vin: cleanVin,
+        vinVerified: targetVerified,
+        vinData: data.vinData !== undefined ? (typeof data.vinData === 'string' ? data.vinData : JSON.stringify(data.vinData)) : existing.vinData,
         description: data.description !== undefined ? data.description : existing.description,
-        status: data.status !== undefined ? data.status : existing.status,
+        status: targetStatus,
         isFeatured: data.isFeatured !== undefined ? Boolean(data.isFeatured) : existing.isFeatured,
         isHot: data.isHot !== undefined ? Boolean(data.isHot) : existing.isHot,
         isBoostEnabled:
@@ -537,6 +666,18 @@ export class ListingsService {
   }
 
   static async setStatus(id: string, status: string, adminId: string) {
+    if (status === 'PUBLISHED') {
+      const existing = await prisma.listing.findUnique({ where: { id } });
+      if (!existing?.vinVerified) {
+        const err: any = new Error(
+          'Публікація неможлива: VIN-код автомобіля обовʼязково повинен бути верифікований адміністратором перед публікацією.'
+        );
+        err.isCustomUserFacing = true;
+        err.statusCode = 400;
+        throw err;
+      }
+    }
+
     const updated = await prisma.listing.update({
       where: { id },
       data: { status },

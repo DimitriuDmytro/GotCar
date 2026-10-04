@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Settings, Save, CheckCircle, RefreshCw } from 'lucide-react';
+import { Settings, Save, CheckCircle, RefreshCw, Eye } from 'lucide-react';
 import { api } from '@/lib/api';
 
 export default function AdminSettingsPage() {
@@ -20,6 +20,8 @@ export default function AdminSettingsPage() {
     heroTitle: '',
     heroSubtitle: '',
     usdToUahRate: 41.5,
+    showViewsToPublic: false,
+    showLikesToPublic: false,
   });
 
   const [isSaving, setIsSaving] = useState(false);
@@ -295,6 +297,57 @@ export default function AdminSettingsPage() {
                 {telegramStatusMsg}
               </span>
             )}
+          </div>
+        </div>
+
+        {/* Block 4: Public Statistics Visibility */}
+        <div>
+          <h3 className="text-xs font-bold text-white uppercase tracking-wider mb-2 border-b border-white/5 pb-2 flex items-center gap-2">
+            <Eye className="w-4 h-4 text-[#246BFD]" />
+            <span>4. Публічна статистика автомобілів</span>
+          </h3>
+          <p className="text-xs text-[#8491A5] mb-4">
+            Керуйте відображенням лічильників переглядів та вподобань для публічних відвідувачів платформи. За замовчуванням лічильники приховані. Адміністратори завжди мають повний доступ до аналітики. Фоновий підрахунок переглядів і збережень працює завжди незалежно від цих налаштувань.
+          </p>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {/* Toggle 1: Show Views */}
+            <div className="p-4 rounded-2xl bg-[#080D18] border border-white/10 flex items-start justify-between gap-4">
+              <div>
+                <label htmlFor="showViewsToPublic" className="block text-xs font-bold text-white mb-1 cursor-pointer">
+                  Показувати кількість переглядів усім
+                </label>
+                <p className="text-[11px] text-[#8491A5]">
+                  Відображати кількість переглядів автомобіля публічним відвідувачам у каталозі та на сторінці авто
+                </p>
+              </div>
+              <input
+                id="showViewsToPublic"
+                type="checkbox"
+                checked={Boolean(siteSettings.showViewsToPublic)}
+                onChange={(e) => setSiteSettings({ ...siteSettings, showViewsToPublic: e.target.checked })}
+                className="w-5 h-5 accent-[#246BFD] rounded cursor-pointer shrink-0 mt-0.5"
+              />
+            </div>
+
+            {/* Toggle 2: Show Likes */}
+            <div className="p-4 rounded-2xl bg-[#080D18] border border-white/10 flex items-start justify-between gap-4">
+              <div>
+                <label htmlFor="showLikesToPublic" className="block text-xs font-bold text-white mb-1 cursor-pointer">
+                  Показувати кількість збережень/вподобань усім
+                </label>
+                <p className="text-[11px] text-[#8491A5]">
+                  Відображати сумарну кількість вподобань публічним відвідувачам (кнопка вподобайки залишається активною для збереження авто)
+                </p>
+              </div>
+              <input
+                id="showLikesToPublic"
+                type="checkbox"
+                checked={Boolean(siteSettings.showLikesToPublic)}
+                onChange={(e) => setSiteSettings({ ...siteSettings, showLikesToPublic: e.target.checked })}
+                className="w-5 h-5 accent-[#246BFD] rounded cursor-pointer shrink-0 mt-0.5"
+              />
+            </div>
           </div>
         </div>
 

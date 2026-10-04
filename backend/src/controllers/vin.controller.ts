@@ -6,8 +6,8 @@ export const vinRouter = Router();
 
 vinRouter.post('/check', async (req: AuthRequest, res: Response, next) => {
   try {
-    const { vin } = req.body;
-    const result = await VinCheckService.checkVin(vin, req.user?.id);
+    const { vin, brand, model, year } = req.body;
+    const result = await VinCheckService.checkVin(vin, req.user?.id, { brand, model, year: year ? Number(year) : undefined });
     res.json({ success: true, ...result });
   } catch (error) {
     next(error);

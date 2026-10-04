@@ -133,7 +133,8 @@ export const api = {
   sendMessage: (convId: string, data: any) => apiRequest(`/chat/conversations/${convId}/messages`, { method: 'POST', body: JSON.stringify(data) }),
 
   // VIN Check
-  checkVin: (vin: string) => apiRequest('/vin/check', { method: 'POST', body: JSON.stringify({ vin }) }),
+  checkVin: (vin: string, context?: { brand?: string; model?: string; year?: number }) =>
+    apiRequest('/vin/check', { method: 'POST', body: JSON.stringify({ vin, ...(context || {}) }) }),
 
   // Settings
   getContactSettings: () => apiRequest('/settings/contact'),
@@ -151,6 +152,7 @@ export const api = {
     const q = buildQuery(params);
     return apiRequest(`/submissions${q ? `?${q}` : ''}`);
   },
+  adminGetSubmissionById: (id: string) => apiRequest(`/submissions/${id}`),
   adminUpdateSubmissionStatus: (id: string, status: string, notes?: string) =>
     apiRequest(`/submissions/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status, adminNotes: notes }) }),
   adminConvertSubmission: (id: string) => apiRequest(`/submissions/${id}/convert-to-listing`, { method: 'POST' }),

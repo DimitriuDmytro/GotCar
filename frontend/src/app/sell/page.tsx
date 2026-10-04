@@ -7,7 +7,6 @@ import {
   Send,
   MessageCircle,
   MessageSquare,
-  Mail,
   CheckCircle,
   Sparkles,
   UploadCloud,
@@ -16,10 +15,16 @@ import {
   Clock,
   ArrowRight,
   X,
+  Zap,
+  Compass,
+  Layers,
+  AlertTriangle,
+  Info,
 } from 'lucide-react';
 import { InstagramIcon } from '@/components/common/Icons';
 import { api } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
+import { CAR_FEATURE_CATEGORIES } from '@/lib/carOptions';
 
 export default function SellPage() {
   const { user } = useAuth();
@@ -33,66 +38,92 @@ export default function SellPage() {
     email: 'info@gotcar.ua',
   });
 
-  // Form states
+  // 1. Contact information
   const [name, setName] = useState(user?.profile?.firstName || '');
   const [phone, setPhone] = useState(user?.phone || '');
   const [contactMethod, setContactMethod] = useState('TELEGRAM');
-  const [brand, setBrand] = useState('');
-  const [model, setModel] = useState('');
-  const [year, setYear] = useState('2021');
-  const [mileage, setMileage] = useState('');
-  const [price, setPrice] = useState('');
-  const [city, setCity] = useState(user?.profile?.city || 'Київ');
+
+  // 2. VIN & Verification
   const [vin, setVin] = useState('');
-  const [description, setDescription] = useState('');
-  const [photosList, setPhotosList] = useState<string[]>([]);
-
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSubmitted, setIsSubmitted] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
   const [isDecodingVin, setIsDecodingVin] = useState(false);
   const [vinSuccessInfo, setVinSuccessInfo] = useState<string | null>(null);
   const [vinError, setVinError] = useState<string | null>(null);
+  const [vinDecodedData, setVinDecodedData] = useState<any>(null);
+  const [vinDefinedSpecs, setVinDefinedSpecs] = useState<any[]>([]);
+  const [vinUndefinedSpecs, setVinUndefinedSpecs] = useState<any[]>([]);
+  const [vinDiscrepancies, setVinDiscrepancies] = useState<any[]>([]);
 
-  const handleDecodeVin = async () => {
-    const clean = vin.trim().toUpperCase().replace(/\s+/g, '');
-    if (clean.length !== 17) {
-      setVinError(`VIN-код повинен містити рівно 17 символів (введено ${clean.length}).`);
-      return;
-    }
-    setIsDecodingVin(true);
-    setVinError(null);
-    setVinSuccessInfo(null);
-    try {
-      const res = await api.checkVin(clean);
-      if (res.success && res.specs) {
-        const s = res.specs;
-        if (s.make && s.make !== 'Невідомий виробник') setBrand(s.make);
-        if (s.model && !s.model.includes('не розпізнано')) setModel(s.model);
-        if (s.modelYear) setYear(String(s.modelYear));
+  // 3. Basic Vehicle Information
+  const [brand, setBrand] = useState('');
+  const [model, setModel] = useState('');
+  const [year, setYear] = useState('2022');
+  const [month, setMonth] = useState('');
+  const [bodyType, setBodyType] = useState('SUV');
+  const [color, setColor] = useState('');
+  const [mileage, setMileage] = useState('');
+  const [price, setPrice] = useState('');
+  const [city, setCity] = useState(user?.profile?.city || 'Київ');
+  const [region, setRegion] = useState('Київська обл.');
 
-        const details = [
-          s.make,
-          s.model,
-          s.modelYear ? `(${s.modelYear})` : '',
-          s.engineVolume ? `${s.engineVolume}` : '',
-          s.fuelType,
-          s.plantCountry ? `[${s.plantCountry}]` : ''
-        ].filter(Boolean).join(' • ');
+  // 4. Engine & Fuel System
+  const [fuelType, setFuelType] = useState('Бензин');
+  const [engineType, setEngineType] = useState('Рядний (I)');
+  const [engineVolume, setEngineVolume] = useState('3.0');
+  const [enginePower, setEnginePower] = useState('340');
+  const [enginePowerKw, setEnginePowerKw] = useState('250');
+  const [cylindersCount, setCylindersCount] = useState('6');
+  const [aspiration, setAspiration] = useState('Турбонаддув (Turbo)');
+  const [hybridType, setHybridType] = useState('Не гібрид');
+  const [fuelConsumptionCity, setFuelConsumptionCity] = useState('');
+  const [fuelConsumptionHighway, setFuelConsumptionHighway] = useState('');
+  const [fuelConsumptionCombined, setFuelConsumptionCombined] = useState('');
+  const [ecoStandard, setEcoStandard] = useState('Євро-6');
 
-        setVinSuccessInfo(`Успішно підтягнуто: ${details}`);
-      } else {
-        setVinError(res.message || 'Не вдалося автоматично отримати характеристики за цим VIN.');
-      }
-    } catch (err: any) {
-      setVinError(err.message || 'Помилка розпізнавання або некоректний VIN-код.');
-    } finally {
-      setIsDecodingVin(false);
-    }
-  };
+  // 5. Transmission & Drivetrain
+  const [gearbox, setGearbox] = useState('Автомат');
+  const [gearsCount, setGearsCount] = useState('8');
+  const [driveType, setDriveType] = useState('Повний (AWD/4WD)');
 
+  // 6. Body & Interior
+  const [doorsCount, setDoorsCount] = useState('5');
+  const [seatsCount, setSeatsCount] = useState('5');
+  const [condition, setCondition] = useState('Ідеальний');
+
+  // 7. History & Origin
+  const [originCountry, setOriginCountry] = useState('Німеччина');
+  const [firstRegistrationCountry, setFirstRegistrationCountry] = useState('Україна');
+  const [ownersCount, setOwnersCount] = useState('1');
+  const [technicalCondition, setTechnicalCondition] = useState('Офіційне обслуговування');
+  const [isCustomsCleared, setIsCustomsCleared] = useState(true);
+  const [hasServiceBook, setHasServiceBook] = useState(true);
+  const [hasAccident, setHasAccident] = useState(false);
+  const [accidentDescription, setAccidentDescription] = useState('');
+
+  // 8. Equipment & Features (Multi-select)
+  const [selectedFeatures, setSelectedFeatures] = useState<string[]>([
+    'abs',
+    'esp',
+    'airbags',
+    'leather',
+    'heated_front_seats',
+    'carplay',
+    'android_auto',
+    'led_headlights',
+    'camera_360',
+    'parktronic',
+  ]);
+
+  // 9. Additional description & Photos
+  const [description, setDescription] = useState('');
+  const [photosList, setPhotosList] = useState<string[]>([]);
+
+  // Page interaction states
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSubmitted, setIsSubmitted] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [brandsList, setBrandsList] = useState<any[]>([]);
+  const [isUploadingPhotos, setIsUploadingPhotos] = useState(false);
+  const [isDragOverPhoto, setIsDragOverPhoto] = useState(false);
 
   useEffect(() => {
     api.getContactSettings().then((res) => {
@@ -104,9 +135,71 @@ export default function SellPage() {
     }).catch(() => {});
   }, []);
 
-  const [isUploadingPhotos, setIsUploadingPhotos] = useState(false);
-  const [isDragOverPhoto, setIsDragOverPhoto] = useState(false);
+  // Toggle equipment feature
+  const toggleFeature = (key: string) => {
+    setSelectedFeatures((prev) =>
+      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
+    );
+  };
 
+  // Decode VIN via server and auto-populate all form fields
+  const handleDecodeVin = async () => {
+    const clean = vin.trim().toUpperCase().replace(/\s+/g, '');
+    if (!clean) {
+      setVinError('Будь ласка, введіть 17-значний VIN-код автомобіля.');
+      return;
+    }
+    if (clean.length !== 17) {
+      setVinError(`VIN-код повинен містити рівно 17 символів (зараз введено ${clean.length}).`);
+      return;
+    }
+    if (/[IOQ]/i.test(clean)) {
+      setVinError('VIN-код не може містити літери I, O або Q (згідно з міжнародним стандартом ISO 3779).');
+      return;
+    }
+    setIsDecodingVin(true);
+    setVinError(null);
+    setVinSuccessInfo(null);
+    try {
+      const res = await api.checkVin(clean, {
+        brand: brand.trim() || undefined,
+        model: model.trim() || undefined,
+        year: Number(year) || undefined,
+      });
+      if (res.success && res.specs) {
+        setVinDecodedData(res);
+        setVinDefinedSpecs(res.definedSpecs || []);
+        setVinUndefinedSpecs(res.undefinedSpecs || []);
+        setVinDiscrepancies(res.discrepancies || []);
+
+        const s = res.specs;
+        if (s.make && s.make !== 'Невідомий виробник') setBrand(s.make);
+        if (s.model && !s.model.includes('не розпізнано')) setModel(s.model);
+        if (s.modelYear) setYear(String(s.modelYear));
+        if (s.engineVolume) setEngineVolume(s.engineVolume.replace('L', '').trim());
+        if (s.enginePower) setEnginePower(String(s.enginePower));
+        if (s.enginePowerKw) setEnginePowerKw(String(s.enginePowerKw));
+        if (s.cylinders) setCylindersCount(String(s.cylinders));
+        if (s.fuelType) setFuelType(s.fuelType);
+        if (s.driveType) setDriveType(s.driveType);
+        if (s.bodyType) setBodyType(s.bodyType);
+        if (s.doors) setDoorsCount(String(s.doors));
+        if (s.transmission) setGearbox(s.transmission);
+        if (s.plantCountry) setOriginCountry(s.plantCountry);
+        if (s.color) setColor(s.color);
+
+        setVinSuccessInfo(res.message || 'VIN-код успішно перевірено та характеристики підставлено у форму.');
+      } else {
+        setVinError(res.message || 'Не вдалося автоматично отримати характеристики за цим VIN.');
+      }
+    } catch (err: any) {
+      setVinError(err.message || 'Помилка розпізнавання або некоректний VIN-код.');
+    } finally {
+      setIsDecodingVin(false);
+    }
+  };
+
+  // Upload photos
   const uploadFiles = async (files: File[]) => {
     if (!files || files.length === 0) return;
     setIsUploadingPhotos(true);
@@ -141,10 +234,31 @@ export default function SellPage() {
     setPhotosList((prev) => prev.filter((_, i) => i !== index));
   };
 
+  // Submit complete vehicle submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
     setError(null);
+
+    const cleanVin = vin.trim().toUpperCase().replace(/\s+/g, '');
+    if (!cleanVin) {
+      setError('VIN-код автомобіля обовʼязковий для оформлення заявки на продаж.');
+      return;
+    }
+    if (cleanVin.length !== 17) {
+      setError(`VIN-код повинен містити рівно 17 символів (введено ${cleanVin.length}).`);
+      return;
+    }
+    if (/[IOQ]/i.test(cleanVin)) {
+      setError('VIN-код не може містити літери I, O або Q (згідно з ISO 3779).');
+      return;
+    }
+
+    if (!brand || !model || !year || !mileage || !price || !name || !phone) {
+      setError('Будь ласка, заповніть обовʼязкові поля форми (імʼя, телефон, марка, модель, рік, пробіг, ціна).');
+      return;
+    }
+
+    setIsSubmitting(true);
 
     try {
       const res = await api.submitVehicle({
@@ -157,9 +271,43 @@ export default function SellPage() {
         mileage: Number(mileage),
         price: Number(price),
         city,
-        vin,
+        vin: cleanVin,
+        vinData: vinDecodedData,
         description,
         photos: photosList,
+        specs: {
+          month: month ? Number(month) : null,
+          bodyType,
+          color,
+          region,
+          fuelType,
+          engineType,
+          engineVolume,
+          enginePower: Number(enginePower) || null,
+          enginePowerKw: Number(enginePowerKw) || null,
+          cylindersCount: Number(cylindersCount) || null,
+          aspiration,
+          hybridType,
+          fuelConsumptionCity: Number(fuelConsumptionCity) || null,
+          fuelConsumptionHighway: Number(fuelConsumptionHighway) || null,
+          fuelConsumptionCombined: Number(fuelConsumptionCombined) || null,
+          ecoStandard,
+          gearbox,
+          gearsCount: Number(gearsCount) || null,
+          driveType,
+          doorsCount: Number(doorsCount) || null,
+          seatsCount: Number(seatsCount) || null,
+          condition,
+          originCountry,
+          firstRegistrationCountry,
+          ownersCount: Number(ownersCount) || null,
+          hasAccident,
+          accidentDescription: hasAccident ? accidentDescription : null,
+          technicalCondition,
+          isCustomsCleared,
+          hasServiceBook,
+        },
+        features: selectedFeatures,
       });
 
       if (res.success) {
@@ -174,7 +322,7 @@ export default function SellPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
-      {/* 1. HERO EXPLANATION SECTION (Sections 19, 20) */}
+      {/* 1. HERO BANNER */}
       <div className="bg-[#080D18] text-white rounded-3xl p-8 sm:p-14 border border-white/10 relative overflow-hidden shadow-2xl">
         <div className="absolute right-0 top-0 bottom-0 w-1/2 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-[#246BFD]/25 via-transparent to-transparent pointer-events-none" />
 
@@ -189,18 +337,17 @@ export default function SellPage() {
           </h1>
 
           <p className="text-base sm:text-lg text-[#8491A5] leading-relaxed">
-            Вам не потрібно самостійно створювати оголошення чи витрачати час на десятки дзвінків.
-            Надішліть нам інформацію про автомобіль або зв'яжіться з нами зручним способом — решту зробить команда GodCar: перевірка, професійна зйомка, оформлення та публікація.
+            Вам не потрібно самостійно займатися фотосесією чи відповідати на десятки спам-дзвінків.
+            Заповніть детальну заявку нижче — команда GodCar верифікує VIN, підготує фірмову презентацію та розмістить автомобіль у преміальному каталозі.
           </p>
         </div>
 
-        {/* 2. BIG DIRECT CONTACT BUTTONS (Section 20) */}
+        {/* Direct Contact Buttons */}
         <div className="mt-10 pt-8 border-t border-white/10 relative z-10">
           <p className="text-xs font-bold uppercase tracking-wider text-[#8491A5] mb-4">
-            Звʼяжіться з менеджером напряму прямо зараз:
+            Або звʼяжіться з персональним менеджером прямо зараз:
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-            {/* Phone */}
             <a
               href={`tel:${contacts.phone.replace(/\s+/g, '')}`}
               className="flex flex-col items-center justify-center p-4 rounded-2xl bg-[#151E2E] hover:bg-[#1E2A3F] border border-white/10 transition-all text-center group"
@@ -210,7 +357,6 @@ export default function SellPage() {
               <span className="text-[10px] text-[#8491A5] mt-0.5">Дзвінок</span>
             </a>
 
-            {/* Telegram */}
             <a
               href={contacts.telegram}
               target="_blank"
@@ -222,7 +368,6 @@ export default function SellPage() {
               <span className="text-[10px] text-[#8491A5] mt-0.5">Чат з нами</span>
             </a>
 
-            {/* WhatsApp */}
             <a
               href={contacts.whatsapp}
               target="_blank"
@@ -234,7 +379,6 @@ export default function SellPage() {
               <span className="text-[10px] text-[#8491A5] mt-0.5">Месенджер</span>
             </a>
 
-            {/* Viber */}
             <a
               href={contacts.viber}
               target="_blank"
@@ -246,7 +390,6 @@ export default function SellPage() {
               <span className="text-[10px] text-[#8491A5] mt-0.5">Повідомлення</span>
             </a>
 
-            {/* Instagram */}
             <a
               href={contacts.instagram}
               target="_blank"
@@ -258,7 +401,6 @@ export default function SellPage() {
               <span className="text-[10px] text-[#8491A5] mt-0.5">Direct</span>
             </a>
 
-            {/* Chat GodCar */}
             <Link
               href="/messages"
               className="flex flex-col items-center justify-center p-4 rounded-2xl bg-[#246BFD] hover:bg-[#1D58D8] text-white transition-all text-center shadow-lg shadow-[#246BFD]/30 group"
@@ -271,15 +413,15 @@ export default function SellPage() {
         </div>
       </div>
 
-      {/* 3. STEP-BY-STEP PROCESS */}
+      {/* 2. STEP-BY-STEP PROCESS */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-sm space-y-2">
           <div className="w-8 h-8 rounded-xl bg-blue-50 text-[#246BFD] flex items-center justify-center font-bold text-sm">
             1
           </div>
-          <h3 className="font-bold text-[#080D18] text-base">Заявка</h3>
+          <h3 className="font-bold text-[#080D18] text-base">Повна заявка</h3>
           <p className="text-xs text-slate-500 leading-relaxed">
-            Ви заповнюєте форму нижче або пишете менеджеру в месенджері.
+            Введіть VIN-код, технічні параметри, комплектацію та бажану ціну.
           </p>
         </div>
 
@@ -287,9 +429,9 @@ export default function SellPage() {
           <div className="w-8 h-8 rounded-xl bg-blue-50 text-[#246BFD] flex items-center justify-center font-bold text-sm">
             2
           </div>
-          <h3 className="font-bold text-[#080D18] text-base">Узгодження</h3>
+          <h3 className="font-bold text-[#080D18] text-base">Верифікація VIN</h3>
           <p className="text-xs text-slate-500 leading-relaxed">
-            Менеджер звʼязується з вами, уточнює деталі та погоджує бажану ціну.
+            Система автоматично зчитує заводські характеристики та звіряє дані.
           </p>
         </div>
 
@@ -297,9 +439,9 @@ export default function SellPage() {
           <div className="w-8 h-8 rounded-xl bg-blue-50 text-[#246BFD] flex items-center justify-center font-bold text-sm">
             3
           </div>
-          <h3 className="font-bold text-[#080D18] text-base">Перевірка</h3>
+          <h3 className="font-bold text-[#080D18] text-base">Огляд та фото</h3>
           <p className="text-xs text-slate-500 leading-relaxed">
-            Перевіряємо історію авто, готуємо фірмовий опис та сертифікуємо оголошення.
+            Адміністратор звʼязується з вами для узгодження фото та діагностики на СТО.
           </p>
         </div>
 
@@ -309,58 +451,65 @@ export default function SellPage() {
           </div>
           <h3 className="font-bold text-[#080D18] text-base">Публікація</h3>
           <p className="text-xs text-slate-500 leading-relaxed">
-            Адміністратор публікує автомобіль у каталозі GotCar для тисяч покупців.
+            Автомобіль розміщується в каталозі GodCar з верифікованим статусом.
           </p>
         </div>
       </div>
 
-      {/* 4. SUBMISSION FORM (Section 21) */}
-      <div className="bg-white rounded-3xl p-8 sm:p-12 border border-slate-200/80 shadow-premium max-w-4xl mx-auto">
+      {/* 3. COMPREHENSIVE SUBMISSION FORM */}
+      <div className="bg-white rounded-3xl p-6 sm:p-12 border border-slate-200/80 shadow-premium max-w-5xl mx-auto">
         {isSubmitted ? (
           <div className="text-center py-12 space-y-4">
-            <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
+            <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-inner">
               <CheckCircle className="w-8 h-8" />
             </div>
-            <h2 className="text-2xl font-black text-[#080D18]">
-              Дякуємо! Заявку отримано.
+            <h2 className="text-2xl sm:text-3xl font-black text-[#080D18]">
+              Дякуємо! Вашу заявку успішно прийнято.
             </h2>
-            <p className="text-sm text-slate-600 max-w-md mx-auto">
-              Менеджер GotCar зв'яжеться з вами найближчим часом через обраний спосіб зв'язку для узгодження деталей розміщення.
+            <p className="text-sm text-slate-600 max-w-lg mx-auto leading-relaxed">
+              Менеджер GodCar отримав усі технічні характеристики та комплектацію автомобіля й зв'яжеться з вами найближчим часом для погодження подальших кроків.
             </p>
-            <div className="pt-4 flex justify-center gap-3">
+            <div className="pt-6 flex flex-wrap justify-center gap-3">
               <Link
                 href="/cars"
-                className="px-6 py-3 bg-[#246BFD] hover:bg-[#1D58D8] text-white rounded-xl text-xs font-bold shadow-md"
+                className="px-6 py-3 bg-[#246BFD] hover:bg-[#1D58D8] text-white rounded-xl text-xs font-bold shadow-md shadow-[#246BFD]/25 transition"
               >
                 Перейти до каталогу
               </Link>
               <button
+                type="button"
                 onClick={() => setIsSubmitted(false)}
-                className="px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold"
+                className="px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition"
               >
-                Надіслати ще одну заявку
+                Надіслати ще одне авто
               </button>
             </div>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-8">
-            <div className="border-b border-slate-100 pb-4">
-              <h2 className="text-2xl font-black text-[#080D18]">Форма заявки на розміщення авто</h2>
-              <p className="text-xs text-slate-500 mt-1">
-                Заповніть базову інформацію — решту ми уточнимо під час короткого дзвінка
+          <form onSubmit={handleSubmit} className="space-y-10">
+            <div className="border-b border-slate-100 pb-5">
+              <h2 className="text-2xl sm:text-3xl font-black text-[#080D18]">
+                Форма подання автомобіля на продаж
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-500 mt-1">
+                Вкажіть точні заводські параметри та комплектацію для створення преміальної сторінки авто
               </p>
             </div>
 
             {error && (
-              <div className="p-4 rounded-2xl bg-red-50 text-red-700 text-xs font-medium border border-red-200">
-                {error}
+              <div className="p-4 rounded-2xl bg-rose-50 text-rose-700 text-xs font-semibold border border-rose-200 flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0 text-rose-500" />
+                <span>{error}</span>
               </div>
             )}
 
-            {/* Block 1: Contact info */}
+            {/* ========================================================= */}
+            {/* БЛОК 1: ВАШІ КОНТАКТИ */}
+            {/* ========================================================= */}
             <div>
-              <h3 className="text-sm font-bold uppercase tracking-wider text-slate-400 mb-4">
-                1. Ваші контакти
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4 flex items-center gap-2 border-b border-slate-100 pb-2">
+                <Phone className="w-4 h-4 text-[#246BFD]" />
+                <span>1. Ваші контакти для зв'язку</span>
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
@@ -370,8 +519,8 @@ export default function SellPage() {
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="Олександр"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm text-slate-800 focus:outline-none focus:border-[#246BFD]"
+                    placeholder="напр. Олександр"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-[#246BFD] transition"
                   />
                 </div>
 
@@ -383,7 +532,7 @@ export default function SellPage() {
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="+380 67 123 45 67"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm text-slate-800 focus:outline-none focus:border-[#246BFD]"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-[#246BFD] transition font-mono"
                   />
                 </div>
 
@@ -392,7 +541,7 @@ export default function SellPage() {
                   <select
                     value={contactMethod}
                     onChange={(e) => setContactMethod(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm text-slate-800 focus:outline-none focus:border-[#246BFD]"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-[#246BFD] transition"
                   >
                     <option value="TELEGRAM">Telegram</option>
                     <option value="WHATSAPP">WhatsApp</option>
@@ -403,61 +552,138 @@ export default function SellPage() {
               </div>
             </div>
 
-            {/* Block 2: Vehicle details */}
+            {/* ========================================================= */}
+            {/* БЛОК 2: VIN-ПЕРЕВІРКА ТА АВТОМАТИЧНЕ ДЕКОДУВАННЯ */}
+            {/* ========================================================= */}
             <div>
-              <h3 className="text-sm font-bold uppercase tracking-wider text-slate-400 mb-4">
-                2. Інформація про автомобіль
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4 flex items-center gap-2 border-b border-slate-100 pb-2">
+                <ShieldCheck className="w-4 h-4 text-[#246BFD]" />
+                <span>2. VIN-код автомобіля (Обов'язково)</span>
               </h3>
 
-              {/* VIN Auto-fill Card */}
-              <div className="mb-6 p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-blue-50/80 via-slate-50 to-indigo-50/60 border border-blue-100/90 shadow-sm space-y-3">
+              <div className="p-5 rounded-2xl bg-gradient-to-r from-blue-50/90 via-slate-50 to-indigo-50/70 border border-blue-200/80 shadow-sm space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                   <div className="flex items-center gap-2">
                     <span className="p-1 rounded-lg bg-blue-100 text-[#246BFD]">
-                      <Sparkles className="w-3.5 h-3.5" />
+                      <ShieldCheck className="w-4 h-4" />
                     </span>
                     <span className="text-xs font-bold text-slate-800">
-                      Швидке автозаповнення за VIN-кодом
+                      VIN-код автомобіля <span className="text-rose-500">* (Обовʼязково)</span>
                     </span>
                   </div>
-                  <span className="text-[11px] text-slate-500 font-medium">
-                    17 символів кузова (з техпаспорта або вікна авто)
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`text-[11px] font-mono font-bold px-2 py-0.5 rounded ${
+                        vin.length === 17
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : vin.length > 0
+                          ? 'bg-amber-100 text-amber-800'
+                          : 'bg-slate-100 text-slate-500'
+                      }`}
+                    >
+                      {vin.length}/17 символів
+                    </span>
+                    <span className="text-[11px] text-slate-500 font-medium hidden sm:inline">
+                      17 символів кузова (без I, O, Q)
+                    </span>
+                  </div>
                 </div>
 
                 <div className="flex flex-col sm:flex-row gap-2.5">
                   <input
                     type="text"
+                    required
                     maxLength={17}
                     value={vin}
                     onChange={(e) => {
-                      setVin(e.target.value.toUpperCase().replace(/\s+/g, ''));
-                      setVinError(null);
+                      const val = e.target.value.toUpperCase().replace(/\s+/g, '');
+                      setVin(val);
+                      if (/[IOQ]/i.test(val)) {
+                        setVinError('Літери I, O, Q заборонені міжнародним стандартом VIN (ISO 3779).');
+                      } else {
+                        setVinError(null);
+                      }
                     }}
-                    placeholder="напр. WBA5R7C56M... або TMBJH7NE6K..."
-                    className="flex-1 bg-white border border-slate-200/90 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-mono tracking-wider text-slate-800 placeholder:text-slate-400 placeholder:font-sans focus:outline-none focus:border-[#246BFD] uppercase"
+                    placeholder="Введіть 17 символів (напр. WBA5R7C56M...)"
+                    className="flex-1 bg-white border border-slate-300 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-mono tracking-wider text-slate-800 placeholder:text-slate-400 placeholder:font-sans focus:outline-none focus:border-[#246BFD] uppercase shadow-inner"
                   />
                   <button
                     type="button"
                     onClick={handleDecodeVin}
-                    disabled={isDecodingVin || !vin.trim()}
+                    disabled={isDecodingVin || vin.trim().length !== 17}
                     className="px-5 py-2.5 bg-[#246BFD] hover:bg-[#1D58D8] disabled:opacity-50 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 shadow-sm shrink-0 cursor-pointer"
                   >
                     {isDecodingVin ? (
                       <>
                         <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                        <span>Підтягуємо дані...</span>
+                        <span>Перевірка...</span>
                       </>
                     ) : (
                       <>
                         <Sparkles className="w-3.5 h-3.5" />
-                        <span>Підтягнути дані по VIN</span>
+                        <span>Перевірити VIN</span>
                       </>
                     )}
                   </button>
                 </div>
 
-                {vinSuccessInfo && (
+                {/* Discrepancy Warnings */}
+                {vinDiscrepancies && vinDiscrepancies.length > 0 && (
+                  <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl space-y-1 text-xs text-amber-900">
+                    <p className="font-bold flex items-center gap-1.5">
+                      <span>⚠️ Виявлено розбіжності між VIN та зазначеними даними:</span>
+                    </p>
+                    <ul className="list-disc list-inside space-y-0.5 text-[11px] text-amber-800">
+                      {vinDiscrepancies.map((d: any, idx: number) => (
+                        <li key={idx}>
+                          {d.label}: по VIN «{d.decodedValue}», введено «{d.currentValue}»
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {/* Decoded Specs Breakdown */}
+                {vinDecodedData && (
+                  <div className="space-y-3 pt-2">
+                    <div className="flex items-center justify-between text-xs font-bold text-slate-700">
+                      <span>Отримані характеристики за VIN (підставлено у форму нижче):</span>
+                      <span className="text-emerald-700 flex items-center gap-1 font-semibold">
+                        <CheckCircle className="w-3.5 h-3.5 text-emerald-600" />
+                        NHTSA / ISO-3779
+                      </span>
+                    </div>
+
+                    {/* Defined Specs Grid */}
+                    {vinDefinedSpecs && vinDefinedSpecs.length > 0 && (
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        {vinDefinedSpecs.map((item: any, idx: number) => (
+                          <div
+                            key={idx}
+                            className="bg-white p-2.5 rounded-xl border border-slate-200/90 shadow-2xs text-xs"
+                          >
+                            <span className="text-[10px] text-slate-400 block font-medium">
+                              {item.label}
+                            </span>
+                            <span className="font-bold text-slate-800 block truncate">
+                              {item.displayValue || item.value}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Undefined Specs Notice */}
+                    {vinUndefinedSpecs && vinUndefinedSpecs.length > 0 && (
+                      <div className="text-[11px] text-slate-500 bg-white/60 p-2.5 rounded-xl border border-slate-200/60">
+                        <span className="font-semibold text-slate-600">Параметри для ручного уточнення у формі: </span>
+                        {vinUndefinedSpecs.map((u: any) => u.label).join(', ')}.
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {vinSuccessInfo && !vinDecodedData && (
                   <div className="flex items-start gap-2 p-3 bg-emerald-50/90 border border-emerald-200 rounded-xl text-xs text-emerald-800 font-medium">
                     <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                     <span>{vinSuccessInfo}</span>
@@ -470,6 +696,16 @@ export default function SellPage() {
                   </div>
                 )}
               </div>
+            </div>
+
+            {/* ========================================================= */}
+            {/* БЛОК 3: ОСНОВНА ІНФОРМАЦІЯ ПРО АВТОМОБІЛЬ */}
+            {/* ========================================================= */}
+            <div>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4 flex items-center gap-2 border-b border-slate-100 pb-2">
+                <Car className="w-4 h-4 text-[#246BFD]" />
+                <span>3. Основна інформація про автомобіль</span>
+              </h3>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
@@ -480,8 +716,8 @@ export default function SellPage() {
                     list="sell-car-brands-list"
                     value={brand}
                     onChange={(e) => setBrand(e.target.value)}
-                    placeholder="напр. BMW або Toyota"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm text-slate-800 focus:outline-none focus:border-[#246BFD]"
+                    placeholder="напр. BMW або Porsche"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-[#246BFD]"
                   />
                   <datalist id="sell-car-brands-list">
                     {brandsList.map((b) => (
@@ -498,8 +734,8 @@ export default function SellPage() {
                     list="sell-car-models-list"
                     value={model}
                     onChange={(e) => setModel(e.target.value)}
-                    placeholder="напр. X5 або Camry"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm text-slate-800 focus:outline-none focus:border-[#246BFD]"
+                    placeholder="напр. X5 або Cayenne"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-[#246BFD]"
                   />
                   <datalist id="sell-car-models-list">
                     {brandsList
@@ -517,9 +753,68 @@ export default function SellPage() {
                     required
                     value={year}
                     onChange={(e) => setYear(e.target.value)}
-                    placeholder="2021"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm text-slate-800 focus:outline-none focus:border-[#246BFD]"
+                    placeholder="2022"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-[#246BFD]"
                   />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Місяць випуску</label>
+                  <select
+                    value={month}
+                    onChange={(e) => setMonth(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-[#246BFD]"
+                  >
+                    <option value="">Не вказано</option>
+                    {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
+                      <option key={m} value={m}>
+                        {m} місяць
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Тип кузова</label>
+                  <select
+                    value={bodyType}
+                    onChange={(e) => setBodyType(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-[#246BFD]"
+                  >
+                    <option value="SUV">SUV (Кросовер / Позашляховик)</option>
+                    <option value="Sedan">Седан</option>
+                    <option value="Coupe">Купе</option>
+                    <option value="Hatchback">Хетчбек</option>
+                    <option value="Wagon">Універсал</option>
+                    <option value="Convertible">Кабріолет</option>
+                    <option value="Liftback">Ліфтбек</option>
+                    <option value="Minivan">Мінівен</option>
+                    <option value="Pickup">Пікап</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Колір кузова</label>
+                  <input
+                    type="text"
+                    list="sell-car-colors-list"
+                    value={color}
+                    onChange={(e) => setColor(e.target.value)}
+                    placeholder="напр. Сірий, Білий, Чорний..."
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-[#246BFD]"
+                  />
+                  <datalist id="sell-car-colors-list">
+                    <option value="Сірий" />
+                    <option value="Чорний" />
+                    <option value="Білий" />
+                    <option value="Сріблястий" />
+                    <option value="Синій" />
+                    <option value="Червоний" />
+                    <option value="Коричневий" />
+                    <option value="Зелений" />
+                    <option value="Жовтий" />
+                    <option value="Бежевий" />
+                  </datalist>
                 </div>
 
                 <div>
@@ -529,145 +824,610 @@ export default function SellPage() {
                     required
                     value={mileage}
                     onChange={(e) => setMileage(e.target.value)}
-                    placeholder="45000"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm text-slate-800 focus:outline-none focus:border-[#246BFD]"
+                    placeholder="напр. 45000"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-[#246BFD] font-mono"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Орієнтовна ціна ($) *</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Бажана ціна ($ USD) *</label>
                   <input
                     type="number"
                     required
                     value={price}
                     onChange={(e) => setPrice(e.target.value)}
-                    placeholder="48000"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm text-slate-800 focus:outline-none focus:border-[#246BFD]"
+                    placeholder="напр. 48000"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-[#246BFD] font-mono"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Місто *</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Місто знаходження *</label>
                   <input
                     type="text"
                     required
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
                     placeholder="Київ"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm text-slate-800 focus:outline-none focus:border-[#246BFD]"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-[#246BFD]"
                   />
                 </div>
-              </div>
-            </div>
 
-            {/* Block 3: VIN & Comment */}
-            <div>
-              <h3 className="text-sm font-bold uppercase tracking-wider text-slate-400 mb-4">
-                3. Додатково (необов'язково)
-              </h3>
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                    VIN-код (17 символів, необов'язково)
-                  </label>
+                <div className="sm:col-span-3">
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Область / Регіон</label>
                   <input
                     type="text"
-                    maxLength={17}
-                    value={vin}
-                    onChange={(e) => setVin(e.target.value.toUpperCase())}
-                    placeholder="WBAJU8100N0V12345"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm font-mono text-slate-800 uppercase focus:outline-none focus:border-[#246BFD]"
+                    value={region}
+                    onChange={(e) => setRegion(e.target.value)}
+                    placeholder="Київська обл."
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-[#246BFD]"
                   />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                    Коментар / Комплектація
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Опишіть стан авто, комплектацію, чи є сервісна книжка, підкраси тощо..."
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm text-slate-800 focus:outline-none focus:border-[#246BFD]"
-                  />
-                </div>
-
-                {/* Photo upload file input */}
-                <div>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label className="text-xs font-bold text-slate-700">
-                      Фотографії автомобіля
-                    </label>
-                    {photosList.length > 0 && (
-                      <span className="text-[11px] font-bold text-emerald-600 flex items-center gap-1">
-                        <CheckCircle className="w-3.5 h-3.5" />
-                        <span>Додано {photosList.length} якісних фото</span>
-                      </span>
-                    )}
-                  </div>
-
-                  <label
-                    onDragOver={(e) => {
-                      e.preventDefault();
-                      setIsDragOverPhoto(true);
-                    }}
-                    onDragLeave={() => setIsDragOverPhoto(false)}
-                    onDrop={handleDropPhotos}
-                    className={`border-2 border-dashed rounded-2xl p-6 flex flex-col items-center justify-center cursor-pointer transition-all ${
-                      isDragOverPhoto
-                        ? 'border-[#246BFD] bg-[#246BFD]/10 scale-[1.01]'
-                        : 'border-slate-200 hover:border-[#246BFD] bg-slate-50/50'
-                    }`}
-                  >
-                    <UploadCloud className="w-8 h-8 text-[#246BFD] mb-2" />
-                    <span className="text-xs font-bold text-slate-700">
-                      {isUploadingPhotos ? 'Завантаження фотографій на сервер...' : 'Оберіть фотографії або перетягніть сюди'}
-                    </span>
-                    <span className="text-[11px] text-slate-400 mt-1">Підтримуються JPG, PNG, WEBP (до 20 фото)</span>
-                    <input
-                      type="file"
-                      multiple
-                      disabled={isUploadingPhotos}
-                      accept="image/jpeg,image/png,image/webp"
-                      onChange={handlePhotoUploadSim}
-                      className="hidden"
-                    />
-                  </label>
-
-                  {photosList.length > 0 && (
-                    <div className="flex gap-2.5 mt-3 overflow-x-auto pb-1">
-                      {photosList.map((url, idx) => (
-                        <div key={idx} className="relative w-20 h-16 rounded-xl overflow-hidden shrink-0 border border-slate-200 group">
-                          <img src={url} alt="" className="w-full h-full object-cover" />
-                          <button
-                            type="button"
-                            onClick={() => handleRemovePhoto(idx)}
-                            className="absolute top-1 right-1 p-1 rounded-full bg-black/70 hover:bg-rose-600 text-white transition-colors"
-                            title="Видалити фото"
-                          >
-                            <X className="w-3 h-3" />
-                          </button>
-                          {idx === 0 && (
-                            <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-[#246BFD] text-white text-[8px] font-bold">
-                              Головне
-                            </span>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  )}
                 </div>
               </div>
             </div>
 
-            <button
-              type="submit"
-              disabled={isSubmitting || isUploadingPhotos}
-              className="w-full py-4 bg-[#246BFD] hover:bg-[#1D58D8] text-white rounded-2xl font-bold text-base shadow-xl shadow-[#246BFD]/30 transition-all transform hover:-translate-y-0.5 disabled:opacity-50"
-            >
-              {isSubmitting ? 'Надсилаємо заявку...' : isUploadingPhotos ? 'Зачекайте, фотографії завантажуються...' : 'Надіслати заявку на розміщення'}
-            </button>
+            {/* ========================================================= */}
+            {/* БЛОК 4: ДВИГУН ТА ПАЛИВНА СИСТЕМА */}
+            {/* ========================================================= */}
+            <div>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4 flex items-center gap-2 border-b border-slate-100 pb-2">
+                <Zap className="w-4 h-4 text-[#246BFD]" />
+                <span>4. Двигун та паливна система</span>
+              </h3>
+
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Тип пального</label>
+                  <select
+                    value={fuelType}
+                    onChange={(e) => setFuelType(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 focus:outline-none focus:border-[#246BFD]"
+                  >
+                    <option value="Бензин">Бензин</option>
+                    <option value="Дизель">Дизель</option>
+                    <option value="Гібрид">Гібрид</option>
+                    <option value="Plug-in Hybrid">Plug-in Hybrid</option>
+                    <option value="Електро">Електро</option>
+                    <option value="Газ / Бензин">Газ / Бензин</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Конфігурація двигуна</label>
+                  <select
+                    value={engineType}
+                    onChange={(e) => setEngineType(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 focus:outline-none focus:border-[#246BFD]"
+                  >
+                    <option value="Рядний (I)">Рядний (I)</option>
+                    <option value="V-подібний (V)">V-подібний (V)</option>
+                    <option value="Опозитний (Boxer)">Опозитний (Boxer)</option>
+                    <option value="W-подібний (W)">W-подібний (W)</option>
+                    <option value="Електромотор">Електромотор</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Обʼєм двигуна (л)</label>
+                  <input
+                    type="text"
+                    value={engineVolume}
+                    onChange={(e) => setEngineVolume(e.target.value)}
+                    placeholder="3.0"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 focus:outline-none focus:border-[#246BFD]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Потужність (к.с.)</label>
+                  <input
+                    type="number"
+                    value={enginePower}
+                    onChange={(e) => setEnginePower(e.target.value)}
+                    placeholder="340"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 focus:outline-none focus:border-[#246BFD]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Потужність (кВт)</label>
+                  <input
+                    type="number"
+                    value={enginePowerKw}
+                    onChange={(e) => setEnginePowerKw(e.target.value)}
+                    placeholder="250"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 focus:outline-none focus:border-[#246BFD]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Кількість циліндрів</label>
+                  <select
+                    value={cylindersCount}
+                    onChange={(e) => setCylindersCount(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 focus:outline-none focus:border-[#246BFD]"
+                  >
+                    <option value="">Не вказано</option>
+                    <option value="3">3 циліндри</option>
+                    <option value="4">4 циліндри</option>
+                    <option value="5">5 циліндрів</option>
+                    <option value="6">6 циліндрів</option>
+                    <option value="8">8 циліндрів</option>
+                    <option value="10">10 циліндрів</option>
+                    <option value="12">12 циліндрів</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Тип наддуву</label>
+                  <select
+                    value={aspiration}
+                    onChange={(e) => setAspiration(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 focus:outline-none focus:border-[#246BFD]"
+                  >
+                    <option value="Турбонаддув (Turbo)">Турбонаддув (Turbo)</option>
+                    <option value="Бітурбо (Bi-Turbo)">Бітурбо (Bi-Turbo)</option>
+                    <option value="Твін-турбо (Twin-Turbo)">Твін-турбо (Twin-Turbo)</option>
+                    <option value="Атмосферний">Атмосферний</option>
+                    <option value="Компресор (Supercharged)">Компресор (Supercharged)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Тип гібриду</label>
+                  <select
+                    value={hybridType}
+                    onChange={(e) => setHybridType(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 focus:outline-none focus:border-[#246BFD]"
+                  >
+                    <option value="Не гібрид">Не гібрид</option>
+                    <option value="MHEV (Мʼякий гібрид)">MHEV (Мʼякий гібрид)</option>
+                    <option value="HEV (Класичний гібрид)">HEV (Класичний гібрид)</option>
+                    <option value="PHEV (Plug-in гібрид)">PHEV (Plug-in гібрид)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Витрата місто (л/100км)</label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={fuelConsumptionCity}
+                    onChange={(e) => setFuelConsumptionCity(e.target.value)}
+                    placeholder="10.5"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 focus:outline-none focus:border-[#246BFD]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Витрата траса (л/100км)</label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={fuelConsumptionHighway}
+                    onChange={(e) => setFuelConsumptionHighway(e.target.value)}
+                    placeholder="7.2"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 focus:outline-none focus:border-[#246BFD]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Витрата змішаний (л/100км)</label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={fuelConsumptionCombined}
+                    onChange={(e) => setFuelConsumptionCombined(e.target.value)}
+                    placeholder="8.4"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 focus:outline-none focus:border-[#246BFD]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Еко-стандарт</label>
+                  <select
+                    value={ecoStandard}
+                    onChange={(e) => setEcoStandard(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 focus:outline-none focus:border-[#246BFD]"
+                  >
+                    <option value="Євро-6">Євро-6</option>
+                    <option value="Євро-5">Євро-5</option>
+                    <option value="Євро-4">Євро-4</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            {/* ========================================================= */}
+            {/* БЛОК 5: ТРАНСМІСІЯ ТА ХОДОВА ЧАСТИНА */}
+            {/* ========================================================= */}
+            <div>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4 flex items-center gap-2 border-b border-slate-100 pb-2">
+                <Compass className="w-4 h-4 text-[#246BFD]" />
+                <span>5. Трансмісія та ходова частина</span>
+              </h3>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Коробка передач</label>
+                  <select
+                    value={gearbox}
+                    onChange={(e) => setGearbox(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 focus:outline-none focus:border-[#246BFD]"
+                  >
+                    <option value="Автомат">Автоматична</option>
+                    <option value="Механіка">Механічна</option>
+                    <option value="Робот">Роботизована (DSG/DCT)</option>
+                    <option value="Варіатор">Варіатор (CVT)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Кількість передач</label>
+                  <select
+                    value={gearsCount}
+                    onChange={(e) => setGearsCount(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 focus:outline-none focus:border-[#246BFD]"
+                  >
+                    <option value="">Не вказано</option>
+                    <option value="5">5 передач</option>
+                    <option value="6">6 передач</option>
+                    <option value="7">7 передач</option>
+                    <option value="8">8 передач</option>
+                    <option value="9">9 передач</option>
+                    <option value="10">10 передач</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Привід</label>
+                  <select
+                    value={driveType}
+                    onChange={(e) => setDriveType(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 focus:outline-none focus:border-[#246BFD]"
+                  >
+                    <option value="Повний (AWD/4WD)">Повний (AWD/4WD)</option>
+                    <option value="Передній (FWD)">Передній (FWD)</option>
+                    <option value="Задній (RWD)">Задній (RWD)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            {/* ========================================================= */}
+            {/* БЛОК 6: КУЗОВ ТА САЛОН */}
+            {/* ========================================================= */}
+            <div>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4 flex items-center gap-2 border-b border-slate-100 pb-2">
+                <Layers className="w-4 h-4 text-[#246BFD]" />
+                <span>6. Кузов та салон</span>
+              </h3>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Кількість дверей</label>
+                  <select
+                    value={doorsCount}
+                    onChange={(e) => setDoorsCount(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 focus:outline-none focus:border-[#246BFD]"
+                  >
+                    <option value="2">2 двері</option>
+                    <option value="3">3 двері</option>
+                    <option value="4">4 двері</option>
+                    <option value="5">5 дверей</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Кількість місць</label>
+                  <select
+                    value={seatsCount}
+                    onChange={(e) => setSeatsCount(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 focus:outline-none focus:border-[#246BFD]"
+                  >
+                    <option value="2">2 місця</option>
+                    <option value="4">4 місця</option>
+                    <option value="5">5 місць</option>
+                    <option value="7">7 місць</option>
+                    <option value="8">8 місць</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Загальний стан</label>
+                  <select
+                    value={condition}
+                    onChange={(e) => setCondition(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 focus:outline-none focus:border-[#246BFD]"
+                  >
+                    <option value="Ідеальний">Ідеальний (без слідів експлуатації)</option>
+                    <option value="Відмінний">Відмінний (доглянутий автомобіль)</option>
+                    <option value="Хороший">Хороший (робочий стан)</option>
+                    <option value="Потребує ремонту">Потребує ремонту</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            {/* ========================================================= */}
+            {/* БЛОК 7: ІСТОРІЯ ТА ПОХОДЖЕННЯ */}
+            {/* ========================================================= */}
+            <div>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4 flex items-center gap-2 border-b border-slate-100 pb-2">
+                <Clock className="w-4 h-4 text-[#246BFD]" />
+                <span>7. Історія, власники та походження</span>
+              </h3>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Країна походження</label>
+                  <input
+                    type="text"
+                    value={originCountry}
+                    onChange={(e) => setOriginCountry(e.target.value)}
+                    placeholder="Німеччина"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 focus:outline-none focus:border-[#246BFD]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Перша реєстрація</label>
+                  <input
+                    type="text"
+                    value={firstRegistrationCountry}
+                    onChange={(e) => setFirstRegistrationCountry(e.target.value)}
+                    placeholder="Україна"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 focus:outline-none focus:border-[#246BFD]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Кількість власників</label>
+                  <select
+                    value={ownersCount}
+                    onChange={(e) => setOwnersCount(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 focus:outline-none focus:border-[#246BFD]"
+                  >
+                    <option value="1">1 власник</option>
+                    <option value="2">2 власники</option>
+                    <option value="3">3 власники</option>
+                    <option value="4">4+ власників</option>
+                  </select>
+                </div>
+
+                <div className="sm:col-span-3">
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Технічний статус / історія ТО</label>
+                  <input
+                    type="text"
+                    value={technicalCondition}
+                    onChange={(e) => setTechnicalCondition(e.target.value)}
+                    placeholder="напр. Офіційне обслуговування на дилерському СТО, повна історія ТО"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 focus:outline-none focus:border-[#246BFD]"
+                  />
+                </div>
+              </div>
+
+              {/* Legal and accident checkboxes */}
+              <div className="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center gap-6">
+                <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-700 font-bold select-none">
+                  <input
+                    type="checkbox"
+                    checked={isCustomsCleared}
+                    onChange={(e) => setIsCustomsCleared(e.target.checked)}
+                    className="w-4 h-4 rounded text-[#246BFD] focus:ring-0 border-slate-300"
+                  />
+                  <span>Розмитнений в Україні</span>
+                </label>
+
+                <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-700 font-bold select-none">
+                  <input
+                    type="checkbox"
+                    checked={hasServiceBook}
+                    onChange={(e) => setHasServiceBook(e.target.checked)}
+                    className="w-4 h-4 rounded text-[#246BFD] focus:ring-0 border-slate-300"
+                  />
+                  <span>Наявна сервісна книжка / електронна історія</span>
+                </label>
+
+                <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-700 font-bold select-none">
+                  <input
+                    type="checkbox"
+                    checked={hasAccident}
+                    onChange={(e) => setHasAccident(e.target.checked)}
+                    className="w-4 h-4 rounded text-rose-500 focus:ring-0 border-slate-300"
+                  />
+                  <span>Автомобіль мав пошкодження або ДТП</span>
+                </label>
+              </div>
+
+              {hasAccident && (
+                <div className="mt-3">
+                  <label className="block text-xs font-bold text-rose-600 mb-1.5">
+                    Опис пошкоджень та відновлювальних робіт
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={accidentDescription}
+                    onChange={(e) => setAccidentDescription(e.target.value)}
+                    placeholder="Вкажіть, які деталі фарбувалися чи замінювалися..."
+                    className="w-full bg-rose-50/50 border border-rose-200 rounded-xl p-3 text-xs text-slate-800 focus:outline-none focus:border-rose-500"
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* ========================================================= */}
+            {/* БЛОК 8: КОМПЛЕКТАЦІЯ ТА ДОДАТКОВІ ОПЦІЇ */}
+            {/* ========================================================= */}
+            <div>
+              <div className="flex items-center justify-between mb-4 border-b border-slate-100 pb-2">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                  <Layers className="w-4 h-4 text-[#246BFD]" />
+                  <span>8. Комплектація та додаткові опції</span>
+                </h3>
+                <span className="text-xs font-bold text-[#246BFD] bg-blue-50 border border-blue-200/80 px-2.5 py-0.5 rounded-lg">
+                  Обрано: {selectedFeatures.length} опцій
+                </span>
+              </div>
+
+              <div className="space-y-6">
+                {CAR_FEATURE_CATEGORIES.map((cat, cIdx) => (
+                  <div key={cIdx} className="space-y-2.5">
+                    <h4 className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">
+                      {cat.title}
+                    </h4>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+                      {cat.items.map((opt) => {
+                        const isSelected = selectedFeatures.includes(opt.key);
+                        return (
+                          <button
+                            type="button"
+                            key={opt.key}
+                            onClick={() => toggleFeature(opt.key)}
+                            className={`p-2.5 rounded-xl border text-left text-xs font-medium transition-all flex items-center justify-between gap-2 cursor-pointer ${
+                              isSelected
+                                ? 'bg-blue-50/80 text-[#246BFD] border-[#246BFD] shadow-2xs font-semibold'
+                                : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-slate-300'
+                            }`}
+                          >
+                            <span className="truncate">{opt.label}</span>
+                            <div
+                              className={`w-4 h-4 rounded-md flex items-center justify-center shrink-0 border ${
+                                isSelected
+                                  ? 'bg-[#246BFD] border-[#246BFD] text-white'
+                                  : 'border-slate-300 bg-white'
+                              }`}
+                            >
+                              {isSelected && <CheckCircle className="w-3 h-3 text-white" />}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* ========================================================= */}
+            {/* БЛОК 9: ОПИС ТА КОМЕНТАР */}
+            {/* ========================================================= */}
+            <div>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4 flex items-center gap-2 border-b border-slate-100 pb-2">
+                <Info className="w-4 h-4 text-[#246BFD]" />
+                <span>9. Опис автомобіля та коментар для адміністратора</span>
+              </h3>
+
+              <div>
+                <textarea
+                  rows={4}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Опишіть стан авто, особливості експлуатації, чи є додатковий комплект коліс, бронеплівка, тюнінг тощо..."
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-[#246BFD] leading-relaxed"
+                />
+              </div>
+            </div>
+
+            {/* ========================================================= */}
+            {/* БЛОК 10: ФОТОГРАФІЇ АВТОМОБІЛЯ */}
+            {/* ========================================================= */}
+            <div>
+              <div className="flex items-center justify-between mb-2 border-b border-slate-100 pb-2">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                  <UploadCloud className="w-4 h-4 text-[#246BFD]" />
+                  <span>10. Фотографії автомобіля</span>
+                </h3>
+                {photosList.length > 0 && (
+                  <span className="text-[11px] font-bold text-emerald-600 flex items-center gap-1">
+                    <CheckCircle className="w-3.5 h-3.5" />
+                    <span>Додано {photosList.length} фото</span>
+                  </span>
+                )}
+              </div>
+
+              <label
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setIsDragOverPhoto(true);
+                }}
+                onDragLeave={() => setIsDragOverPhoto(false)}
+                onDrop={handleDropPhotos}
+                className={`border-2 border-dashed rounded-2xl p-7 flex flex-col items-center justify-center cursor-pointer transition-all ${
+                  isDragOverPhoto
+                    ? 'border-[#246BFD] bg-[#246BFD]/10 scale-[1.01]'
+                    : 'border-slate-200 hover:border-[#246BFD] bg-slate-50/50'
+                }`}
+              >
+                <UploadCloud className="w-9 h-9 text-[#246BFD] mb-2" />
+                <span className="text-xs sm:text-sm font-bold text-slate-800">
+                  {isUploadingPhotos ? 'Завантаження фотографій на сервер...' : 'Оберіть фотографії або перетягніть сюди'}
+                </span>
+                <span className="text-[11px] text-slate-400 mt-1">
+                  Підтримуються JPG, PNG, WEBP високої якості (до 20 фото)
+                </span>
+                <input
+                  type="file"
+                  multiple
+                  disabled={isUploadingPhotos}
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handlePhotoUploadSim}
+                  className="hidden"
+                />
+              </label>
+
+              {photosList.length > 0 && (
+                <div className="flex gap-2.5 mt-3 overflow-x-auto pb-1">
+                  {photosList.map((url, idx) => (
+                    <div
+                      key={idx}
+                      className="relative w-24 h-20 rounded-xl overflow-hidden shrink-0 border border-slate-200 group shadow-xs"
+                    >
+                      <img src={url} alt="" className="w-full h-full object-cover" />
+                      <button
+                        type="button"
+                        onClick={() => handleRemovePhoto(idx)}
+                        className="absolute top-1 right-1 p-1 rounded-full bg-black/75 hover:bg-rose-600 text-white transition-colors"
+                        title="Видалити фото"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                      {idx === 0 && (
+                        <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-[#246BFD] text-white text-[8px] font-bold">
+                          Головне
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Submit Button */}
+            <div className="pt-4">
+              <button
+                type="submit"
+                disabled={isSubmitting || isUploadingPhotos}
+                className="w-full py-4 bg-[#246BFD] hover:bg-[#1D58D8] text-white rounded-2xl font-bold text-base shadow-xl shadow-[#246BFD]/30 transition-all transform hover:-translate-y-0.5 disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
+              >
+                {isSubmitting ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    <span>Надсилаємо заявку адміністратору...</span>
+                  </>
+                ) : isUploadingPhotos ? (
+                  <span>Зачекайте, фотографії завантажуються...</span>
+                ) : (
+                  <>
+                    <span>Надіслати повну заявку на продаж авто</span>
+                    <ArrowRight className="w-5 h-5" />
+                  </>
+                )}
+              </button>
+              <p className="text-center text-[11px] text-slate-400 mt-2">
+                Адміністратор GotCar отримає всі вказані параметри та звʼяжеться з вами для підтвердження.
+              </p>
+            </div>
           </form>
         )}
       </div>

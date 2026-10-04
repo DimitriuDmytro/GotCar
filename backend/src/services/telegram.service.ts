@@ -9,12 +9,25 @@ export class TelegramService {
     }
 
     try {
+      let specsText = '';
+      if (sub.specs) {
+        try {
+          const sp = typeof sub.specs === 'string' ? JSON.parse(sub.specs) : sub.specs;
+          const parts = [];
+          if (sp.engineVolume || sp.fuelType) parts.push(`${sp.engineVolume ? sp.engineVolume + 'л' : ''} ${sp.fuelType || ''}${sp.enginePower ? ' (' + sp.enginePower + ' к.с.)' : ''}`.trim());
+          if (sp.gearbox) parts.push(sp.gearbox);
+          if (sp.driveType) parts.push(sp.driveType);
+          if (parts.length > 0) specsText = `⚙️ <b>Характеристики:</b> ${parts.join(', ')}\n`;
+        } catch {}
+      }
+
       const text =
         `🚗 <b>НОВА ЗАЯВКА НА ПРОДАЖ АВТО В GODCAR!</b>\n\n` +
         `👤 <b>Клієнт:</b> ${sub.name}\n` +
         `📞 <b>Телефон:</b> ${sub.phone}\n` +
         `💬 <b>Канал зв'язку:</b> ${sub.contactMethod}\n` +
         `🚘 <b>Автомобіль:</b> ${sub.brand} ${sub.model} (${sub.year})\n` +
+        specsText +
         `💰 <b>Бажана ціна:</b> $${sub.price?.toLocaleString()} USD\n` +
         `⏱️ <b>Пробіг:</b> ${sub.mileage?.toLocaleString()} км\n` +
         `📍 <b>Місто:</b> ${sub.city}\n` +

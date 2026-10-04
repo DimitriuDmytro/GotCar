@@ -262,11 +262,29 @@ export default function VinCheckPage() {
                         <span>Колір кузова</span>
                       </div>
                       <div className="text-sm font-bold text-white flex items-center gap-2">
-                        <span className="w-3 h-3 rounded-full bg-slate-900 border border-white/30 inline-block shadow-sm" />
-                        <span>{result.specs.color}</span>
+                        <span
+                          className={`w-3.5 h-3.5 rounded-full border border-white/30 inline-block shadow-sm ${
+                            /сір|gray|grey|silver/i.test(result.specs.color)
+                              ? 'bg-slate-400'
+                              : /чорн|black/i.test(result.specs.color)
+                              ? 'bg-slate-950'
+                              : /біл|white/i.test(result.specs.color)
+                              ? 'bg-white'
+                              : /син|blue/i.test(result.specs.color)
+                              ? 'bg-blue-600'
+                              : /черв|red/i.test(result.specs.color)
+                              ? 'bg-red-600'
+                              : /зелен|green/i.test(result.specs.color)
+                              ? 'bg-emerald-600'
+                              : /коричн|brown/i.test(result.specs.color)
+                              ? 'bg-amber-800'
+                              : 'bg-slate-500'
+                          }`}
+                        />
+                        <span>{result.specs.color || 'За техпаспортом'}</span>
                       </div>
                       <div className="text-[10px] text-[#8491A5]">
-                        Заводське фарбування
+                        {result.specs.color ? 'Підтверджено реєстрами' : 'Не кодується в VIN (ISO 3779)'}
                       </div>
                     </div>
 

@@ -45,6 +45,8 @@ import { api } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { useComparison } from '@/context/ComparisonContext';
 import { VehicleCard } from '@/components/cards/VehicleCard';
+import { formatVehicleTitle } from '@/components/common/VehicleTitle';
+import { CAR_FEATURE_CATEGORIES } from '@/lib/carOptions';
 
 export default function CarDetailPage() {
   const params = useParams();
@@ -70,7 +72,7 @@ export default function CarDetailPage() {
 
   // Likes & Favorites
   const [isLiked, setIsLiked] = useState(false);
-  const [likesCount, setLikesCount] = useState(0);
+  const [likesCount, setLikesCount] = useState<number | null>(0);
   const [isFavorite, setIsFavorite] = useState(false);
 
   // VIN Check
@@ -212,10 +214,14 @@ export default function CarDetailPage() {
   };
 
   const handleCheckVin = async () => {
-    if (!car.vin) return;
+    if (!car?.vin) return;
     setVinLoading(true);
     try {
-      const res = await api.checkVin(car.vin);
+      const res = await api.checkVin(car.vin, {
+        brand: car.brand?.name,
+        model: car.model?.name,
+        year: car.year,
+      });
       if (res.success) {
         setVinResult(res);
       }
@@ -366,7 +372,7 @@ export default function CarDetailPage() {
             }`}
           >
             <Heart className={`w-4 h-4 ${isLiked ? 'fill-current text-rose-500' : 'text-slate-400'}`} />
-            <span>{likesCount}</span>
+            <span>{likesCount !== null && likesCount !== undefined ? likesCount : 'Подобається'}</span>
           </button>
 
           {/* Share */}
@@ -540,7 +546,7 @@ export default function CarDetailPage() {
             </div>
 
             <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-[#080D18] leading-tight">
-              {car.title}
+              {formatVehicleTitle(car)}
             </h1>
 
             {/* Price & Discount Display */}
@@ -586,15 +592,19 @@ export default function CarDetailPage() {
                   </div>
                 ) : null}
 
-                <div className="flex items-center gap-1.5 text-slate-500 font-semibold">
-                  <Eye className="w-4 h-4 text-[#246BFD]" />
-                  <span>{car.viewsCount || 0} переглядів</span>
-                </div>
+                {car.viewsCount !== null && car.viewsCount !== undefined && (
+                  <div className="flex items-center gap-1.5 text-slate-500 font-semibold">
+                    <Eye className="w-4 h-4 text-[#246BFD]" />
+                    <span>{car.viewsCount} переглядів</span>
+                  </div>
+                )}
 
-                <div className="flex items-center gap-1.5 text-slate-500 font-semibold">
-                  <Heart className="w-4 h-4 text-rose-500 fill-rose-500" />
-                  <span>{likesCount} вподобань</span>
-                </div>
+                {likesCount !== null && likesCount !== undefined && (
+                  <div className="flex items-center gap-1.5 text-slate-500 font-semibold">
+                    <Heart className="w-4 h-4 text-rose-500 fill-rose-500" />
+                    <span>{likesCount} вподобань</span>
+                  </div>
+                )}
               </div>
 
               <span className="text-[11px] font-semibold text-slate-400 flex items-center gap-1">
@@ -609,7 +619,7 @@ export default function CarDetailPage() {
             <div className="relative aspect-[16/10] rounded-2xl overflow-hidden bg-slate-950 group">
               <img
                 src={photos[activePhotoIdx]}
-                alt={car.title}
+                alt={formatVehicleTitle(car)}
                 className={`w-full h-full object-cover cursor-pointer ${
                   isSold ? 'grayscale-[35%]' : ''
                 }`}
@@ -672,78 +682,292 @@ export default function CarDetailPage() {
             )}
           </div>
 
-          {/* Specifications Table */}
+          {/* Comprehensive Technical Specifications Table */}
           <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-premium space-y-6">
-            <h2 className="text-xl font-bold text-[#080D18]">Технічні характеристики</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-4 gap-x-8 text-sm">
-              <div className="flex justify-between py-2 border-b border-slate-100">
-                <span className="text-slate-500">Марка та модель</span>
-                <span className="font-bold text-[#080D18]">
-                  {car.brand?.name} {car.model?.name}
-                </span>
-              </div>
-              <div className="flex justify-between py-2 border-b border-slate-100">
-                <span className="text-slate-500">Рік випуску</span>
-                <span className="font-bold text-[#080D18]">{car.year}</span>
-              </div>
-              <div className="flex justify-between py-2 border-b border-slate-100">
-                <span className="text-slate-500">Пробіг</span>
-                <span className="font-bold text-[#080D18]">
-                  {car.mileage?.toLocaleString()} км
-                </span>
-              </div>
-              <div className="flex justify-between py-2 border-b border-slate-100">
-                <span className="text-slate-500">Двигун</span>
-                <span className="font-bold text-[#080D18]">
-                  {car.engineVolume} л ({car.enginePower ? `${car.enginePower} к.с.` : '—'})
-                </span>
-              </div>
-              <div className="flex justify-between py-2 border-b border-slate-100">
-                <span className="text-slate-500">Тип пального</span>
-                <span className="font-bold text-[#080D18]">{car.fuelType}</span>
-              </div>
-              <div className="flex justify-between py-2 border-b border-slate-100">
-                <span className="text-slate-500">Коробка передач</span>
-                <span className="font-bold text-[#080D18]">{car.gearbox}</span>
-              </div>
-              <div className="flex justify-between py-2 border-b border-slate-100">
-                <span className="text-slate-500">Привід</span>
-                <span className="font-bold text-[#080D18]">{car.driveType}</span>
-              </div>
-              <div className="flex justify-between py-2 border-b border-slate-100">
-                <span className="text-slate-500">Колір</span>
-                <span className="font-bold text-[#080D18]">{car.color}</span>
-              </div>
-              <div className="flex justify-between py-2 border-b border-slate-100">
-                <span className="text-slate-500">Місто</span>
-                <span className="font-bold text-[#080D18]">
-                  {car.city}, {car.region}
-                </span>
-              </div>
+            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+              <h2 className="text-xl font-bold text-[#080D18]">Повні технічні характеристики</h2>
+              <span className="text-xs text-slate-500 font-semibold">
+                GodCar Verified Spec Sheet
+              </span>
+            </div>
 
-              {/* Dynamic Status Row */}
-              <div className="flex justify-between py-2 border-b border-slate-100">
-                <span className="text-slate-500">Статус на сайті</span>
-                {isSold ? (
-                  <span className="font-extrabold text-rose-600 flex items-center gap-1">
-                    <XCircle className="w-4 h-4" />
-                    Продано (в архіві)
-                  </span>
-                ) : isReserved ? (
-                  <span className="font-extrabold text-amber-600 flex items-center gap-1">
-                    <Lock className="w-4 h-4" />
-                    Заброньовано (завдаток)
-                  </span>
-                ) : isHidden ? (
-                  <span className="font-bold text-slate-500">Приховано (чернетка)</span>
-                ) : (
-                  <span className="font-bold text-emerald-600 flex items-center gap-1">
-                    <CheckCircle2 className="w-4 h-4" />
-                    В наявності
-                  </span>
+            {/* Category 1: Основні параметри */}
+            <div className="space-y-3">
+              <h3 className="text-xs font-black uppercase tracking-wider text-slate-400">
+                1. Основні параметри
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-3 gap-x-8 text-sm">
+                <div className="flex justify-between py-1.5 border-b border-slate-100">
+                  <span className="text-slate-500">Марка та модель</span>
+                  <span className="font-bold text-[#080D18]">{formatVehicleTitle(car)}</span>
+                </div>
+                <div className="flex justify-between py-1.5 border-b border-slate-100">
+                  <span className="text-slate-500">Рік випуску</span>
+                  <span className="font-bold text-[#080D18]">{car.year}</span>
+                </div>
+                {car.generation?.name && (
+                  <div className="flex justify-between py-1.5 border-b border-slate-100">
+                    <span className="text-slate-500">Покоління</span>
+                    <span className="font-bold text-[#080D18]">{car.generation.name}</span>
+                  </div>
+                )}
+                <div className="flex justify-between py-1.5 border-b border-slate-100">
+                  <span className="text-slate-500">Тип кузова</span>
+                  <span className="font-bold text-[#080D18]">{car.bodyType}</span>
+                </div>
+                <div className="flex justify-between py-1.5 border-b border-slate-100">
+                  <span className="text-slate-500">Пробіг</span>
+                  <span className="font-bold text-[#080D18]">{car.mileage?.toLocaleString()} км</span>
+                </div>
+                <div className="flex justify-between py-1.5 border-b border-slate-100">
+                  <span className="text-slate-500">Стан автомобіля</span>
+                  <span className="font-bold text-[#080D18]">{car.condition || 'Відмінний'}</span>
+                </div>
+                <div className="flex justify-between py-1.5 border-b border-slate-100">
+                  <span className="text-slate-500">Місто</span>
+                  <span className="font-bold text-[#080D18]">{car.city}, {car.region}</span>
+                </div>
+                <div className="flex justify-between py-1.5 border-b border-slate-100">
+                  <span className="text-slate-500">Статус</span>
+                  {isSold ? (
+                    <span className="font-bold text-rose-600 flex items-center gap-1">
+                      <XCircle className="w-3.5 h-3.5" /> Продано
+                    </span>
+                  ) : isReserved ? (
+                    <span className="font-bold text-amber-600 flex items-center gap-1">
+                      <Lock className="w-3.5 h-3.5" /> Заброньовано
+                    </span>
+                  ) : isHidden ? (
+                    <span className="font-bold text-slate-500">Приховано</span>
+                  ) : (
+                    <span className="font-bold text-emerald-600 flex items-center gap-1">
+                      <CheckCircle2 className="w-3.5 h-3.5" /> В наявності
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Category 2: Двигун та силова установка */}
+            <div className="space-y-3 pt-3">
+              <h3 className="text-xs font-black uppercase tracking-wider text-slate-400">
+                2. Двигун та силова установка
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-3 gap-x-8 text-sm">
+                <div className="flex justify-between py-1.5 border-b border-slate-100">
+                  <span className="text-slate-500">Тип пального / Двигун</span>
+                  <span className="font-bold text-[#080D18]">{car.fuelType}</span>
+                </div>
+                <div className="flex justify-between py-1.5 border-b border-slate-100">
+                  <span className="text-slate-500">Робочий об'єм</span>
+                  <span className="font-bold text-[#080D18]">{car.engineVolume ? `${car.engineVolume} л` : 'Не визначено'}</span>
+                </div>
+                <div className="flex justify-between py-1.5 border-b border-slate-100">
+                  <span className="text-slate-500">Потужність (к.с.)</span>
+                  <span className="font-bold text-[#080D18]">{car.enginePower ? `${car.enginePower} к.с.` : 'Не визначено'}</span>
+                </div>
+                {car.enginePowerKw && (
+                  <div className="flex justify-between py-1.5 border-b border-slate-100">
+                    <span className="text-slate-500">Потужність (кВт)</span>
+                    <span className="font-bold text-[#080D18]">{car.enginePowerKw} кВт</span>
+                  </div>
+                )}
+                {car.cylindersCount && (
+                  <div className="flex justify-between py-1.5 border-b border-slate-100">
+                    <span className="text-slate-500">Кількість циліндрів</span>
+                    <span className="font-bold text-[#080D18]">{car.cylindersCount}</span>
+                  </div>
+                )}
+                {car.aspiration && (
+                  <div className="flex justify-between py-1.5 border-b border-slate-100">
+                    <span className="text-slate-500">Тип наддуву (аспірація)</span>
+                    <span className="font-bold text-[#080D18]">{car.aspiration}</span>
+                  </div>
+                )}
+                {car.hybridType && (
+                  <div className="flex justify-between py-1.5 border-b border-slate-100">
+                    <span className="text-slate-500">Гібридна система</span>
+                    <span className="font-bold text-[#246BFD]">{car.hybridType}</span>
+                  </div>
+                )}
+                {car.ecoStandard && (
+                  <div className="flex justify-between py-1.5 border-b border-slate-100">
+                    <span className="text-slate-500">Екологічний стандарт</span>
+                    <span className="font-bold text-[#080D18]">{car.ecoStandard}</span>
+                  </div>
                 )}
               </div>
             </div>
+
+            {/* Category 3: Витрата пального (if any) */}
+            {(car.fuelConsumptionCity || car.fuelConsumptionHighway || car.fuelConsumptionCombined) && (
+              <div className="space-y-3 pt-3">
+                <h3 className="text-xs font-black uppercase tracking-wider text-slate-400">
+                  3. Витрата пального (л / 100 км)
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+                  {car.fuelConsumptionCity && (
+                    <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100 text-center">
+                      <div className="text-xs text-slate-500">Місто</div>
+                      <div className="text-base font-black text-[#080D18] mt-0.5">{car.fuelConsumptionCity} л</div>
+                    </div>
+                  )}
+                  {car.fuelConsumptionHighway && (
+                    <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100 text-center">
+                      <div className="text-xs text-slate-500">Траса</div>
+                      <div className="text-base font-black text-[#080D18] mt-0.5">{car.fuelConsumptionHighway} л</div>
+                    </div>
+                  )}
+                  {car.fuelConsumptionCombined && (
+                    <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100 text-center">
+                      <div className="text-xs text-slate-500">Змішаний цикл</div>
+                      <div className="text-base font-black text-[#080D18] mt-0.5">{car.fuelConsumptionCombined} л</div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Category 4: Трансмісія та ходова */}
+            <div className="space-y-3 pt-3">
+              <h3 className="text-xs font-black uppercase tracking-wider text-slate-400">
+                4. Трансмісія та ходова
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-3 gap-x-8 text-sm">
+                <div className="flex justify-between py-1.5 border-b border-slate-100">
+                  <span className="text-slate-500">Коробка передач</span>
+                  <span className="font-bold text-[#080D18]">{car.gearbox}</span>
+                </div>
+                {car.gearsCount && (
+                  <div className="flex justify-between py-1.5 border-b border-slate-100">
+                    <span className="text-slate-500">Кількість передач</span>
+                    <span className="font-bold text-[#080D18]">{car.gearsCount}</span>
+                  </div>
+                )}
+                <div className="flex justify-between py-1.5 border-b border-slate-100">
+                  <span className="text-slate-500">Привід</span>
+                  <span className="font-bold text-[#080D18]">{car.driveType}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Category 5: Кузов та салон */}
+            <div className="space-y-3 pt-3">
+              <h3 className="text-xs font-black uppercase tracking-wider text-slate-400">
+                5. Кузов та салон
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-3 gap-x-8 text-sm">
+                <div className="flex justify-between py-1.5 border-b border-slate-100">
+                  <span className="text-slate-500">Колір</span>
+                  <span className="font-bold text-[#080D18]">{car.color}</span>
+                </div>
+                {car.doorsCount && (
+                  <div className="flex justify-between py-1.5 border-b border-slate-100">
+                    <span className="text-slate-500">Кількість дверей</span>
+                    <span className="font-bold text-[#080D18]">{car.doorsCount}</span>
+                  </div>
+                )}
+                {car.seatsCount && (
+                  <div className="flex justify-between py-1.5 border-b border-slate-100">
+                    <span className="text-slate-500">Кількість місць</span>
+                    <span className="font-bold text-[#080D18]">{car.seatsCount}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Category 6: Історія та юридична перевірка */}
+            <div className="space-y-3 pt-3">
+              <h3 className="text-xs font-black uppercase tracking-wider text-slate-400">
+                6. Історія та юридичний статус
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-3 gap-x-8 text-sm">
+                {car.originCountry && (
+                  <div className="flex justify-between py-1.5 border-b border-slate-100">
+                    <span className="text-slate-500">Країна походження</span>
+                    <span className="font-bold text-[#080D18]">{car.originCountry}</span>
+                  </div>
+                )}
+                {car.firstRegistrationCountry && (
+                  <div className="flex justify-between py-1.5 border-b border-slate-100">
+                    <span className="text-slate-500">Перша реєстрація</span>
+                    <span className="font-bold text-[#080D18]">{car.firstRegistrationCountry}</span>
+                  </div>
+                )}
+                {car.ownersCount && (
+                  <div className="flex justify-between py-1.5 border-b border-slate-100">
+                    <span className="text-slate-500">Кількість власників</span>
+                    <span className="font-bold text-[#080D18]">{car.ownersCount}</span>
+                  </div>
+                )}
+                <div className="flex justify-between py-1.5 border-b border-slate-100">
+                  <span className="text-slate-500">Митний статус</span>
+                  <span className="font-bold text-emerald-600">
+                    {car.isCustomsCleared ? '100% Розмитнено' : 'Не розмитнено'}
+                  </span>
+                </div>
+                <div className="flex justify-between py-1.5 border-b border-slate-100">
+                  <span className="text-slate-500">Сервісна книжка</span>
+                  <span className="font-bold text-[#080D18]">
+                    {car.hasServiceBook ? 'В наявності' : 'Не вказано'}
+                  </span>
+                </div>
+                <div className="flex justify-between py-1.5 border-b border-slate-100">
+                  <span className="text-slate-500">Участь у ДТП</span>
+                  <span className={`font-bold ${car.hasAccident ? 'text-amber-600' : 'text-emerald-600'}`}>
+                    {car.hasAccident
+                      ? (car.accidentDescription ? `Були пошкодження: ${car.accidentDescription}` : 'Були пошкодження')
+                      : 'Без ДТП та пошкоджень'}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Category 7: Комплектація та опції */}
+            {(() => {
+              let parsedFeatures: string[] = [];
+              if (Array.isArray(car.features)) {
+                parsedFeatures = car.features;
+              } else if (typeof car.features === 'string') {
+                try {
+                  parsedFeatures = JSON.parse(car.features);
+                } catch {
+                  parsedFeatures = [];
+                }
+              }
+
+              if (!parsedFeatures || parsedFeatures.length === 0) return null;
+
+              // Map of feature keys to labels
+              const featureLabelMap: Record<string, string> = {};
+              CAR_FEATURE_CATEGORIES.forEach((cat) => {
+                cat.items.forEach((feat) => {
+                  featureLabelMap[feat.key] = feat.label;
+                });
+              });
+
+              return (
+                <div className="space-y-4 pt-3 border-t border-slate-100">
+                  <h3 className="text-xs font-black uppercase tracking-wider text-slate-400">
+                    7. Комплектація та обладнання ({parsedFeatures.length})
+                  </h3>
+                  <div className="flex flex-wrap gap-2">
+                    {parsedFeatures.map((fId: string) => {
+                      const label = featureLabelMap[fId] || fId;
+                      return (
+                        <span
+                          key={fId}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-medium rounded-xl transition-colors"
+                        >
+                          <Check className="w-3.5 h-3.5 text-emerald-500" />
+                          <span>{label}</span>
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
           </div>
 
           {/* VIN Check Block */}
@@ -752,13 +976,32 @@ export default function CarDetailPage() {
               <div>
                 <h3 className="text-lg font-bold text-[#080D18] flex items-center gap-2">
                   <ShieldCheck className="w-5 h-5 text-[#246BFD]" />
-                  <span>Перевірка VIN-коду</span>
+                  <span>Перевірка VIN-коду (ISO-3779)</span>
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Офіційний ідентифікаційний номер кузова
+                  Офіційний 17-значний ідентифікаційний номер транспортного засобу
                 </p>
               </div>
+
+              {car.vinVerified && (
+                <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-bold">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                  <span>Верифіковано GodCar</span>
+                </span>
+              )}
             </div>
+
+            {car.vinVerified && (
+              <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs space-y-1">
+                <div className="font-bold flex items-center gap-1.5 text-emerald-800">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                  <span>Офіційно верифікований автомобіль</span>
+                </div>
+                <p className="text-emerald-700 leading-relaxed">
+                  VIN-номер перевірено адміністратором GodCar через офіційні реєстри NHTSA та WMI. Відсутні обтяження, розшук чи невідповідності технічних параметрів.
+                </p>
+              </div>
+            )}
 
             <div className="bg-slate-50 border border-slate-200 p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <span className="font-mono font-bold text-base tracking-widest text-[#080D18]">
@@ -769,29 +1012,77 @@ export default function CarDetailPage() {
                 disabled={vinLoading || !car.vin}
                 className="px-4 py-2 bg-[#246BFD] hover:bg-[#1D58D8] text-white text-xs font-bold rounded-xl shadow-md transition-all disabled:opacity-50"
               >
-                {vinLoading ? 'Перевіряємо...' : 'Перевірити VIN'}
+                {vinLoading ? 'Перевіряємо бази...' : 'Повторно перевірити VIN'}
               </button>
             </div>
 
             {vinResult && (
-              <div className="p-4 rounded-2xl bg-blue-50 border border-blue-200 space-y-2 text-xs">
-                <div className="font-bold text-[#246BFD] flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>Дані з бази VIN підтверджено</span>
+              <div className="p-4 rounded-2xl bg-blue-50 border border-blue-200 space-y-3 text-xs">
+                <div className="font-bold text-[#246BFD] flex items-center justify-between">
+                  <div className="flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>Результати перевірки з офіційних реєстрів</span>
+                  </div>
+                  <span className="text-[11px] font-semibold text-slate-500">
+                    Джерело: {vinResult.source || 'NHTSA / WMI'}
+                  </span>
                 </div>
-                <div className="grid grid-cols-2 gap-2 text-slate-700">
+
+                {vinResult.discrepancies && vinResult.discrepancies.length > 0 && (
+                  <div className="p-3 bg-amber-100 border border-amber-300 rounded-xl text-amber-900 space-y-1">
+                    <div className="font-bold flex items-center gap-1">
+                      <AlertTriangle className="w-3.5 h-3.5 text-amber-700" />
+                      <span>Увага: виявлено розбіжності з реєстром</span>
+                    </div>
+                    <ul className="list-disc pl-4 text-[11px]">
+                      {vinResult.discrepancies.map((d: string, idx: number) => (
+                        <li key={idx}>{d}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-slate-700 bg-white p-3 rounded-xl border border-blue-100">
                   <div>
-                    Марка / Модель: <strong>{vinResult.specs?.make} {vinResult.specs?.model}</strong>
+                    <span className="text-slate-400 block text-[10px] uppercase">Марка</span>
+                    <strong>{vinResult.specs?.make || 'Не визначено'}</strong>
                   </div>
                   <div>
-                    Рік випуску: <strong>{vinResult.specs?.modelYear}</strong>
+                    <span className="text-slate-400 block text-[10px] uppercase">Модель</span>
+                    <strong>{vinResult.specs?.model || 'Не визначено'}</strong>
                   </div>
                   <div>
-                    Країна виробництва: <strong>{vinResult.specs?.plantCountry || 'Німеччина/США'}</strong>
+                    <span className="text-slate-400 block text-[10px] uppercase">Рік випуску</span>
+                    <strong>{vinResult.specs?.modelYear || 'Не визначено'}</strong>
                   </div>
                   <div>
-                    Тип пального: <strong>{vinResult.specs?.fuelType}</strong>
+                    <span className="text-slate-400 block text-[10px] uppercase">Країна заводу</span>
+                    <strong>{vinResult.specs?.plantCountry || vinResult.specs?.manufacturer || 'Не визначено'}</strong>
                   </div>
+                  {vinResult.specs?.fuelType && (
+                    <div>
+                      <span className="text-slate-400 block text-[10px] uppercase">Паливо</span>
+                      <strong>{vinResult.specs.fuelType}</strong>
+                    </div>
+                  )}
+                  {vinResult.specs?.displacementL && (
+                    <div>
+                      <span className="text-slate-400 block text-[10px] uppercase">Об'єм двигуна</span>
+                      <strong>{vinResult.specs.displacementL} л</strong>
+                    </div>
+                  )}
+                  {vinResult.specs?.engineHp && (
+                    <div>
+                      <span className="text-slate-400 block text-[10px] uppercase">Потужність</span>
+                      <strong>{vinResult.specs.engineHp} к.с.</strong>
+                    </div>
+                  )}
+                  {vinResult.specs?.bodyClass && (
+                    <div>
+                      <span className="text-slate-400 block text-[10px] uppercase">Кузов</span>
+                      <strong>{vinResult.specs.bodyClass}</strong>
+                    </div>
+                  )}
                 </div>
               </div>
             )}
@@ -1013,7 +1304,7 @@ export default function CarDetailPage() {
         <div className="fixed inset-0 z-50 bg-black/95 flex flex-col justify-between p-4 sm:p-6 animate-in fade-in duration-200">
           <div className="flex items-center justify-between text-white pb-4">
             <span className="text-sm font-semibold">
-              {car.title} ({activePhotoIdx + 1}/{photos.length})
+              {formatVehicleTitle(car)} ({activePhotoIdx + 1}/{photos.length})
             </span>
 
             {/* Zoom Controls Bar */}

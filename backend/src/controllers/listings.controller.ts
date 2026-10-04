@@ -7,7 +7,7 @@ export const listingsRouter = Router();
 // Public: Browse catalog with filtering, sorting, pagination
 listingsRouter.get('/', async (req: AuthRequest, res: Response, next) => {
   try {
-    const result = await ListingsService.getListings(req.query, req.user?.id);
+    const result = await ListingsService.getListings(req.query, req.user);
     res.json({ success: true, ...result });
   } catch (error) {
     next(error);
@@ -18,7 +18,7 @@ listingsRouter.get('/', async (req: AuthRequest, res: Response, next) => {
 listingsRouter.get('/:id', async (req: AuthRequest, res: Response, next) => {
   try {
     const recordView = req.query.recordView !== 'false';
-    const listing = await ListingsService.getById(req.params.id, req.user?.id, recordView);
+    const listing = await ListingsService.getById(req.params.id, req.user, recordView);
     res.json({ success: true, listing });
   } catch (error) {
     next(error);

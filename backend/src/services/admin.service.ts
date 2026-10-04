@@ -67,6 +67,8 @@ export class SettingsService {
         heroSubtitle: data.heroSubtitle,
         usdToUahRate: data.usdToUahRate ? Number(data.usdToUahRate) : undefined,
         eurToUsdRate: data.eurToUsdRate ? Number(data.eurToUsdRate) : undefined,
+        showViewsToPublic: data.showViewsToPublic !== undefined ? Boolean(data.showViewsToPublic) : undefined,
+        showLikesToPublic: data.showLikesToPublic !== undefined ? Boolean(data.showLikesToPublic) : undefined,
       },
       create: {
         id: 'default',
@@ -74,6 +76,8 @@ export class SettingsService {
         heroSubtitle: data.heroSubtitle || 'Переглядай перевірені пропозиції та знаходь авто без зайвих складнощів.',
         usdToUahRate: Number(data.usdToUahRate) || 41.5,
         eurToUsdRate: Number(data.eurToUsdRate) || 1.08,
+        showViewsToPublic: Boolean(data.showViewsToPublic),
+        showLikesToPublic: Boolean(data.showLikesToPublic),
       },
     });
 

@@ -16,6 +16,7 @@ import {
   CheckCircle,
 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { formatVehicleTitle } from '@/components/common/VehicleTitle';
 
 function AdminListingsContent() {
   const searchParams = useSearchParams();
@@ -196,7 +197,7 @@ function AdminListingsContent() {
                             className="w-14 h-10 object-cover rounded-lg bg-slate-900 shrink-0"
                           />
                           <div>
-                            <div className="font-bold text-white text-xs line-clamp-1">{car.title}</div>
+                            <div className="font-bold text-white text-xs line-clamp-1">{formatVehicleTitle(car)}</div>
                             <div className="text-[10px] text-[#8491A5] flex items-center gap-1.5 mt-0.5">
                               <span>{car.brand?.name}</span>
                               <span>•</span>

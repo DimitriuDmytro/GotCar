@@ -115,20 +115,45 @@ model Listing {
   generationId       String?
   generation         Generation?    @relation(fields: [generationId], references: [id])
   year               Int
+  month              Int?
   priceUsd           Int
   priceUah           Int
+  isPriceNegotiable  Boolean        @default(false)
   mileage            Int            // km
-  bodyType           String         // Sedan, SUV, Coupe, Hatchback, Wagon, Convertible, Pickup, Minivan
-  fuelType           String         // Petrol, Diesel, Hybrid, Electric, Gas/LPG
+  bodyType           String         // Sedan, SUV, Coupe, Hatchback, Wagon, Convertible, Pickup, Minivan, Liftback
+  fuelType           String         // Petrol, Diesel, Hybrid, Electric, Gas/LPG, Plug-in Hybrid
   engineVolume       String         // e.g. "3.0"
   enginePower        Int?           // hp
+  enginePowerKw      Int?           // kW
+  engineType         String?        // Бензин, Дизель, Електро...
+  cylindersCount     Int?
+  aspiration         String?        // Атмосферний, Турбо, Твін-турбо, Компресор, Електро
+  hybridType         String?        // MHEV, HEV, PHEV
+  fuelConsumptionCity     Float?
+  fuelConsumptionHighway  Float?
+  fuelConsumptionCombined Float?
+  ecoStandard        String?        // Євро-5, Євро-6...
   gearbox            String         // Automatic, Manual, Robot, Variator
-  driveType          String         // AWD, FWD, RWD
+  gearsCount         Int?
+  driveType          String         // AWD, 4WD, FWD, RWD
   color              String
   city               String
   region             String
+  doorsCount         Int?
+  seatsCount         Int?
+  condition          String?        // Ідеальний, Відмінний, Добрий, Потребує ремонту
+  originCountry      String?
+  firstRegistrationCountry String?
+  ownersCount        Int?
+  hasAccident        Boolean        @default(false)
+  accidentDescription String?
+  technicalCondition String?
+  isCustomsCleared   Boolean        @default(true)
+  hasServiceBook     Boolean        @default(false)
+  features           String?        // JSON string array of equipment options
   vin                String
   vinVerified        Boolean        @default(false)
+  vinData            String?        // JSON string of decoded VIN specs & sources
   description        String
   status             String         @default("DRAFT") // DRAFT, PUBLISHED, HIDDEN, SOLD, RESERVED, ARCHIVED
   isFeatured         Boolean        @default(false)
@@ -294,12 +319,16 @@ model VehicleSubmissionRequest {
   mileage           Int
   price             Int
   city              String
-  vin               String?
+  vin               String   // Mandatory 17-char VIN
+  vinVerified       Boolean  @default(false)
+  vinData           String?  // JSON string of decoded specs
   description       String?
   photos            String?  // JSON string array of photo URLs
   status            String   @default("NEW") // NEW, CONTACTED, IN_PROGRESS, PUBLISHED, REJECTED, CLOSED
   adminNotes        String?
   createdListingId  String?
+  specs             String?  // JSON string of detailed technical specs (engine, gearbox, body, history)
+  features          String?  // JSON string array of equipment features
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 }
@@ -340,10 +369,12 @@ model ContactSettings {
 }
 
 model SiteSettings {
-  id            String   @id @default("default")
-  heroTitle     String   @default("Знайди автомобіль своєї мрії")
-  heroSubtitle  String   @default("Переглядай перевірені пропозиції та знаходь авто без зайвих складнощів.")
-  usdToUahRate  Float    @default(41.5)
-  eurToUsdRate  Float    @default(1.08)
-  updatedAt     DateTime @updatedAt
+  id                 String   @id @default("default")
+  heroTitle          String   @default("Знайди автомобіль своєї мрії")
+  heroSubtitle       String   @default("Переглядай перевірені пропозиції та знаходь авто без зайвих складнощів.")
+  usdToUahRate       Float    @default(41.5)
+  eurToUsdRate       Float    @default(1.08)
+  showViewsToPublic  Boolean  @default(false)
+  showLikesToPublic  Boolean  @default(false)
+  updatedAt          DateTime @updatedAt
 }

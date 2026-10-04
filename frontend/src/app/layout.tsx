@@ -20,9 +20,9 @@ export const metadata: Metadata = {
     'Знайди своє авто. Перевірені пропозиції від команди GotCar з повною перевіркою історії, VIN та технічного стану.',
   keywords: ['автобазар', 'автомобілі Україна', 'купити авто Київ', 'перевірені авто', 'GotCar'],
   icons: {
-    icon: '/logo.jpg',
-    shortcut: '/logo.jpg',
-    apple: '/logo.jpg',
+    icon: '/logo.png',
+    shortcut: '/logo.png',
+    apple: '/logo.png',
   },
 };
 

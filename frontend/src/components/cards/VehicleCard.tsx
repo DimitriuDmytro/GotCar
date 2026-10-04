@@ -23,6 +23,7 @@ import {
 import { api } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { useComparison } from '@/context/ComparisonContext';
+import { formatVehicleTitle } from '@/components/common/VehicleTitle';
 
 export interface VehicleCardProps {
   car: {
@@ -43,8 +44,9 @@ export interface VehicleCardProps {
     city: string;
     vinVerified?: boolean;
     photos?: { url: string; isMain: boolean }[];
-    likesCount?: number;
-    favoritesCount?: number;
+    likesCount?: number | null;
+    favoritesCount?: number | null;
+    viewsCount?: number | null;
     isLiked?: boolean;
     isFavorite?: boolean;
     status?: string; // PUBLISHED, RESERVED, SOLD, HIDDEN, DRAFT
@@ -53,7 +55,7 @@ export interface VehicleCardProps {
     badge?: string; // HOT_DEAL, TOP_PRICE, EXCLUSIVE, MINT_CONDITION, FRESH_IMPORT, URGENT
     oldPriceUsd?: number | null;
     discountUntil?: string | null;
-    viewersNow?: number;
+    viewersNow?: number | null;
   };
 }
 
@@ -62,9 +64,13 @@ export function VehicleCard({ car }: VehicleCardProps) {
   const { toggleCompare, isInCompare } = useComparison();
 
   const [isLiked, setIsLiked] = useState(car.isLiked || false);
-  const [likesCount, setLikesCount] = useState(car.likesCount || 0);
+  const [likesCount, setLikesCount] = useState<number | null>(
+    car.likesCount !== undefined ? car.likesCount : null
+  );
   const [isFavorite, setIsFavorite] = useState(car.isFavorite || false);
   const [isLikeLoading, setIsLikeLoading] = useState(false);
+
+  const displayTitle = formatVehicleTitle(car);
 
   const mainPhoto =
     car.photos?.find((p) => p.isMain)?.url ||
@@ -219,7 +225,7 @@ export function VehicleCard({ car }: VehicleCardProps) {
         <Link href={`/cars/${car.id}`}>
           <img
             src={mainPhoto}
-            alt={car.title}
+            alt={displayTitle}
             className={`w-full h-full object-cover object-center transition-transform duration-500 ${
               isSold ? 'grayscale-[40%] group-hover:scale-100' : 'group-hover:scale-105'
             }`}
@@ -307,7 +313,7 @@ export function VehicleCard({ car }: VehicleCardProps) {
             }`}
           >
             <Heart className={`w-3.5 h-3.5 ${isLiked ? 'fill-current text-white' : 'text-rose-400'}`} />
-            <span>{likesCount}</span>
+            {likesCount !== null && likesCount !== undefined && <span>{likesCount}</span>}
           </button>
         </div>
       </div>
@@ -318,7 +324,7 @@ export function VehicleCard({ car }: VehicleCardProps) {
           {/* Brand & Model Title */}
           <Link href={`/cars/${car.id}`} className="group-hover:text-[#246BFD] transition-colors">
             <h3 className="font-bold text-slate-900 text-base line-clamp-1 leading-snug">
-              {car.title}
+              {displayTitle}
             </h3>
           </Link>
 

@@ -40,6 +40,7 @@ export function Header() {
 
   const navLinks = [
     { label: 'Автомобілі', href: '/cars', icon: Car },
+    { label: 'VIN перевірка', href: '/vin-check', icon: ShieldCheck },
     {
       label: 'Порівняння',
       href: '/compare',
@@ -64,14 +65,14 @@ export function Header() {
     <header className="sticky top-0 z-50 bg-[#080D18]/95 backdrop-blur-md border-b border-white/10 text-white transition-all">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
         {/* LOGO */}
-        <Link href="/" className="flex items-center gap-3 group focus:outline-none">
-          <div className="relative w-11 h-11 rounded-full overflow-hidden border border-white/20 shadow-lg shadow-[#246BFD]/25 group-hover:scale-105 transition-transform shrink-0 bg-white p-0.5">
+        <Link href="/" className="flex items-center gap-3.5 group focus:outline-none">
+          <div className="relative w-13 h-13 sm:w-14 sm:h-14 shrink-0 group-hover:scale-105 transition-transform duration-200">
             <Image
-              src="/logo.jpg"
+              src="/logo.png"
               alt="GotCar Logo"
-              width={44}
-              height={44}
-              className="w-full h-full object-cover rounded-full"
+              width={56}
+              height={56}
+              className="w-full h-full object-contain filter drop-shadow-[0_2px_12px_rgba(36,107,253,0.35)]"
               priority
             />
           </div>

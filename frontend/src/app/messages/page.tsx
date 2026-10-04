@@ -16,6 +16,7 @@ import {
 import { api } from '@/lib/api';
 import { getSocket } from '@/lib/socket';
 import { useAuth } from '@/context/AuthContext';
+import { formatVehicleTitle } from '@/components/common/VehicleTitle';
 
 function MessagesContent() {
   const router = useRouter();
@@ -95,7 +96,10 @@ function MessagesContent() {
 
     const handleReceive = (msg: any) => {
       if (msg.conversationId === activeConv.id) {
-        setMessages((prev) => [...prev, msg]);
+        setMessages((prev) => {
+          if (prev.some((m) => m.id === msg.id)) return prev;
+          return [...prev, msg];
+        });
       }
     };
 
@@ -145,8 +149,11 @@ function MessagesContent() {
       // Fallback to REST
       try {
         const res = await api.sendMessage(activeConv.id, { text: textToSend });
-        if (res.success) {
-          setMessages((prev) => [...prev, res.message]);
+        if (res.success && res.message) {
+          setMessages((prev) => {
+            if (prev.some((m) => m.id === res.message.id)) return prev;
+            return [...prev, res.message];
+          });
         }
       } catch (err) {
         console.error('Send error:', err);
@@ -262,7 +269,7 @@ function MessagesContent() {
                     className="flex items-center gap-2 p-2 rounded-xl bg-[#080D18] border border-white/10 hover:border-[#246BFD] transition-colors text-xs font-bold text-white"
                   >
                     <Car className="w-3.5 h-3.5 text-[#246BFD]" />
-                    <span className="line-clamp-1 max-w-44">{activeConv.listing.title}</span>
+                    <span className="line-clamp-1 max-w-44">{formatVehicleTitle(activeConv.listing)}</span>
                     <span className="text-[#246BFD]">${activeConv.listing.priceUsd?.toLocaleString()}</span>
                   </Link>
                 )}
@@ -278,7 +285,14 @@ function MessagesContent() {
                       className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}
                     >
                       <div className="flex items-center gap-1.5 text-[10px] text-[#8491A5] mb-1 px-1">
-                        <span>{m.sender?.role === 'ADMIN' ? 'Менеджер GodCar' : m.sender?.profile?.firstName || 'Ви'}</span>
+                        {isMine ? (
+                          <span className="font-bold text-white">Ви</span>
+                        ) : (
+                          <span className="font-bold text-sky-400 flex items-center gap-1">
+                            <ShieldCheck className="w-3 h-3 text-[#246BFD]" />
+                            <span>Менеджер GodCar</span>
+                          </span>
+                        )}
                         <span>•</span>
                         <span>{new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                       </div>

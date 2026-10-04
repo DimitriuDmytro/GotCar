@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { Scale, X, Trash2, ArrowRight, PhoneCall, Check } from 'lucide-react';
 import { useComparison } from '@/context/ComparisonContext';
+import { formatVehicleTitle } from '@/components/common/VehicleTitle';
 
 export default function ComparePage() {
   const { compareCars, removeFromCompare, clearCompare } = useComparison();
@@ -34,12 +35,15 @@ export default function ComparePage() {
     { label: 'Ціна UAH', key: 'priceUah', format: (v: number) => `≈ ${v.toLocaleString()} грн` },
     { label: 'Рік випуску', key: 'year' },
     { label: 'Пробіг', key: 'mileage', format: (v: number) => `${v.toLocaleString()} км` },
-    { label: 'Двигун', key: 'engineVolume', format: (v: any, c: any) => `${v} л (${c.enginePower ? `${c.enginePower} к.с.` : '—'})` },
+    { label: 'Двигун', key: 'engineVolume', format: (v: any, c: any) => `${v} л (${c.enginePower ? `${c.enginePower} к.с.` : '—'}${c.enginePowerKw ? `, ${c.enginePowerKw} кВт` : ''})` },
     { label: 'Паливо', key: 'fuelType' },
     { label: 'Коробка передач', key: 'gearbox' },
     { label: 'Привід', key: 'driveType' },
     { label: 'Тип кузова', key: 'bodyType' },
     { label: 'Колір', key: 'color' },
+    { label: 'Стан авто', key: 'condition', format: (v: any) => v || 'Відмінний' },
+    { label: 'Митниця', key: 'isCustomsCleared', format: (v: any) => v ? 'Розмитнено' : 'Не розмитнено' },
+    { label: 'ДТП', key: 'hasAccident', format: (v: any, c: any) => v ? (c.accidentDescription || 'Були пошкодження') : 'Без ДТП' },
     { label: 'Місто', key: 'city' },
   ];
 
@@ -89,12 +93,12 @@ export default function ComparePage() {
                       </button>
 
                       <div className="aspect-[16/10] rounded-2xl overflow-hidden bg-slate-100 border border-slate-200">
-                        <img src={photo} alt={car.title} className="w-full h-full object-cover" />
+                        <img src={photo} alt={formatVehicleTitle(car)} className="w-full h-full object-cover" />
                       </div>
 
                       <Link href={`/cars/${car.id}`} className="block hover:text-[#246BFD] transition-colors">
                         <div className="font-extrabold text-base text-[#080D18] line-clamp-2">
-                          {car.title}
+                          {formatVehicleTitle(car)}
                         </div>
                       </Link>
 

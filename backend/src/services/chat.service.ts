@@ -135,6 +135,25 @@ export class ChatService {
       throw err;
     }
 
+    const sender = await prisma.user.findUnique({
+      where: { id: data.senderId },
+      select: { id: true, role: true },
+    });
+
+    if (!sender) {
+      const err: any = new Error('Користувача не знайдено.');
+      err.isCustomUserFacing = true;
+      err.statusCode = 401;
+      throw err;
+    }
+
+    if (sender.role !== 'ADMIN' && conv.userId !== sender.id) {
+      const err: any = new Error('Доступ до діалогу заборонено.');
+      err.isCustomUserFacing = true;
+      err.statusCode = 403;
+      throw err;
+    }
+
     const message = await prisma.message.create({
       data: {
         conversationId: data.conversationId,

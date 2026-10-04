@@ -30,9 +30,14 @@ import {
   Crop,
   Image as ImageIcon,
   ZoomIn,
+  ShieldCheck,
+  Zap,
+  Compass,
+  Layers,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { PhotoEditorModal } from '@/components/common/PhotoEditorModal';
+import { getFeatureLabel } from '@/lib/carOptions';
 
 interface KanbanColumn {
   id: string;
@@ -1100,6 +1105,178 @@ function AdminSubmissionsContent() {
                   </div>
                 </div>
               </div>
+
+              {/* DETAILED TECHNICAL SPECIFICATIONS FROM CLIENT */}
+              {(() => {
+                let sp: any = selectedSubDetails.parsedSpecs;
+                if (!sp && selectedSubDetails.specs) {
+                  try {
+                    sp = typeof selectedSubDetails.specs === 'string' ? JSON.parse(selectedSubDetails.specs) : selectedSubDetails.specs;
+                  } catch {}
+                }
+
+                if (!sp) return null;
+
+                return (
+                  <div className="p-5 rounded-2xl bg-[#151E2E] border border-white/5 space-y-4">
+                    <div className="flex items-center justify-between border-b border-white/5 pb-2.5">
+                      <span className="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-2">
+                        <Zap className="w-4 h-4 text-[#246BFD]" />
+                        <span>Повні технічні характеристики автомобіля</span>
+                      </span>
+                      <span className="text-[11px] text-emerald-400 font-bold bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 rounded-lg">
+                        Заповнено клієнтом
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                      {/* Engine */}
+                      <div className="p-3 rounded-xl bg-[#080D18] border border-white/5 space-y-1">
+                        <span className="text-[10px] uppercase font-bold text-[#8491A5] flex items-center gap-1">
+                          <Zap className="w-3 h-3 text-amber-400" />
+                          <span>Двигун & Паливо</span>
+                        </span>
+                        <div className="font-bold text-white text-sm">
+                          {sp.engineVolume ? `${sp.engineVolume} л` : '—'} • {sp.fuelType || '—'}
+                        </div>
+                        <div className="text-[11px] text-[#8491A5]">
+                          Потужність: {sp.enginePower ? `${sp.enginePower} к.с.` : '—'} {sp.enginePowerKw ? `(${sp.enginePowerKw} кВт)` : ''}
+                        </div>
+                        <div className="text-[10px] text-slate-400">
+                          {sp.engineType || ''} {sp.cylindersCount ? `• ${sp.cylindersCount} цил.` : ''} {sp.aspiration ? `• ${sp.aspiration}` : ''}
+                        </div>
+                        {sp.hybridType && sp.hybridType !== 'Не гібрид' && (
+                          <span className="inline-block px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">
+                            {sp.hybridType}
+                          </span>
+                        )}
+                        {(sp.fuelConsumptionCity || sp.fuelConsumptionHighway || sp.fuelConsumptionCombined) && (
+                          <div className="text-[10px] text-slate-400 pt-1 border-t border-white/5">
+                            Витрати: {sp.fuelConsumptionCity ? `м: ${sp.fuelConsumptionCity} л` : ''} {sp.fuelConsumptionHighway ? `тр: ${sp.fuelConsumptionHighway} л` : ''} {sp.fuelConsumptionCombined ? `зм: ${sp.fuelConsumptionCombined} л` : ''}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Transmission & Drivetrain */}
+                      <div className="p-3 rounded-xl bg-[#080D18] border border-white/5 space-y-1">
+                        <span className="text-[10px] uppercase font-bold text-[#8491A5] flex items-center gap-1">
+                          <Compass className="w-3 h-3 text-sky-400" />
+                          <span>Трансмісія & Привід</span>
+                        </span>
+                        <div className="font-bold text-white text-sm">
+                          {sp.gearbox || '—'} {sp.gearsCount ? `(${sp.gearsCount} пер.)` : ''}
+                        </div>
+                        <div className="text-[11px] text-[#8491A5]">
+                          Привід: <strong className="text-white">{sp.driveType || '—'}</strong>
+                        </div>
+                        {sp.ecoStandard && (
+                          <div className="text-[10px] text-slate-400">
+                            Еко-стандарт: {sp.ecoStandard}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Body & Interior */}
+                      <div className="p-3 rounded-xl bg-[#080D18] border border-white/5 space-y-1">
+                        <span className="text-[10px] uppercase font-bold text-[#8491A5] flex items-center gap-1">
+                          <Layers className="w-3 h-3 text-purple-400" />
+                          <span>Кузов & Стан</span>
+                        </span>
+                        <div className="font-bold text-white text-sm">
+                          {sp.bodyType || '—'} • {sp.color || 'Колір не вказано'}
+                        </div>
+                        <div className="text-[11px] text-[#8491A5]">
+                          Дверей: {sp.doorsCount || '—'} • Місць: {sp.seatsCount || '—'}
+                        </div>
+                        <div className="text-[11px] text-emerald-400 font-bold">
+                          Стан: {sp.condition || '—'}
+                        </div>
+                      </div>
+
+                      {/* History & Status */}
+                      <div className="p-3 rounded-xl bg-[#080D18] border border-white/5 space-y-1">
+                        <span className="text-[10px] uppercase font-bold text-[#8491A5] flex items-center gap-1">
+                          <Clock className="w-3 h-3 text-emerald-400" />
+                          <span>Історія & Документи</span>
+                        </span>
+                        <div className="text-[11px] text-[#8491A5]">
+                          Походження: <strong className="text-white">{sp.originCountry || '—'}</strong>
+                        </div>
+                        <div className="text-[11px] text-[#8491A5]">
+                          Реєстрація: <strong className="text-white">{sp.firstRegistrationCountry || '—'}</strong>
+                        </div>
+                        <div className="text-[11px] text-[#8491A5]">
+                          Власників: <strong className="text-white">{sp.ownersCount ? `${sp.ownersCount}` : '—'}</strong>
+                        </div>
+                        <div className="flex flex-wrap gap-1 pt-1">
+                          {sp.isCustomsCleared && (
+                            <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 text-[9px] font-bold">
+                              Розмитнений
+                            </span>
+                          )}
+                          {sp.hasServiceBook && (
+                            <span className="px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-400 text-[9px] font-bold">
+                              Сервісна книга
+                            </span>
+                          )}
+                          {sp.hasAccident ? (
+                            <span className="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400 text-[9px] font-bold">
+                              Був у ДТП
+                            </span>
+                          ) : (
+                            <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 text-[9px] font-bold">
+                              Без ДТП
+                            </span>
+                          )}
+                        </div>
+                        {sp.hasAccident && sp.accidentDescription && (
+                          <p className="text-[10px] text-rose-300 mt-1 p-1 rounded bg-rose-500/10">
+                            {sp.accidentDescription}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {/* EQUIPMENT AND FEATURES CHECKLIST */}
+              {(() => {
+                let featuresList: string[] = selectedSubDetails.parsedFeatures || [];
+                if ((!featuresList || featuresList.length === 0) && selectedSubDetails.features) {
+                  try {
+                    featuresList = typeof selectedSubDetails.features === 'string' ? JSON.parse(selectedSubDetails.features) : selectedSubDetails.features;
+                  } catch {}
+                }
+
+                if (!featuresList || featuresList.length === 0) return null;
+
+                return (
+                  <div className="p-5 rounded-2xl bg-[#151E2E] border border-white/5 space-y-3">
+                    <div className="flex items-center justify-between border-b border-white/5 pb-2">
+                      <span className="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-2">
+                        <Layers className="w-4 h-4 text-[#246BFD]" />
+                        <span>Комплектація та додаткові опції ({featuresList.length})</span>
+                      </span>
+                      <span className="text-[11px] text-[#246BFD] font-bold bg-[#246BFD]/15 px-2.5 py-0.5 rounded-lg">
+                        Обрано клієнтом
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2">
+                      {featuresList.map((key: string) => (
+                        <span
+                          key={key}
+                          className="px-2.5 py-1 rounded-xl bg-blue-500/10 border border-blue-500/25 text-blue-300 text-xs font-medium flex items-center gap-1.5 shadow-xs"
+                        >
+                          <CheckCircle className="w-3.5 h-3.5 text-blue-400" />
+                          <span>{getFeatureLabel(key)}</span>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
 
             {/* Modal Footer Actions */}
