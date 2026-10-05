@@ -192,7 +192,7 @@ function MessagesContent() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-28 sm:py-8">
       <div className="bg-[#151E2E] rounded-3xl border border-white/10 shadow-2xl overflow-hidden grid grid-cols-1 md:grid-cols-3 h-[680px]">
         {/* LEFT: Conversations List */}
         <div className="border-r border-white/10 flex flex-col bg-[#0D1522]">

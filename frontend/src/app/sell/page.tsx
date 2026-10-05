@@ -321,9 +321,9 @@ export default function SellPage() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-28 sm:py-12 space-y-8 sm:space-y-12">
       {/* 1. HERO BANNER */}
-      <div className="bg-[#080D18] text-white rounded-3xl p-8 sm:p-14 border border-white/10 relative overflow-hidden shadow-2xl">
+      <div className="bg-[#080D18] text-white rounded-3xl p-5 sm:p-14 border border-white/10 relative overflow-hidden shadow-2xl">
         <div className="absolute right-0 top-0 bottom-0 w-1/2 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-[#246BFD]/25 via-transparent to-transparent pointer-events-none" />
 
         <div className="max-w-3xl relative z-10 space-y-5">

@@ -42,19 +42,19 @@ export function MobileBottomNav() {
 
   return (
     <>
-      {/* Floating Sticky Contact Button */}
-      <div className="fixed bottom-20 right-4 z-40 md:hidden">
+      {/* Floating Sticky Contact Button (Compact Mobile FAB) */}
+      <div className="fixed bottom-20 right-3.5 z-30 md:hidden">
         <button
           onClick={() => setIsContactOpen(true)}
-          className="flex items-center gap-2 bg-[#246BFD] hover:bg-[#1D58D8] text-white px-4 py-3 rounded-full shadow-2xl shadow-[#246BFD]/50 border-2 border-white/20 font-semibold text-xs tracking-wide transform active:scale-95 transition-all"
+          aria-label="Звʼязатися з нами"
+          className="w-12 h-12 rounded-full flex items-center justify-center bg-[#246BFD] hover:bg-[#1D58D8] text-white shadow-xl shadow-[#246BFD]/45 border border-white/20 transform active:scale-90 transition-all"
         >
-          <PhoneCall className="w-4 h-4 animate-pulse" />
-          <span>Звʼязатися</span>
+          <PhoneCall className="w-5 h-5 animate-pulse" />
         </button>
       </div>
 
       {/* Bottom Nav Bar */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 md:hidden bg-[#080D18]/95 backdrop-blur-md border-t border-white/10 px-2 py-2">
+      <div className="fixed bottom-0 left-0 right-0 z-30 md:hidden bg-[#080D18]/95 backdrop-blur-md border-t border-white/10 px-2 pt-1.5 pb-[max(8px,env(safe-area-inset-bottom))]">
         <div className="grid grid-cols-5 items-center justify-around">
           {navItems.map((item) => {
             const Icon = item.icon;
