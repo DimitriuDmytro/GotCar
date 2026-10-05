@@ -128,6 +128,38 @@ function AdminSubmissionsContent() {
   // Photo Editor modal for submission photos
   const [editingPhotoModal, setEditingPhotoModal] = useState<{ sub: any; photoUrl: string; photoIdx: number } | null>(null);
 
+  // Active Stage Tab (null = all kanban columns, or stage ID like 'NEW', 'IN_PROGRESS' for grid view)
+  const [activeStageTab, setActiveStageTab] = useState<string | null>(null);
+
+  const getCarColor = (sub: any): string => {
+    if (sub.parsedSpecs?.color) return sub.parsedSpecs.color;
+    if (sub.color) return sub.color;
+    if (typeof sub.specs === 'string') {
+      try {
+        const parsed = JSON.parse(sub.specs);
+        if (parsed.color) return parsed.color;
+      } catch {}
+    }
+    return 'Не вказано';
+  };
+
+  const getColorHex = (colorName: string): string => {
+    if (!colorName) return '#64748B';
+    const c = colorName.toLowerCase();
+    if (c.includes('сір') || c.includes('сер') || c.includes('grey') || c.includes('gray')) return '#94A3B8';
+    if (c.includes('біл') || c.includes('white')) return '#F8FAFC';
+    if (c.includes('чорн') || c.includes('black')) return '#1E293B';
+    if (c.includes('синій') || c.includes('блакит') || c.includes('голуб') || c.includes('blue')) return '#3B82F6';
+    if (c.includes('червон') || c.includes('red')) return '#EF4444';
+    if (c.includes('зелен') || c.includes('green')) return '#10B981';
+    if (c.includes('корич') || c.includes('brown')) return '#92400E';
+    if (c.includes('жовт') || c.includes('yellow')) return '#F59E0B';
+    if (c.includes('срібл') || c.includes('silver')) return '#CBD5E1';
+    if (c.includes('беж') || c.includes('beige')) return '#D97706';
+    if (c.includes('помаранч') || c.includes('orange')) return '#F97316';
+    return '#60A5FA';
+  };
+
   useEffect(() => {
     if (urlStatus !== null && urlStatus !== undefined) {
       setStatusFilter(urlStatus);
@@ -380,6 +412,78 @@ function AdminSubmissionsContent() {
         </div>
       </div>
 
+      {/* STAGE TABS BAR */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+        <button
+          type="button"
+          onClick={() => {
+            setViewMode('kanban');
+            setActiveStageTab(null);
+          }}
+          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all shrink-0 ${
+            viewMode === 'kanban' && activeStageTab === null
+              ? 'bg-[#246BFD] text-white shadow-lg shadow-[#246BFD]/30'
+              : 'bg-[#151E2E] text-[#8491A5] hover:text-white hover:bg-[#1A263B] border border-white/5'
+          }`}
+        >
+          <Kanban className="w-3.5 h-3.5" />
+          <span>Всі колонки (Канбан)</span>
+          <span className="px-1.5 py-0.2 rounded-full bg-white/20 text-[10px]">
+            {filteredSubmissions.length}
+          </span>
+        </button>
+
+        {KANBAN_COLUMNS.map((col) => {
+          const Icon = col.icon;
+          const colSubs = filteredSubmissions.filter((s) => s.status === col.id);
+          const colSum = colSubs.reduce((acc, s) => acc + (Number(s.price) || 0), 0);
+          const isActive = viewMode === 'kanban' && activeStageTab === col.id;
+
+          return (
+            <button
+              key={col.id}
+              type="button"
+              onClick={() => {
+                setViewMode('kanban');
+                setActiveStageTab(col.id);
+              }}
+              className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all shrink-0 ${
+                isActive
+                  ? 'bg-[#246BFD] text-white shadow-lg shadow-[#246BFD]/30 ring-1 ring-white/30'
+                  : 'bg-[#151E2E] text-[#8491A5] hover:text-white hover:bg-[#1A263B] border border-white/5'
+              }`}
+            >
+              <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-white' : col.color}`} />
+              <span>{col.title}</span>
+              <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${isActive ? 'bg-white/25 text-white' : 'bg-white/10 text-slate-300'}`}>
+                {colSubs.length}
+              </span>
+              {colSum > 0 && (
+                <span className={`text-[10px] font-mono ${isActive ? 'text-white/80' : 'text-emerald-400'}`}>
+                  ${Math.round(colSum / 1000)}k
+                </span>
+              )}
+            </button>
+          );
+        })}
+
+        <button
+          type="button"
+          onClick={() => {
+            setViewMode('table');
+            setActiveStageTab(null);
+          }}
+          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all shrink-0 ml-auto ${
+            viewMode === 'table'
+              ? 'bg-[#246BFD] text-white shadow-lg shadow-[#246BFD]/30'
+              : 'bg-[#151E2E] text-[#8491A5] hover:text-white hover:bg-[#1A263B] border border-white/5'
+          }`}
+        >
+          <TableIcon className="w-3.5 h-3.5" />
+          <span>Таблиця</span>
+        </button>
+      </div>
+
       {/* Control Bar: Search and Table Filter */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-[#151E2E] p-3 rounded-2xl border border-white/5">
         <div className="relative w-full sm:w-80">
@@ -433,229 +537,443 @@ function AdminSubmissionsContent() {
         </div>
       )}
 
-      {/* KANBAN BOARD VIEW */}
+      {/* KANBAN / STAGE GRID VIEW */}
       {viewMode === 'kanban' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 overflow-x-auto pb-4 items-start">
-          {KANBAN_COLUMNS.map((col) => {
-            const Icon = col.icon;
-            const colSubmissions = filteredSubmissions.filter((s) => s.status === col.id);
-            const colSum = colSubmissions.reduce((acc, s) => acc + (Number(s.price) || 0), 0);
-            const isOver = dragOverCol === col.id;
+        <>
+          {/* OPTION A: STAGE GRID VIEW (When a specific stage tab is selected) */}
+          {activeStageTab !== null ? (
+            (() => {
+              const activeColConfig = KANBAN_COLUMNS.find((c) => c.id === activeStageTab) || KANBAN_COLUMNS[0];
+              const ActiveColIcon = activeColConfig.icon;
+              const stageSubmissions = filteredSubmissions.filter((s) => s.status === activeStageTab);
+              const stageSum = stageSubmissions.reduce((acc, s) => acc + (Number(s.price) || 0), 0);
 
-            return (
-              <div
-                key={col.id}
-                onDragOver={(e) => handleDragOver(e, col.id)}
-                onDragLeave={(e) => handleDragLeave(e, col.id)}
-                onDrop={(e) => handleDrop(e, col.id)}
-                className={`bg-[#0D1522] rounded-3xl border transition-all duration-200 flex flex-col min-h-[580px] p-3 ${
-                  isOver
-                    ? 'border-[#246BFD] bg-[#142033] shadow-[0_0_20px_rgba(36,107,253,0.25)]'
-                    : 'border-white/5 hover:border-white/10'
-                }`}
-              >
-                {/* Column Header */}
-                <div className="p-2 pb-3 border-b border-white/5 flex items-center justify-between mb-3">
-                  <div className="flex items-center gap-2">
-                    <div className={`w-7 h-7 rounded-lg ${col.badgeBg} ${col.color} flex items-center justify-center shrink-0`}>
-                      <Icon className="w-3.5 h-3.5" />
-                    </div>
-                    <div className="leading-tight">
-                      <h3 className="font-bold text-xs text-white truncate max-w-[130px]">{col.title}</h3>
-                      <div className="text-[10px] text-[#8491A5] font-mono">
-                        ${colSum.toLocaleString()}
+              return (
+                <div className="space-y-4 animate-fadeIn">
+                  {/* Stage Banner Bar */}
+                  <div className="p-4 sm:p-5 rounded-3xl bg-[#151E2E] border border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl">
+                    <div className="flex items-center gap-3.5">
+                      <button
+                        type="button"
+                        onClick={() => setActiveStageTab(null)}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#080D18] hover:bg-white/10 text-white font-bold text-xs border border-white/10 transition-all hover:-translate-x-0.5"
+                      >
+                        <ChevronLeft className="w-4 h-4 text-[#246BFD]" />
+                        <span>← Всі колонки</span>
+                      </button>
+
+                      <div className="flex items-center gap-3">
+                        <div className={`w-9 h-9 rounded-xl ${activeColConfig.badgeBg} ${activeColConfig.color} flex items-center justify-center shrink-0 shadow-md`}>
+                          <ActiveColIcon className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <h2 className="text-base sm:text-lg font-black text-white">
+                              {activeColConfig.title}
+                            </h2>
+                            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#246BFD]/20 text-[#246BFD] border border-[#246BFD]/30">
+                              {stageSubmissions.length} авто
+                            </span>
+                          </div>
+                          <p className="text-xs text-[#8491A5] mt-0.5">
+                            Сумарний бюджет стадії: <strong className="text-emerald-400 font-mono">${stageSum.toLocaleString()} USD</strong>
+                          </p>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <span className="w-5 h-5 rounded-full bg-white/10 text-white font-bold text-[10px] flex items-center justify-center shrink-0">
-                    {colSubmissions.length}
-                  </span>
-                </div>
 
-                {/* Cards Container */}
-                <div className="space-y-3 flex-1 overflow-y-auto">
-                  {colSubmissions.length === 0 ? (
-                    <div className="h-36 border-2 border-dashed border-white/5 rounded-2xl flex flex-col items-center justify-center text-center p-3 text-[#8491A5]">
-                      <span className="text-[11px] opacity-60">Перетягніть заявку сюди</span>
+                    <div className="flex items-center gap-2 self-start sm:self-auto">
+                      <span className="text-xs text-[#8491A5]">Формат:</span>
+                      <span className="px-3 py-1.5 rounded-xl bg-[#080D18] text-white text-xs font-bold border border-white/10 flex items-center gap-1.5">
+                        <Layers className="w-3.5 h-3.5 text-[#246BFD]" />
+                        <span>Сітка карток у рядок (як на фото)</span>
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* The Grid: Cards in rows wrapping to next row */}
+                  {stageSubmissions.length === 0 ? (
+                    <div className="h-64 rounded-3xl bg-[#151E2E] border border-dashed border-white/10 flex flex-col items-center justify-center text-center p-6 text-[#8491A5]">
+                      <ActiveColIcon className="w-12 h-12 opacity-30 mb-2" />
+                      <p className="text-sm font-bold text-white">У цій стадії поки немає заявок</p>
+                      <p className="text-xs text-[#8491A5] mt-1">Ви можете перетягнути сюди картку на дошці Канбан або змінити її статус</p>
+                      <button
+                        type="button"
+                        onClick={() => setActiveStageTab(null)}
+                        className="mt-4 px-4 py-2 rounded-xl bg-[#246BFD] hover:bg-[#1D58D8] text-white text-xs font-bold transition-all shadow-md"
+                      >
+                        Повернутися до всіх колонок
+                      </button>
                     </div>
                   ) : (
-                    colSubmissions.map((sub) => {
-                      const photos = sub.parsedPhotos || [];
-                      const hasPhoto = photos.length > 0;
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
+                      {stageSubmissions.map((sub) => {
+                        const photos = sub.parsedPhotos || [];
+                        const hasPhoto = photos.length > 0;
+                        const carColor = getCarColor(sub);
+                        const colorHex = getColorHex(carColor);
 
-                      return (
-                        <div
-                          key={sub.id}
-                          draggable
-                          onDragStart={(e) => handleDragStart(e, sub.id)}
-                          onDragEnd={handleDragEnd}
-                          className={`group bg-[#151E2E] rounded-2xl p-3 border border-white/5 hover:border-[#246BFD]/50 hover:bg-[#1A263B] shadow-md transition-all duration-200 cursor-grab active:cursor-grabbing select-none relative ${
-                            draggingSubId === sub.id ? 'opacity-40 scale-95' : ''
-                          }`}
-                        >
-                          {/* Car Photo Thumbnail (if provided) */}
-                          {hasPhoto ? (
-                            <div
-                              onClick={() => {
-                                setSelectedSubDetails(sub);
-                                setActiveModalPhotoIdx(0);
-                              }}
-                              className="relative aspect-[16/9] rounded-xl overflow-hidden mb-2 bg-[#080D18] cursor-pointer group/thumb"
-                              title="Натисніть для перегляду та редагування фото"
-                            >
-                              <img src={photos[0]} alt="" className="w-full h-full object-cover group-hover/thumb:scale-105 transition-transform duration-200" />
-                              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/thumb:opacity-100 transition-opacity flex items-center justify-center gap-1.5 text-white text-[11px] font-bold">
-                                <Eye className="w-3.5 h-3.5" />
-                                <span>Фото ({photos.length})</span>
+                        return (
+                          <div
+                            key={sub.id}
+                            onClick={() => {
+                              setSelectedSubDetails(sub);
+                              setActiveModalPhotoIdx(0);
+                            }}
+                            className="group bg-[#151E2E] rounded-3xl p-4 border border-white/5 hover:border-[#246BFD]/60 hover:bg-[#1A263B] shadow-xl transition-all duration-300 cursor-pointer transform hover:-translate-y-1 flex flex-col justify-between"
+                          >
+                            <div>
+                              {/* Full Photo 16:9 like in Photo 2 */}
+                              {hasPhoto ? (
+                                <div className="relative aspect-[16/9] rounded-2xl overflow-hidden mb-3 bg-[#080D18]">
+                                  <img
+                                    src={photos[0]}
+                                    alt=""
+                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                  />
+                                  <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5 text-white text-xs font-bold">
+                                    <Eye className="w-4 h-4" />
+                                    <span>Переглянути ({photos.length})</span>
+                                  </div>
+                                  {photos.length > 1 && (
+                                    <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-lg bg-black/80 text-white font-mono text-[10px] font-bold">
+                                      +{photos.length - 1} фото
+                                    </span>
+                                  )}
+                                </div>
+                              ) : (
+                                <div className="aspect-[16/9] rounded-2xl bg-[#080D18] border border-dashed border-white/10 mb-3 flex items-center justify-center text-[#8491A5] text-xs">
+                                  <Car className="w-8 h-8 opacity-40 mr-2" />
+                                  <span>Без фото (клік для деталей)</span>
+                                </div>
+                              )}
+
+                              {/* Car Title & Price */}
+                              <div className="mb-2">
+                                <h3 className="font-black text-sm text-white group-hover:text-[#246BFD] transition-colors leading-tight">
+                                  {sub.brand} {sub.model}
+                                </h3>
+                                <div className="flex items-center justify-between mt-1">
+                                  <span className="text-emerald-400 font-black font-mono text-sm">
+                                    ${sub.price?.toLocaleString()} USD
+                                  </span>
+                                  <span className="text-white font-bold text-xs">{sub.year} р.</span>
+                                </div>
                               </div>
-                              {photos.length > 1 && (
-                                <span className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/70 text-white font-mono text-[9px] font-bold">
-                                  +{photos.length - 1} фото
+
+                              {/* Pills: Mileage, City, Color */}
+                              <div className="flex items-center gap-1.5 text-[11px] text-[#8491A5] mb-3 flex-wrap">
+                                {sub.mileage && (
+                                  <span className="px-2 py-0.5 rounded-lg bg-white/5 font-mono text-slate-300 font-medium">
+                                    {sub.mileage.toLocaleString()} км
+                                  </span>
+                                )}
+                                {sub.city && (
+                                  <span className="px-2 py-0.5 rounded-lg bg-white/5 text-slate-300">
+                                    📍 {sub.city}
+                                  </span>
+                                )}
+                                <span className="px-2 py-0.5 rounded-lg bg-white/5 flex items-center gap-1.5 text-slate-300 font-medium">
+                                  <span
+                                    className="w-2.5 h-2.5 rounded-full border border-white/40 shadow-sm shrink-0"
+                                    style={{ backgroundColor: colorHex }}
+                                  />
+                                  <span>{carColor}</span>
                                 </span>
+                              </div>
+
+                              {/* Client info */}
+                              <div className="pt-2.5 border-t border-white/5 text-xs space-y-1">
+                                <div className="flex items-center justify-between">
+                                  <span className="font-bold text-white truncate max-w-[140px]">
+                                    {sub.name}
+                                  </span>
+                                  <span className="px-2 py-0.5 rounded-lg bg-[#246BFD]/20 text-[#246BFD] text-[10px] font-bold uppercase tracking-wider">
+                                    {sub.contactMethod}
+                                  </span>
+                                </div>
+
+                                <a
+                                  href={`tel:${String(sub.phone).replace(/\s+/g, '')}`}
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="text-xs text-[#246BFD] hover:underline flex items-center gap-1 font-mono font-bold pt-0.5"
+                                >
+                                  <Phone className="w-3 h-3 shrink-0" />
+                                  <span>{sub.phone}</span>
+                                </a>
+                              </div>
+
+                              {/* Notes preview */}
+                              {sub.adminNotes && (
+                                <div className="mt-2.5 p-2 rounded-xl bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-300 leading-tight">
+                                  <div className="font-bold text-[9px] uppercase tracking-wider mb-0.5 opacity-80">НОТАТКА:</div>
+                                  <p className="line-clamp-2">{sub.adminNotes}</p>
+                                </div>
                               )}
                             </div>
-                          ) : (
+
+                            {/* Card Action Toolbar */}
+                            <div className="mt-4 pt-3 border-t border-white/5 flex items-center justify-between gap-1" onClick={(e) => e.stopPropagation()}>
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => handleStepStatus(sub, 'prev')}
+                                  className="p-1.5 rounded-xl bg-white/5 hover:bg-white/15 text-[#8491A5] hover:text-white"
+                                  title="Попередній статус"
+                                >
+                                  <ChevronLeft className="w-4 h-4" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleStepStatus(sub, 'next')}
+                                  className="p-1.5 rounded-xl bg-white/5 hover:bg-white/15 text-[#8491A5] hover:text-white"
+                                  title="Наступний статус"
+                                >
+                                  <ChevronRight className="w-4 h-4" />
+                                </button>
+                              </div>
+
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedSubDetails(sub);
+                                    setActiveModalPhotoIdx(0);
+                                  }}
+                                  className="p-2 rounded-xl bg-white/5 hover:bg-white/15 text-[#8491A5] hover:text-white transition-colors"
+                                  title="Переглянути фото та повні деталі"
+                                >
+                                  <Eye className="w-4 h-4" />
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenNoteModal(sub)}
+                                  className="p-2 rounded-xl bg-white/5 hover:bg-white/15 text-[#8491A5] hover:text-white transition-colors"
+                                  title="Додати замітку менеджера"
+                                >
+                                  <FileText className="w-4 h-4" />
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => handleConvertToListing(sub.id)}
+                                  className="p-2 rounded-xl bg-white/5 hover:bg-[#246BFD] text-[#8491A5] hover:text-white transition-colors"
+                                  title="Налаштувати оголошення на сайті"
+                                >
+                                  <Sparkles className="w-4 h-4" />
+                                </button>
+
+                                {(sub.status === 'IN_PROGRESS' || sub.status === 'NEW') && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDirectPublish(sub)}
+                                    disabled={isPublishingId === sub.id}
+                                    className="p-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500 text-emerald-400 hover:text-white transition-colors"
+                                    title="Опублікувати на сайт в 1 клік"
+                                  >
+                                    <CheckCircle className="w-4 h-4" />
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })()
+          ) : (
+            /* OPTION B: ALL COLUMNS KANBAN VIEW (Compact, Space-Saving Cards) */
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 overflow-x-auto pb-4 items-start">
+              {KANBAN_COLUMNS.map((col) => {
+                const Icon = col.icon;
+                const colSubmissions = filteredSubmissions.filter((s) => s.status === col.id);
+                const colSum = colSubmissions.reduce((acc, s) => acc + (Number(s.price) || 0), 0);
+                const isOver = dragOverCol === col.id;
+
+                return (
+                  <div
+                    key={col.id}
+                    onDragOver={(e) => handleDragOver(e, col.id)}
+                    onDragLeave={(e) => handleDragLeave(e, col.id)}
+                    onDrop={(e) => handleDrop(e, col.id)}
+                    className={`bg-[#0D1522] rounded-3xl border transition-all duration-200 flex flex-col min-h-[580px] p-3 ${
+                      isOver
+                        ? 'border-[#246BFD] bg-[#142033] shadow-[0_0_20px_rgba(36,107,253,0.25)]'
+                        : 'border-white/5 hover:border-white/10'
+                    }`}
+                  >
+                    {/* Column Header: CLICKABLE to open Grid View for this column! */}
+                    <div
+                      onClick={() => setActiveStageTab(col.id)}
+                      className="p-2 pb-3 border-b border-white/5 flex items-center justify-between mb-3 cursor-pointer hover:bg-white/5 rounded-2xl transition-colors group/colhead"
+                      title="Клікніть, щоб відкрити список заявок цієї стадії великими картками у рядок"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <div className={`w-7 h-7 rounded-lg ${col.badgeBg} ${col.color} flex items-center justify-center shrink-0 group-hover/colhead:scale-110 transition-transform`}>
+                          <Icon className="w-3.5 h-3.5" />
+                        </div>
+                        <div className="leading-tight min-w-0">
+                          <h3 className="font-bold text-xs text-white group-hover/colhead:text-[#246BFD] transition-colors truncate max-w-[110px]">
+                            {col.title}
+                          </h3>
+                          <div className="text-[10px] text-[#8491A5] font-mono">
+                            ${colSum.toLocaleString()}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1 shrink-0">
+                        <span className="w-5 h-5 rounded-full bg-white/10 text-white font-bold text-[10px] flex items-center justify-center">
+                          {colSubmissions.length}
+                        </span>
+                        <ChevronRight className="w-3.5 h-3.5 text-[#8491A5] opacity-0 group-hover/colhead:opacity-100 transition-opacity" />
+                      </div>
+                    </div>
+
+                    {/* Compact Cards Container */}
+                    <div className="space-y-2.5 flex-1 overflow-y-auto">
+                      {colSubmissions.length === 0 ? (
+                        <div className="h-36 border-2 border-dashed border-white/5 rounded-2xl flex flex-col items-center justify-center text-center p-3 text-[#8491A5]">
+                          <span className="text-[11px] opacity-60">Перетягніть заявку сюди</span>
+                        </div>
+                      ) : (
+                        colSubmissions.map((sub) => {
+                          const photos = sub.parsedPhotos || [];
+                          const hasPhoto = photos.length > 0;
+                          const carColor = getCarColor(sub);
+                          const colorHex = getColorHex(carColor);
+
+                          return (
                             <div
+                              key={sub.id}
+                              draggable
+                              onDragStart={(e) => handleDragStart(e, sub.id)}
+                              onDragEnd={handleDragEnd}
                               onClick={() => {
                                 setSelectedSubDetails(sub);
                                 setActiveModalPhotoIdx(0);
                               }}
-                              className="h-9 rounded-xl bg-white/5 border border-dashed border-white/10 mb-2 flex items-center justify-center text-[10px] text-[#8491A5] hover:text-white cursor-pointer transition-colors"
+                              className={`group bg-[#151E2E] rounded-2xl p-2.5 border border-white/5 hover:border-[#246BFD]/60 hover:bg-[#1A263B] shadow-md transition-all duration-200 cursor-pointer select-none relative transform hover:-translate-y-0.5 ${
+                                draggingSubId === sub.id ? 'opacity-40 scale-95' : ''
+                              }`}
                             >
-                              <span>Без фото (клік для деталей)</span>
+                              <div className="flex items-start gap-2.5">
+                                {/* Mini Photo Thumbnail (44x44) */}
+                                {hasPhoto ? (
+                                  <div className="w-11 h-11 rounded-xl overflow-hidden bg-[#080D18] shrink-0 border border-white/10 relative">
+                                    <img
+                                      src={photos[0]}
+                                      alt=""
+                                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-200"
+                                    />
+                                    {photos.length > 1 && (
+                                      <span className="absolute bottom-0.5 right-0.5 px-1 py-0.2 rounded bg-black/80 text-[7px] font-bold text-white font-mono">
+                                        +{photos.length - 1}
+                                      </span>
+                                    )}
+                                  </div>
+                                ) : (
+                                  <div className="w-11 h-11 rounded-xl bg-white/5 border border-dashed border-white/10 shrink-0 flex items-center justify-center text-[#8491A5]">
+                                    <Car className="w-4 h-4 opacity-50" />
+                                  </div>
+                                )}
+
+                                {/* Main Vehicle Information: Brand, Model, Year, Price, Color */}
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-start justify-between gap-1">
+                                    <h4 className="font-black text-xs text-white group-hover:text-[#246BFD] transition-colors truncate">
+                                      {sub.brand} {sub.model}
+                                    </h4>
+                                    <span className="text-emerald-400 font-black font-mono text-xs shrink-0">
+                                      ${sub.price?.toLocaleString()}
+                                    </span>
+                                  </div>
+
+                                  <div className="flex items-center gap-1.5 text-[10px] text-[#8491A5] mt-0.5">
+                                    <span className="font-semibold text-slate-300">{sub.year} р.</span>
+                                    {sub.mileage && (
+                                      <>
+                                        <span>•</span>
+                                        <span>{Math.round(sub.mileage / 1000)} тис. км</span>
+                                      </>
+                                    )}
+                                  </div>
+
+                                  {/* Color with color swatch dot */}
+                                  <div className="flex items-center gap-1.5 text-[10px] mt-1">
+                                    <span
+                                      className="w-2.5 h-2.5 rounded-full border border-white/30 shrink-0 shadow-sm"
+                                      style={{ backgroundColor: colorHex }}
+                                    />
+                                    <span className="text-[#8491A5] truncate font-medium">
+                                      {carColor}
+                                    </span>
+                                    {sub.city && (
+                                      <>
+                                        <span className="text-[#8491A5]">•</span>
+                                        <span className="text-[#8491A5] truncate">📍 {sub.city}</span>
+                                      </>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+
+                              {/* Footer: Client Info & Quick Steps */}
+                              <div className="mt-2 pt-1.5 border-t border-white/5 flex items-center justify-between text-[10px]">
+                                <div className="flex items-center gap-1.5 text-[#8491A5] truncate">
+                                  <span className="text-slate-300 font-semibold truncate max-w-[85px]">
+                                    {sub.name}
+                                  </span>
+                                  <span className="px-1.5 py-0.2 rounded bg-[#246BFD]/15 text-[#246BFD] text-[9px] font-bold">
+                                    {sub.contactMethod}
+                                  </span>
+                                </div>
+
+                                <div className="flex items-center gap-0.5 shrink-0" onClick={(e) => e.stopPropagation()}>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleStepStatus(sub, 'prev')}
+                                    className="p-1 rounded-lg bg-white/5 hover:bg-white/10 text-[#8491A5] hover:text-white"
+                                    title="Попередній статус"
+                                  >
+                                    <ChevronLeft className="w-3 h-3" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleStepStatus(sub, 'next')}
+                                    className="p-1 rounded-lg bg-white/5 hover:bg-white/10 text-[#8491A5] hover:text-white"
+                                    title="Наступний статус"
+                                  >
+                                    <ChevronRight className="w-3 h-3" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setSelectedSubDetails(sub);
+                                      setActiveModalPhotoIdx(0);
+                                    }}
+                                    className="p-1 rounded-lg bg-[#246BFD]/20 text-[#246BFD] hover:bg-[#246BFD] hover:text-white transition-colors"
+                                    title="Відкрити повну картку з фото"
+                                  >
+                                    <Eye className="w-3 h-3" />
+                                  </button>
+                                </div>
+                              </div>
                             </div>
-                          )}
-
-                          {/* Car Title & Price */}
-                          <div className="mb-2">
-                            <h4 className="font-bold text-xs text-white group-hover:text-[#246BFD] transition-colors leading-tight">
-                              {sub.brand} {sub.model}
-                            </h4>
-                            <div className="flex items-center justify-between text-[11px] mt-0.5">
-                              <span className="text-emerald-400 font-black font-mono">
-                                ${sub.price?.toLocaleString()} USD
-                              </span>
-                              <span className="text-[#8491A5] font-semibold">{sub.year} р.</span>
-                            </div>
-                          </div>
-
-                          {/* Specs Badge Line */}
-                          <div className="flex items-center gap-1.5 text-[10px] text-[#8491A5] mb-2 flex-wrap">
-                            <span className="px-1.5 py-0.5 rounded bg-white/5 font-mono">
-                              {sub.mileage?.toLocaleString()} км
-                            </span>
-                            <span className="px-1.5 py-0.5 rounded bg-white/5">
-                              📍 {sub.city}
-                            </span>
-                          </div>
-
-                          {/* Client Contact Info */}
-                          <div className="pt-2 border-t border-white/5 text-[11px] space-y-1">
-                            <div className="flex items-center justify-between">
-                              <span className="font-semibold text-white truncate max-w-[120px]">
-                                {sub.name}
-                              </span>
-                              <span className="px-1.5 py-0.5 rounded bg-[#246BFD]/15 text-[#246BFD] text-[9px] font-bold">
-                                {sub.contactMethod}
-                              </span>
-                            </div>
-
-                            <a
-                              href={`tel:${String(sub.phone).replace(/\s+/g, '')}`}
-                              className="text-xs text-[#246BFD] hover:underline flex items-center gap-1 font-mono font-bold"
-                            >
-                              <Phone className="w-3 h-3 shrink-0" />
-                              <span>{sub.phone}</span>
-                            </a>
-                          </div>
-
-                          {/* Admin Notes Preview */}
-                          {sub.adminNotes && (
-                            <div className="mt-2 p-1.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-[10px] text-amber-300 leading-tight">
-                              <div className="font-bold text-[9px] uppercase tracking-wider mb-0.5 opacity-80">Нотатка:</div>
-                              <p className="line-clamp-2">{sub.adminNotes}</p>
-                            </div>
-                          )}
-
-                          {/* Card Action Toolbar */}
-                          <div className="mt-3 pt-2 border-t border-white/5 flex items-center justify-between gap-1">
-                            {/* Step Back / Step Forward buttons for touch screens */}
-                            <div className="flex items-center gap-0.5">
-                              <button
-                                type="button"
-                                onClick={() => handleStepStatus(sub, 'prev')}
-                                className="p-1 rounded-lg bg-white/5 hover:bg-white/10 text-[#8491A5] hover:text-white"
-                                title="Попередній статус"
-                              >
-                                <ChevronLeft className="w-3.5 h-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleStepStatus(sub, 'next')}
-                                className="p-1 rounded-lg bg-white/5 hover:bg-white/10 text-[#8491A5] hover:text-white"
-                                title="Наступний статус"
-                              >
-                                <ChevronRight className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-
-                            <div className="flex items-center gap-1">
-                              {/* View Details & Photo Gallery */}
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setSelectedSubDetails(sub);
-                                  setActiveModalPhotoIdx(0);
-                                }}
-                                className="p-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-[#8491A5] hover:text-white transition-colors"
-                                title="Переглянути всі фото та деталі заявки"
-                              >
-                                <Eye className="w-3.5 h-3.5" />
-                              </button>
-
-                              {/* Edit Note */}
-                              <button
-                                type="button"
-                                onClick={() => handleOpenNoteModal(sub)}
-                                className="p-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-[#8491A5] hover:text-white transition-colors"
-                                title="Додати замітку менеджера"
-                              >
-                                <FileText className="w-3.5 h-3.5" />
-                              </button>
-
-                              {/* Configure Listing */}
-                              <button
-                                type="button"
-                                onClick={() => handleConvertToListing(sub.id)}
-                                className="p-1.5 rounded-lg bg-white/5 hover:bg-[#246BFD] text-[#8491A5] hover:text-white transition-colors"
-                                title="Створити оголошення на основі заявки"
-                              >
-                                <Sparkles className="w-3.5 h-3.5" />
-                              </button>
-
-                              {/* Direct Publish (if in ready status) */}
-                              {sub.status === 'IN_PROGRESS' || sub.status === 'NEW' ? (
-                                <button
-                                  type="button"
-                                  onClick={() => handleDirectPublish(sub)}
-                                  disabled={isPublishingId === sub.id}
-                                  className="p-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500 text-emerald-400 hover:text-white transition-colors"
-                                  title="Опублікувати на сайт в 1 клік"
-                                >
-                                  <CheckCircle className="w-3.5 h-3.5" />
-                                </button>
-                              ) : null}
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </>
       )}
 
       {/* CLASSIC TABLE VIEW */}
