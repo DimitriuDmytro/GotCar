@@ -135,10 +135,11 @@ export class GodCarApi {
   /**
    * Search published listings by search keyword or filters
    */
-  static async searchListings(query?: string, filters?: { priceTo?: number; brand?: string; limit?: number }): Promise<ListingItem[]> {
+  static async searchListings(query?: string, filters?: { priceFrom?: number; priceTo?: number; brand?: string; limit?: number }): Promise<ListingItem[]> {
     try {
       const p = new URLSearchParams();
       if (query && query.trim()) p.set('search', query.trim());
+      if (filters?.priceFrom) p.set('priceFrom', String(filters.priceFrom));
       if (filters?.priceTo) p.set('priceTo', String(filters.priceTo));
       if (filters?.brand) p.set('brand', filters.brand);
       p.set('status', 'AVAILABLE');
