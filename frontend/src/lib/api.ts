@@ -161,6 +161,8 @@ export const api = {
     apiRequest(`/submissions/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status, adminNotes: notes }) }),
   adminConvertSubmission: (id: string) => apiRequest(`/submissions/${id}/convert-to-listing`, { method: 'POST' }),
   adminPublishSubmissionDirect: (id: string) => apiRequest(`/submissions/${id}/publish-direct`, { method: 'POST' }),
+  adminDeleteSubmission: (id: string, deleteListing = true) =>
+    apiRequest(`/submissions/${id}${deleteListing ? '?deleteListing=true' : '?deleteListing=false'}`, { method: 'DELETE' }),
   adminCreateListing: (data: any) => apiRequest('/listings', { method: 'POST', body: JSON.stringify(data) }),
   adminUpdateListing: (id: string, data: any) => apiRequest(`/listings/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   adminDeleteListing: (id: string) => apiRequest(`/listings/${id}`, { method: 'DELETE' }),

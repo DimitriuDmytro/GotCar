@@ -34,6 +34,7 @@ import {
   Zap,
   Compass,
   Layers,
+  Trash2,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { PhotoEditorModal } from '@/components/common/PhotoEditorModal';
@@ -110,6 +111,7 @@ function AdminSubmissionsContent() {
   const [searchQuery, setSearchQuery] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [isPublishingId, setIsPublishingId] = useState<string | null>(null);
+  const [isDeletingId, setIsDeletingId] = useState<string | null>(null);
   const [successBanner, setSuccessBanner] = useState<{ message: string; listingId?: string } | null>(null);
 
   // Drag & drop state
@@ -221,6 +223,32 @@ function AdminSubmissionsContent() {
       alert(err.message || 'Помилка публікації заявки');
     } finally {
       setIsPublishingId(null);
+    }
+  };
+
+  const handleDeleteSubmission = async (id: string, carTitle?: string) => {
+    const title = carTitle || 'це оголошення';
+    const isConfirmed = window.confirm(
+      `Ви впевнені, що хочете повністю та безповоротно видалити заявку "${title}"?\n\nВсі фотографії, технічні характеристики та зв'язані дані будуть видалені з бази даних. Цю дію неможливо скасувати.`
+    );
+    if (!isConfirmed) return;
+
+    setIsDeletingId(id);
+    try {
+      const res = await api.adminDeleteSubmission(id, true);
+      if (res.success) {
+        setSuccessBanner({
+          message: `Заявку "${title}" успішно видалено з системи!`,
+        });
+        setSubmissions((prev) => prev.filter((s) => s.id !== id));
+        if (selectedSubDetails?.id === id) {
+          setSelectedSubDetails(null);
+        }
+      }
+    } catch (err: any) {
+      alert(err.message || 'Помилка видалення заявки.');
+    } finally {
+      setIsDeletingId(null);
     }
   };
 
@@ -775,6 +803,15 @@ function AdminSubmissionsContent() {
                                     <CheckCircle className="w-4 h-4" />
                                   </button>
                                 )}
+
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteSubmission(sub.id, `${sub.brand} ${sub.model}`)}
+                                  className="p-2 rounded-xl bg-white/5 hover:bg-rose-500/20 text-[#8491A5] hover:text-rose-400 transition-colors"
+                                  title="Повністю видалити заявку"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
                               </div>
                             </div>
                           </div>
@@ -961,6 +998,14 @@ function AdminSubmissionsContent() {
                                   >
                                     <Eye className="w-3 h-3" />
                                   </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteSubmission(sub.id, `${sub.brand} ${sub.model}`)}
+                                    className="p-1 rounded-lg bg-white/5 hover:bg-rose-500/20 text-[#8491A5] hover:text-rose-400 transition-colors"
+                                    title="Повністю видалити заявку"
+                                  >
+                                    <Trash2 className="w-3 h-3" />
+                                  </button>
                                 </div>
                               </div>
                             </div>
@@ -1140,6 +1185,14 @@ function AdminSubmissionsContent() {
                           >
                             <Sparkles className="w-3 h-3 text-[#246BFD]" />
                             <span>Налаштувати</span>
+                          </button>
+
+                          <button
+                            onClick={() => handleDeleteSubmission(sub.id, `${sub.brand} ${sub.model}`)}
+                            className="p-2 rounded-xl bg-white/5 hover:bg-rose-500/20 text-[#8491A5] hover:text-rose-400 transition-colors"
+                            title="Повністю видалити заявку"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
                       </td>
@@ -1599,13 +1652,31 @@ function AdminSubmissionsContent() {
 
             {/* Modal Footer Actions */}
             <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-4 px-6 border-t border-white/10 bg-[#151E2E]">
-              <a
-                href={`tel:${String(selectedSubDetails.phone).replace(/\s+/g, '')}`}
-                className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition-all flex items-center justify-center gap-2"
-              >
-                <Phone className="w-4 h-4 text-[#246BFD]" />
-                <span>Зателефонувати клієнту</span>
-              </a>
+              <div className="flex items-center gap-2 w-full sm:w-auto">
+                <a
+                  href={`tel:${String(selectedSubDetails.phone).replace(/\s+/g, '')}`}
+                  className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition-all flex items-center justify-center gap-2"
+                >
+                  <Phone className="w-4 h-4 text-[#246BFD]" />
+                  <span>Зателефонувати</span>
+                </a>
+
+                <button
+                  type="button"
+                  disabled={isDeletingId === selectedSubDetails.id}
+                  onClick={() =>
+                    handleDeleteSubmission(
+                      selectedSubDetails.id,
+                      `${selectedSubDetails.brand} ${selectedSubDetails.model} (${selectedSubDetails.year})`
+                    )
+                  }
+                  className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500 text-rose-400 hover:text-white border border-rose-500/30 text-xs font-bold transition-all flex items-center justify-center gap-2 disabled:opacity-50 shadow-sm"
+                  title="Повністю та безповоротно видалити оголошення"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  <span>{isDeletingId === selectedSubDetails.id ? 'Видаляємо...' : 'Повністю видалити'}</span>
+                </button>
+              </div>
 
               <div className="flex items-center gap-2 w-full sm:w-auto">
                 <button

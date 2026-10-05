@@ -329,4 +329,37 @@ export class SubmissionsService {
 
     return listing;
   }
+
+  static async deleteSubmission(id: string, adminId: string, deleteLinkedListing = true) {
+    const sub = await prisma.vehicleSubmissionRequest.findUnique({ where: { id } });
+    if (!sub) {
+      const err: any = new Error('Заявку не знайдено.');
+      err.isCustomUserFacing = true;
+      err.statusCode = 404;
+      throw err;
+    }
+
+    // If there is an associated createdListingId and deleteLinkedListing is true
+    if (sub.createdListingId && deleteLinkedListing) {
+      try {
+        await prisma.listing.delete({ where: { id: sub.createdListingId } });
+      } catch (e) {
+        // If listing was already deleted, ignore error
+      }
+    }
+
+    await prisma.vehicleSubmissionRequest.delete({ where: { id } });
+
+    await prisma.adminLog.create({
+      data: {
+        adminId,
+        action: 'ADMIN_DELETED_SUBMISSION',
+        entity: 'VehicleSubmissionRequest',
+        entityId: id,
+        metadata: JSON.stringify({ brand: sub.brand, model: sub.model, name: sub.name, price: sub.price }),
+      },
+    });
+
+    return { success: true };
+  }
 }

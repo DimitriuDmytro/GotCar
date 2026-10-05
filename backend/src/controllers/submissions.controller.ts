@@ -73,3 +73,14 @@ submissionsRouter.post('/:id/publish-direct', requireAdmin, async (req: AuthRequ
   }
 });
 
+// Admin: Permanently delete submission
+submissionsRouter.delete('/:id', requireAdmin, async (req: AuthRequest, res: Response, next) => {
+  try {
+    const deleteLinked = req.query.deleteListing !== 'false';
+    await SubmissionsService.deleteSubmission(req.params.id, req.user!.id, deleteLinked);
+    res.json({ success: true, message: 'Заявку успішно видалено.' });
+  } catch (error) {
+    next(error);
+  }
+});
+
