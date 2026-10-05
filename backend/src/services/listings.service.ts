@@ -25,6 +25,9 @@ export interface ListingFilterQuery {
   isFeatured?: boolean;
 }
 
+// In-memory locks to prevent race conditions (e.g. React StrictMode concurrent double-mounts)
+const pendingViewLocks = new Set<string>();
+
 export class ListingsService {
   static async getListings(
     filters: ListingFilterQuery,
@@ -194,7 +197,8 @@ export class ListingsService {
   static async getById(
     idOrSlug: string,
     currentUser?: { id?: string; email?: string; role?: string } | string,
-    recordView = false
+    recordView = false,
+    clientMeta?: { ipAddress?: string | null; userAgent?: string | null; visitorId?: string | null }
   ) {
     const currentUserId = typeof currentUser === 'string' ? currentUser : currentUser?.id;
     const isAdmin = typeof currentUser === 'object' && currentUser?.role === 'ADMIN';
@@ -224,15 +228,76 @@ export class ListingsService {
       throw err;
     }
 
+    let currentViewsCount = listing.viewsCount;
+
     if (recordView) {
-      await prisma.listing.update({
-        where: { id: listing.id },
-        data: { viewsCount: { increment: 1 } },
-      });
-      if (currentUserId) {
-        await prisma.listingView.create({
-          data: { listingId: listing.id, userId: currentUserId },
-        }).catch(() => {});
+      let isFirstTimeView = false;
+      const viewerId = currentUserId
+        ? `user:${currentUserId}`
+        : clientMeta?.visitorId
+        ? `vis:${clientMeta.visitorId}`
+        : clientMeta?.ipAddress
+        ? `ip:${clientMeta.ipAddress}`
+        : null;
+      const lockKey = viewerId ? `${listing.id}:${viewerId}` : null;
+
+      if (!lockKey || !pendingViewLocks.has(lockKey)) {
+        if (lockKey) {
+          pendingViewLocks.add(lockKey);
+          setTimeout(() => pendingViewLocks.delete(lockKey), 3000);
+        }
+
+        if (currentUserId) {
+          // Authenticated user: STRICT RULE: 1 account = 1 view per listing
+          const existingUserView = await prisma.listingView.findFirst({
+            where: {
+              listingId: listing.id,
+              userId: currentUserId,
+            },
+          });
+
+          if (!existingUserView) {
+            isFirstTimeView = true;
+            await prisma.listingView.create({
+              data: {
+                listingId: listing.id,
+                userId: currentUserId,
+                ipAddress: clientMeta?.visitorId || clientMeta?.ipAddress || null,
+                userAgent: clientMeta?.userAgent || null,
+              },
+            }).catch(() => {});
+          }
+        } else if (clientMeta?.visitorId || clientMeta?.ipAddress) {
+          // Unauthenticated visitor: Check by unique visitor ID or IP
+          const guestIdentifier = clientMeta?.visitorId || clientMeta?.ipAddress;
+          const existingGuestView = await prisma.listingView.findFirst({
+            where: {
+              listingId: listing.id,
+              ipAddress: guestIdentifier,
+              userId: null,
+            },
+          });
+
+          if (!existingGuestView) {
+            isFirstTimeView = true;
+            await prisma.listingView.create({
+              data: {
+                listingId: listing.id,
+                ipAddress: guestIdentifier,
+                userAgent: clientMeta?.userAgent || null,
+              },
+            }).catch(() => {});
+          }
+        }
+
+        if (isFirstTimeView) {
+          const updated = await prisma.listing.update({
+            where: { id: listing.id },
+            data: { viewsCount: { increment: 1 } },
+            select: { viewsCount: true },
+          });
+          currentViewsCount = updated.viewsCount;
+        }
       }
     }
 
@@ -294,7 +359,7 @@ export class ListingsService {
     return {
       ...listing,
       likesCount: canSeeLikes ? listing._count.likes + (isBoosted ? (listing.boostLikes || 0) : 0) : null,
-      viewsCount: canSeeViews ? listing.viewsCount : null,
+      viewsCount: canSeeViews ? currentViewsCount : null,
       favoritesCount: listing._count.favorites,
       viewersNow: canSeeViews ? dynamicViewers : null,
       oldPriceUsd: isBoosted ? listing.oldPriceUsd : null,

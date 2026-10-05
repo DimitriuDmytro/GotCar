@@ -53,7 +53,19 @@ listingsRouter.post('/telegram/reset-all', async (req, res, next) => {
 listingsRouter.get('/:id', async (req: AuthRequest, res: Response, next) => {
   try {
     const recordView = req.query.recordView !== 'false';
-    const listing = await ListingsService.getById(req.params.id, req.user, recordView);
+    const visitorId = (req.headers['x-visitor-id'] as string)?.trim() || null;
+    const ipAddress =
+      (req.headers['cf-connecting-ip'] as string) ||
+      (req.headers['x-real-ip'] as string) ||
+      (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() ||
+      req.socket.remoteAddress ||
+      null;
+    const userAgent = (req.headers['user-agent'] as string) || null;
+    const listing = await ListingsService.getById(req.params.id, req.user, recordView, {
+      ipAddress,
+      userAgent,
+      visitorId,
+    });
     res.json({ success: true, listing });
   } catch (error) {
     next(error);

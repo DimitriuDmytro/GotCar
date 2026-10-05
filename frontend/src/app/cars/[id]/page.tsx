@@ -48,6 +48,15 @@ import { VehicleCard } from '@/components/cards/VehicleCard';
 import { formatVehicleTitle } from '@/components/common/VehicleTitle';
 import { CAR_FEATURE_CATEGORIES } from '@/lib/carOptions';
 
+function formatViewsText(n: number) {
+  const mod10 = n % 10;
+  const mod100 = n % 100;
+  if (mod100 >= 11 && mod100 <= 19) return `${n} переглядів`;
+  if (mod10 === 1) return `${n} перегляд`;
+  if (mod10 >= 2 && mod10 <= 4) return `${n} перегляди`;
+  return `${n} переглядів`;
+}
+
 export default function CarDetailPage() {
   const params = useParams();
   const router = useRouter();
@@ -595,7 +604,7 @@ export default function CarDetailPage() {
                 {car.viewsCount !== null && car.viewsCount !== undefined && (
                   <div className="flex items-center gap-1.5 text-slate-500 font-semibold">
                     <Eye className="w-4 h-4 text-[#246BFD]" />
-                    <span>{car.viewsCount} переглядів</span>
+                    <span>{formatViewsText(car.viewsCount)}</span>
                   </div>
                 )}
 

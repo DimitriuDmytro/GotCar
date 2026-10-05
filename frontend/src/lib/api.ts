@@ -10,15 +10,29 @@ function buildQuery(params: Record<string, any> = {}): string {
   return query.toString();
 }
 
+function getVisitorId(): string | null {
+  if (typeof window === 'undefined') return null;
+  let id = localStorage.getItem('godcar_visitor_id');
+  if (!id) {
+    id = 'vis_' + Math.random().toString(36).substring(2, 10) + Date.now().toString(36);
+    try {
+      localStorage.setItem('godcar_visitor_id', id);
+    } catch {}
+  }
+  return id;
+}
+
 export async function apiRequest<T = any>(
   endpoint: string,
   options: RequestInit = {}
 ): Promise<T> {
   const token = typeof window !== 'undefined' ? localStorage.getItem('godcar_token') : null;
+  const visitorId = getVisitorId();
 
   const headers: HeadersInit = {
     'Content-Type': 'application/json',
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(visitorId ? { 'X-Visitor-Id': visitorId } : {}),
     ...(options.headers || {}),
   };
 
