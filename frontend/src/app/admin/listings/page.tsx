@@ -247,29 +247,42 @@ function AdminListingsContent() {
                       </td>
                       <td className="p-4">{car.city}</td>
                       <td className="p-4">
-                        <span
-                          className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${
-                            car.status === 'PUBLISHED'
-                              ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                        <div className="flex flex-col gap-1 items-start">
+                          <span
+                            className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${
+                              car.status === 'PUBLISHED'
+                                ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                                : car.status === 'RESERVED'
+                                ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                                : car.status === 'SOLD'
+                                ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
+                                : car.status === 'DRAFT'
+                                ? 'bg-orange-500/20 text-orange-400 border border-orange-500/30'
+                                : 'bg-slate-500/20 text-slate-400 border border-slate-500/30'
+                            }`}
+                          >
+                            {car.status === 'PUBLISHED'
+                              ? '🟢 В НАЯВНОСТІ'
                               : car.status === 'RESERVED'
-                              ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                              ? '🟡 ЗАБРОНЬОВАНО'
                               : car.status === 'SOLD'
-                              ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
-                              : car.status === 'DRAFT'
-                              ? 'bg-orange-500/20 text-orange-400 border border-orange-500/30'
-                              : 'bg-slate-500/20 text-slate-400 border border-slate-500/30'
-                          }`}
-                        >
-                          {car.status === 'PUBLISHED'
-                            ? '🟢 В НАЯВНОСТІ'
-                            : car.status === 'RESERVED'
-                            ? '🟡 ЗАБРОНЬОВАНО'
-                            : car.status === 'SOLD'
-                            ? '🔴 ПРОДАНО'
-                            : car.status === 'HIDDEN'
-                            ? '🔒 ПРИХОВАНО'
-                            : '📝 ЧЕРНЕТКА'}
-                        </span>
+                              ? '🔴 ПРОДАНО'
+                              : car.status === 'HIDDEN'
+                              ? '🔒 ПРИХОВАНО'
+                              : '📝 ЧЕРНЕТКА'}
+                          </span>
+                          {car.status === 'PUBLISHED' && (
+                            car.isTelegramPublished ? (
+                              <span className="inline-flex items-center gap-1 text-[9px] font-semibold text-sky-400 bg-sky-500/10 px-2 py-0.5 rounded-full border border-sky-500/20" title="Опубліковано в Telegram-каналі">
+                                <span>✈️</span> В Telegram
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 text-[9px] font-medium text-slate-400 bg-slate-500/10 px-2 py-0.5 rounded-full border border-slate-500/20" title="Очікує публікації ботом">
+                                <span>⏳</span> Очікує TG
+                              </span>
+                            )
+                          )}
+                        </div>
                       </td>
                       <td className="p-4 px-6 text-right">
                         <div className="flex items-center justify-end gap-2">

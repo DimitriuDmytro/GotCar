@@ -700,4 +700,66 @@ export class ListingsService {
 
     return updated;
   }
+
+  // ==========================================
+  // TELEGRAM BOT AUTO-PUBLICATION INTEGRATION
+  // ==========================================
+
+  static async getPendingTelegramListings(limit = 10) {
+    return prisma.listing.findMany({
+      where: {
+        status: 'PUBLISHED',
+        isTelegramPublished: false,
+      },
+      take: Math.min(50, Math.max(1, limit)),
+      orderBy: { createdAt: 'asc' },
+      include: {
+        brand: true,
+        model: true,
+        generation: true,
+        photos: {
+          orderBy: [{ isMain: 'desc' }, { order: 'asc' }],
+        },
+      },
+    });
+  }
+
+  static async markTelegramPublished(id: string, telegramMessageId?: number) {
+    return prisma.listing.update({
+      where: { id },
+      data: {
+        isTelegramPublished: true,
+        telegramPublishedAt: new Date(),
+        telegramMessageId: telegramMessageId ? Number(telegramMessageId) : undefined,
+      },
+      include: {
+        brand: true,
+        model: true,
+      },
+    });
+  }
+
+  static async resetTelegramPublished(id: string) {
+    return prisma.listing.update({
+      where: { id },
+      data: {
+        isTelegramPublished: false,
+        telegramPublishedAt: null,
+        telegramMessageId: null,
+      },
+      include: {
+        brand: true,
+        model: true,
+      },
+    });
+  }
+
+  static async getTelegramStats() {
+    const [totalPublished, telegramPublished, pendingCount] = await Promise.all([
+      prisma.listing.count({ where: { status: 'PUBLISHED' } }),
+      prisma.listing.count({ where: { isTelegramPublished: true } }),
+      prisma.listing.count({ where: { status: 'PUBLISHED', isTelegramPublished: false } }),
+    ]);
+    return { totalPublished, telegramPublished, pendingCount };
+  }
 }

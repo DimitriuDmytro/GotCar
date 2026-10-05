@@ -24,6 +24,15 @@ build/
 .env.production.local
 */.env
 */.env.local
+**/.env
+**/.env.*
+TelegramBot/.env
+telegram-bot
+telegram-bot/
+TelegramBot/node_modules/
+telegram-bot/node_modules/
+TelegramBot/dist/
+telegram-bot/dist/
 
 # Database
 *.sqlite

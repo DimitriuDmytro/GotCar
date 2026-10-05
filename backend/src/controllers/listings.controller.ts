@@ -14,6 +14,27 @@ listingsRouter.get('/', async (req: AuthRequest, res: Response, next) => {
   }
 });
 
+// Telegram Bot Integration: Get pending published listings for channel posting
+listingsRouter.get('/telegram/pending', async (req, res, next) => {
+  try {
+    const limit = Number(req.query.limit) || 10;
+    const listings = await ListingsService.getPendingTelegramListings(limit);
+    res.json({ success: true, listings, count: listings.length });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Telegram Bot Integration: Get publication statistics
+listingsRouter.get('/telegram/stats', async (req, res, next) => {
+  try {
+    const stats = await ListingsService.getTelegramStats();
+    res.json({ success: true, ...stats });
+  } catch (error) {
+    next(error);
+  }
+});
+
 // Public: Get single listing details
 listingsRouter.get('/:id', async (req: AuthRequest, res: Response, next) => {
   try {
@@ -99,3 +120,25 @@ listingsRouter.post('/:id/hide', requireAdmin, async (req: AuthRequest, res: Res
     next(error);
   }
 });
+
+// Telegram Bot Integration: Mark listing as published to Telegram channel
+listingsRouter.post('/:id/telegram-published', async (req, res, next) => {
+  try {
+    const { messageId } = req.body;
+    const listing = await ListingsService.markTelegramPublished(req.params.id, messageId);
+    res.json({ success: true, listing });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Telegram Bot Integration: Reset Telegram status (for re-publishing if needed)
+listingsRouter.post('/:id/telegram-reset', async (req, res, next) => {
+  try {
+    const listing = await ListingsService.resetTelegramPublished(req.params.id);
+    res.json({ success: true, listing });
+  } catch (error) {
+    next(error);
+  }
+});
+

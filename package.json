@@ -11,6 +11,9 @@
     "prisma:seed": "npm --prefix backend run prisma:seed",
     "prisma:push": "npm --prefix backend run prisma:push",
     "prisma:generate": "npm --prefix backend run prisma:generate",
+    "bot:start": "npm --prefix TelegramBot run start",
+    "bot:dev": "npm --prefix TelegramBot run dev",
+    "bot:health": "npm --prefix TelegramBot run health",
     "test:rbac": "node test-rbac.cjs"
   },
   "keywords": [

@@ -167,6 +167,9 @@ model Listing {
   viewsCount         Int            @default(0)
   contactClicksCount Int            @default(0)
   sharesCount        Int            @default(0)
+  isTelegramPublished Boolean       @default(false)
+  telegramPublishedAt DateTime?
+  telegramMessageId   Int?
   createdAt          DateTime       @default(now())
   updatedAt          DateTime       @updatedAt
 
