@@ -18,6 +18,16 @@ adminRouter.get('/dashboard', async (req: AuthRequest, res: Response, next) => {
   }
 });
 
+adminRouter.get('/analytics/daily', async (req: AuthRequest, res: Response, next) => {
+  try {
+    const { month, year } = req.query;
+    const analytics = AdminService.getDailyAnalytics(month ? String(month) : undefined, year ? Number(year) : undefined);
+    res.json({ success: true, analytics });
+  } catch (error) {
+    next(error);
+  }
+});
+
 // User management
 adminRouter.get('/users', async (req: AuthRequest, res: Response, next) => {
   try {

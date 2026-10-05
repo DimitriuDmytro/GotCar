@@ -17,6 +17,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { api } from '@/lib/api';
+import PlatformAnalytics from '@/components/admin/PlatformAnalytics';
 
 export default function AdminDashboardPage() {
   const [stats, setStats] = useState<any>(null);
@@ -186,31 +187,8 @@ export default function AdminDashboardPage() {
         })}
       </div>
 
-      {/* Activity Chart & Trends Simulation */}
-      <div className="bg-[#151E2E] p-6 rounded-3xl border border-white/5 space-y-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-sm font-bold text-white">
-            <TrendingUp className="w-4 h-4 text-[#246BFD]" />
-            <span>Динаміка платформи за останні 6 місяців</span>
-          </div>
-          <span className="text-xs text-[#8491A5]">Нові авто / Перегляди / Заявки</span>
-        </div>
-
-        <div className="grid grid-cols-6 gap-2 pt-4">
-          {chartData?.map((item: any, i: number) => (
-            <div key={i} className="flex flex-col items-center gap-2">
-              <div className="w-full bg-[#080D18] h-32 rounded-xl p-2 flex flex-col justify-end items-center gap-1.5 relative overflow-hidden">
-                <div
-                  className="w-full bg-[#246BFD] rounded-lg transition-all"
-                  style={{ height: `${Math.min(100, item.cars * 5)}%` }}
-                  title={`Авто: ${item.cars}`}
-                />
-              </div>
-              <span className="text-xs font-bold text-[#8491A5]">{item.month}</span>
-            </div>
-          ))}
-        </div>
-      </div>
+      {/* Interactive Platform Analytics: 6 Months & 30/31 Days Drill-Down */}
+      <PlatformAnalytics chartData={chartData} />
 
       {/* Two Columns: Recent Submissions + Audit Logs */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">

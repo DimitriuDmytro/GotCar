@@ -143,6 +143,10 @@ export const api = {
 
   // Admin
   getDashboardStats: () => apiRequest('/admin/dashboard'),
+  adminGetDailyAnalytics: (month?: string, year?: number) => {
+    const q = buildQuery({ month, year });
+    return apiRequest(`/admin/analytics/daily${q ? `?${q}` : ''}`);
+  },
   adminGetUsers: (params?: any) => {
     const q = buildQuery(params);
     return apiRequest(`/admin/users${q ? `?${q}` : ''}`);
