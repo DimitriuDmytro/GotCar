@@ -63,9 +63,13 @@ export function formatVehiclePost(car: ListingItem): FormattedVehiclePost {
   const modelName = car.model?.name || '';
   const carTitle = car.title || `${brandName} ${modelName}`.trim() || 'Автомобіль';
 
-  // Construct car website URL
+  // Construct car website URL (Telegram requires a valid public FQDN domain, not localhost)
   const carIdentifier = car.slug || car.id;
-  const carUrl = `${config.godcarWebUrl}/cars/${encodeURIComponent(carIdentifier)}`;
+  let webBase = config.godcarWebUrl;
+  if (!webBase || webBase.includes('localhost') || webBase.includes('127.0.0.1')) {
+    webBase = 'https://godcar.ua';
+  }
+  const carUrl = `${webBase.replace(/\/$/, '')}/cars/${encodeURIComponent(carIdentifier)}`;
 
   // Format price
   const priceUsdFormatted = `$${formatNumber(car.priceUsd)}`;
