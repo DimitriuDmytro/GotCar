@@ -63,11 +63,11 @@ export function formatVehiclePost(car: ListingItem): FormattedVehiclePost {
   const modelName = car.model?.name || '';
   const carTitle = car.title || `${brandName} ${modelName}`.trim() || 'Автомобіль';
 
-  // Construct car website URL (Telegram requires a valid public FQDN domain, not localhost)
+  // Construct car website URL
   const carIdentifier = car.slug || car.id;
   let webBase = config.godcarWebUrl;
-  if (!webBase || webBase.includes('localhost') || webBase.includes('127.0.0.1')) {
-    webBase = 'https://godcar.ua';
+  if (!webBase || webBase.includes('localhost')) {
+    webBase = 'http://127.0.0.1:3000';
   }
   const carUrl = `${webBase.replace(/\/$/, '')}/cars/${encodeURIComponent(carIdentifier)}`;
 
