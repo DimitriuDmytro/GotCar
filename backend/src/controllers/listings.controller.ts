@@ -35,6 +35,20 @@ listingsRouter.get('/telegram/stats', async (req, res, next) => {
   }
 });
 
+// Telegram Bot Integration: Reset all published cars for re-publishing to new channel
+listingsRouter.post('/telegram/reset-all', async (req, res, next) => {
+  try {
+    const result = await ListingsService.resetAllTelegramPublished();
+    res.json({
+      success: true,
+      count: result.count,
+      message: 'Всі опубліковані авто позначено для повторної публікації.',
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
 // Public: Get single listing details
 listingsRouter.get('/:id', async (req: AuthRequest, res: Response, next) => {
   try {

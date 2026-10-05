@@ -117,7 +117,7 @@ export async function processPendingListings(bot: Bot): Promise<{
     return { processed: 0, succeeded: 0, failed: 0 };
   }
 
-  const pendingCars = await GodCarApi.getPendingListings(5);
+  const pendingCars = await GodCarApi.getPendingListings(20);
   if (pendingCars.length === 0) {
     return { processed: 0, succeeded: 0, failed: 0 };
   }

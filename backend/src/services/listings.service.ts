@@ -754,6 +754,17 @@ export class ListingsService {
     });
   }
 
+  static async resetAllTelegramPublished() {
+    return prisma.listing.updateMany({
+      where: { status: 'PUBLISHED' },
+      data: {
+        isTelegramPublished: false,
+        telegramPublishedAt: null,
+        telegramMessageId: null,
+      },
+    });
+  }
+
   static async getTelegramStats() {
     const [totalPublished, telegramPublished, pendingCount] = await Promise.all([
       prisma.listing.count({ where: { status: 'PUBLISHED' } }),
