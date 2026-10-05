@@ -1,9 +1,9 @@
-import { Bot } from 'grammy';
+import { Bot, Keyboard, InlineKeyboard } from 'grammy';
 import { config, sanitizeLog } from './config.js';
-import { GodCarApi } from './api.js';
+import { GodCarApi, ListingItem } from './api.js';
 import { performHealthCheck, formatHealthMessage } from './health.js';
-import { formatVehiclePost } from './formatter.js';
-import { resolvePhotoInput, processPendingListings, publishListingToChannel } from './publisher.js';
+import { formatVehiclePost, escapeHtml } from './formatter.js';
+import { resolvePhotoInput, processPendingListings } from './publisher.js';
 
 export function createBot(): Bot {
   if (!config.isTokenConfigured) {
@@ -12,21 +12,123 @@ export function createBot(): Bot {
 
   const bot = new Bot(config.telegramBotToken);
 
+  // Main interactive reply keyboard
+  const mainMenuKeyboard = new Keyboard()
+    .text('🚗 Каталог авто').text('🔍 Знайти авто')
+    .row()
+    .text('💰 До $25 000').text('📞 Звʼязатися')
+    .resized();
+
+  /**
+   * Helper to send a vehicle post card to the user with its photo and website button
+   */
+  async function sendCarCard(ctx: any, car: ListingItem) {
+    const { caption, keyboard, mainPhotoUrl } = formatVehiclePost(car);
+    const photoInput = await resolvePhotoInput(mainPhotoUrl);
+
+    if (photoInput) {
+      await ctx.replyWithPhoto(photoInput, {
+        caption,
+        parse_mode: 'HTML',
+        reply_markup: keyboard,
+      });
+    } else {
+      await ctx.reply(caption, {
+        parse_mode: 'HTML',
+        reply_markup: keyboard,
+      });
+    }
+  }
+
+  /**
+   * Universal vehicle search handler
+   */
+  async function handleCarSearch(ctx: any, rawQuery: string) {
+    const query = rawQuery.trim();
+
+    // Check if query is searching by budget (e.g. "до 25000", "до $30000", "< 20000")
+    let priceTo: number | undefined;
+    let textQuery = query;
+
+    const budgetMatch = query.match(/(?:до|<|\$)?\s*(\d{4,6})/i);
+    if (query.toLowerCase().includes('до') && budgetMatch) {
+      priceTo = Number(budgetMatch[1]);
+      textQuery = query.replace(/(?:до|<|\$)?\s*(\d{4,6})/i, '').trim();
+    } else if (/^\d{4,6}$/.test(query)) {
+      priceTo = Number(query);
+      textQuery = '';
+    }
+
+    if (query) {
+      await ctx.reply(`🔎 Шукаю автомобілі за запитом: «<b>${escapeHtml(query)}</b>»...`, { parse_mode: 'HTML' });
+    }
+
+    const results = await GodCarApi.searchListings(textQuery, { priceTo, limit: 4 });
+
+    if (results.length > 0) {
+      const heading = query
+        ? `✅ Знайдено <b>${results.length}</b> ${results.length === 1 ? 'автомобіль' : 'автомобілі'} за запитом «<b>${escapeHtml(query)}</b>»:`
+        : `🚗 <b>Актуальні автомобілі в наявності:</b>`;
+
+      await ctx.reply(heading, { parse_mode: 'HTML' });
+
+      for (const car of results) {
+        await sendCarCard(ctx, car);
+      }
+    } else {
+      let webBase = config.godcarWebUrl;
+      if (!webBase || webBase.includes('localhost')) {
+        webBase = 'http://127.0.0.1:3000';
+      }
+      const fallbackKeyboard = new InlineKeyboard().url('🌐 Відкрити весь каталог на сайті', `${webBase}/cars`);
+
+      await ctx.reply(
+        `😔 За запитом «<b>${escapeHtml(query)}</b>» зараз немає авто в наявності.\n\n🚗 <b>Ось найсвіжіші доступні пропозиції з нашого каталогу:</b>`,
+        { parse_mode: 'HTML', reply_markup: fallbackKeyboard }
+      );
+
+      const freshCars = await GodCarApi.searchListings('', { limit: 2 });
+      for (const car of freshCars) {
+        await sendCarCard(ctx, car);
+      }
+    }
+  }
+
   // Command /start
   bot.command('start', async (ctx) => {
     const welcome = [
-      `🤖 <b>GodCar Telegram Auto-Publisher Bot</b>`,
+      `👋 <b>Вітаємо в офіційному боті GodCar!</b> 🚗`,
       ``,
-      `Цей бот автоматично публікує нові схвалені автомобілі зі статусом <code>published</code> із платформи <b>GodCar</b> в офіційний Telegram-канал.`,
+      `Тут ви можете миттєво знайти перевірене авто, переглянути каталог або звʼязатися з менеджером.`,
       ``,
-      `📋 <b>Доступні команди:</b>`,
-      `• /health — Безпечна перевірка підключення систем`,
-      `• /status — Статистика оголошень та публікацій`,
-      `• /publish — Миттєво перевірити та опублікувати нові авто`,
-      `• /preview — Попередній перегляд посту автомобіля`,
+      `💡 <b>Як знайти автомобіль?</b>`,
+      `• Напишіть назву машини в чат (наприклад: <code>BMW</code>, <code>X5</code>, <code>Passat</code>, <code>Audi Q7</code>).`,
+      `• Або вкажіть бюджет (наприклад: <code>до 30000</code>).`,
+      `• Або скористайтеся швидкими кнопками меню нижче 👇`,
+      ``,
+      `🔧 <i>Для адміністратора: /health, /status, /publish</i>`,
     ].join('\n');
 
-    await ctx.reply(welcome, { parse_mode: 'HTML' });
+    await ctx.reply(welcome, {
+      parse_mode: 'HTML',
+      reply_markup: mainMenuKeyboard,
+    });
+  });
+
+  // Command /catalog
+  bot.command('catalog', async (ctx) => {
+    await handleCarSearch(ctx, '');
+  });
+
+  // Command /find or /search
+  bot.command(['find', 'search'], async (ctx) => {
+    const text = ctx.message?.text || '';
+    const query = text.replace(/^\/(find|search)\s*/i, '').trim();
+    if (!query) {
+      await ctx.reply('Вкажіть марку, модель або бюджет: <code>/find BMW</code>', { parse_mode: 'HTML' });
+      return;
+    }
+    await handleCarSearch(ctx, query);
   });
 
   // Command /health strictly conforming to user requirements
@@ -91,7 +193,6 @@ export function createBot(): Bot {
     let carId = parts[1];
 
     if (!carId) {
-      // Pick first pending or first published car
       const pending = await GodCarApi.getPendingListings(1);
       if (pending && pending.length > 0) {
         carId = pending[0].id;
@@ -108,24 +209,71 @@ export function createBot(): Bot {
         return;
       }
 
-      const { caption, keyboard, mainPhotoUrl } = formatVehiclePost(car);
-      const photoInput = await resolvePhotoInput(mainPhotoUrl);
-
-      if (photoInput) {
-        await ctx.replyWithPhoto(photoInput, {
-          caption,
-          parse_mode: 'HTML',
-          reply_markup: keyboard,
-        });
-      } else {
-        await ctx.reply(caption, {
-          parse_mode: 'HTML',
-          reply_markup: keyboard,
-        });
-      }
+      await sendCarCard(ctx, car);
     } catch (err: any) {
       await ctx.reply(`❌ Помилка генерації превʼю: ${sanitizeLog(err.message)}`);
     }
+  });
+
+  // Natural language and keyboard buttons message listener
+  bot.on('message:text', async (ctx) => {
+    const text = (ctx.message?.text || '').trim();
+
+    // Ignore commands (they are handled by bot.command)
+    if (text.startsWith('/')) {
+      return;
+    }
+
+    // Keyboard action: '🚗 Каталог авто'
+    if (text === '🚗 Каталог авто') {
+      await handleCarSearch(ctx, '');
+      return;
+    }
+
+    // Keyboard action: '🔍 Знайти авто'
+    if (text === '🔍 Знайти авто') {
+      await ctx.reply(
+        `🔍 <b>Пошук автомобіля</b>\n\nНапишіть у чат марку, модель або бажаний бюджет:\n• <code>BMW X5</code>\n• <code>Volkswagen Passat</code>\n• <code>до 30000</code>\n\nЯ одразу підберу для вас перевірені авто! 🚀`,
+        { parse_mode: 'HTML' }
+      );
+      return;
+    }
+
+    // Keyboard action: '💰 До $25 000'
+    if (text === '💰 До $25 000') {
+      await handleCarSearch(ctx, 'до 25000');
+      return;
+    }
+
+    // Keyboard action: '📞 Звʼязатися'
+    if (text === '📞 Звʼязатися') {
+      let webBase = config.godcarWebUrl;
+      if (!webBase || webBase.includes('localhost')) {
+        webBase = 'http://127.0.0.1:3000';
+      }
+      const contactKeyboard = new InlineKeyboard()
+        .url('📢 Наш Telegram-канал', 'https://t.me/godcar_official')
+        .row()
+        .url('🌐 Офіційний сайт GotCar', webBase);
+
+      const contactMsg = [
+        `📞 <b>Контакти GodCar:</b>`,
+        ``,
+        `• 📱 Телефон відділу продажу: <b>+380 67 111 22 33</b>`,
+        `• 💬 Офіційний канал: <b>@godcar_official</b>`,
+        `• 📍 Адреса: <b>м. Київ, вул. Автомобільна, 1</b>`,
+        `• ⏰ Графік роботи: <b>Щодня 09:00 - 20:00</b>`,
+      ].join('\n');
+
+      await ctx.reply(contactMsg, {
+        parse_mode: 'HTML',
+        reply_markup: contactKeyboard,
+      });
+      return;
+    }
+
+    // Any other text is treated as a car search query!
+    await handleCarSearch(ctx, text);
   });
 
   // Error handling

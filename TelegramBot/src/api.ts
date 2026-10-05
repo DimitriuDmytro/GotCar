@@ -131,4 +131,27 @@ export class GodCarApi {
       return null;
     }
   }
+
+  /**
+   * Search published listings by search keyword or filters
+   */
+  static async searchListings(query?: string, filters?: { priceTo?: number; brand?: string; limit?: number }): Promise<ListingItem[]> {
+    try {
+      const p = new URLSearchParams();
+      if (query && query.trim()) p.set('search', query.trim());
+      if (filters?.priceTo) p.set('priceTo', String(filters.priceTo));
+      if (filters?.brand) p.set('brand', filters.brand);
+      p.set('status', 'AVAILABLE');
+      p.set('limit', String(filters?.limit || 5));
+
+      const url = `${config.godcarApiUrl}/api/listings?${p.toString()}`;
+      const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+      if (!res.ok) return [];
+      const data = (await res.json()) as { success: boolean; listings: ListingItem[] };
+      return data.listings || [];
+    } catch (err: any) {
+      console.error('❌ [GodCarApi] searchListings error:', sanitizeLog(err.message));
+      return [];
+    }
+  }
 }
