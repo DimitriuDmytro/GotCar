@@ -252,13 +252,15 @@ export class AdminService {
     return found || all[all.length - 1];
   }
 
-  static async getUsers(query: { search?: string; status?: string; page?: number; limit?: number }) {
+  static async getUsers(query: { search?: string; status?: string; role?: string; userType?: string; page?: number; limit?: number }) {
     const page = Math.max(1, Number(query.page) || 1);
-    const limit = Math.min(50, Math.max(1, Number(query.limit) || 20));
+    const limit = Math.min(100, Math.max(1, Number(query.limit) || 50));
     const skip = (page - 1) * limit;
 
     const where: any = {};
     if (query.status) where.status = query.status;
+    if (query.role) where.role = query.role;
+
     if (query.search) {
       where.OR = [
         { email: { contains: query.search } },
@@ -268,7 +270,17 @@ export class AdminService {
       ];
     }
 
-    const [total, items] = await Promise.all([
+    if (query.userType === 'sellers') {
+      where.submissions = { some: {} };
+    } else if (query.userType === 'buyers') {
+      where.OR = [
+        ...(where.OR || []),
+        { favorites: { some: {} } },
+        { likes: { some: {} } },
+      ];
+    }
+
+    const [total, items, sellerCount, buyerCount, allCount] = await Promise.all([
       prisma.user.count({ where }),
       prisma.user.findMany({
         where,
@@ -277,24 +289,143 @@ export class AdminService {
         orderBy: { createdAt: 'desc' },
         include: {
           profile: true,
+          submissions: {
+            select: {
+              id: true,
+              brand: true,
+              model: true,
+              year: true,
+              price: true,
+              status: true,
+              photos: true,
+              specs: true,
+              createdAt: true,
+            },
+            orderBy: { createdAt: 'desc' },
+            take: 5,
+          },
+          favorites: {
+            include: {
+              listing: {
+                select: {
+                  id: true,
+                  title: true,
+                  year: true,
+                  priceUsd: true,
+                  photos: { select: { url: true }, take: 1 },
+                },
+              },
+            },
+            orderBy: { createdAt: 'desc' },
+            take: 5,
+          },
+          likes: {
+            include: {
+              listing: {
+                select: {
+                  id: true,
+                  title: true,
+                  year: true,
+                  priceUsd: true,
+                  photos: { select: { url: true }, take: 1 },
+                },
+              },
+            },
+            orderBy: { createdAt: 'desc' },
+            take: 5,
+          },
+          conversations: {
+            select: { id: true, updatedAt: true },
+            orderBy: { updatedAt: 'desc' },
+            take: 1,
+          },
           _count: { select: { favorites: true, likes: true, submissions: true } },
         },
       }),
+      prisma.user.count({ where: { submissions: { some: {} } } }),
+      prisma.user.count({ where: { OR: [{ favorites: { some: {} } }, { likes: { some: {} } }] } }),
+      prisma.user.count(),
     ]);
 
     return {
-      items: items.map((u) => ({
-        id: u.id,
-        email: u.email,
-        phone: u.phone,
-        role: u.role,
-        status: u.status,
-        profile: u.profile,
-        favoritesCount: u._count.favorites,
-        likesCount: u._count.likes,
-        submissionsCount: u._count.submissions,
-        createdAt: u.createdAt,
-      })),
+      counts: {
+        all: allCount,
+        sellers: sellerCount,
+        buyers: buyerCount,
+      },
+      items: items.map((u) => {
+        // Collect selling cars
+        const sellingCars = (u.submissions || []).map((sub: any) => {
+          let photo = null;
+          if (sub.photos) {
+            try {
+              const p = JSON.parse(sub.photos);
+              if (Array.isArray(p) && p.length > 0) photo = p[0];
+            } catch {}
+          }
+          return {
+            id: sub.id,
+            brand: sub.brand,
+            model: sub.model,
+            year: sub.year,
+            price: sub.price,
+            title: `${sub.brand} ${sub.model} (${sub.year} р.)`,
+            status: sub.status,
+            photo,
+          };
+        });
+
+        // Collect buying/interested cars
+        const buyingMap = new Map();
+        (u.favorites || []).forEach((f: any) => {
+          if (f.listing) {
+            buyingMap.set(f.listing.id, {
+              id: f.listing.id,
+              title: f.listing.title,
+              year: f.listing.year,
+              price: f.listing.priceUsd,
+              photo: f.listing.photos?.[0]?.url || null,
+              type: 'FAVORITE',
+            });
+          }
+        });
+        (u.likes || []).forEach((l: any) => {
+          if (l.listing && !buyingMap.has(l.listing.id)) {
+            buyingMap.set(l.listing.id, {
+              id: l.listing.id,
+              title: l.listing.title,
+              year: l.listing.year,
+              price: l.listing.priceUsd,
+              photo: l.listing.photos?.[0]?.url || null,
+              type: 'LIKE',
+            });
+          }
+        });
+        const buyingCars = Array.from(buyingMap.values());
+
+        // Intent determination
+        let userIntent: 'SELLER' | 'BUYER' | 'BOTH' | 'VIEWER' = 'VIEWER';
+        if (sellingCars.length > 0 && buyingCars.length > 0) userIntent = 'BOTH';
+        else if (sellingCars.length > 0) userIntent = 'SELLER';
+        else if (buyingCars.length > 0) userIntent = 'BUYER';
+
+        return {
+          id: u.id,
+          email: u.email,
+          phone: u.phone,
+          role: u.role,
+          status: u.status,
+          profile: u.profile,
+          userIntent,
+          sellingCars,
+          buyingCars,
+          conversationId: u.conversations?.[0]?.id || null,
+          favoritesCount: u._count.favorites,
+          likesCount: u._count.likes,
+          submissionsCount: u._count.submissions,
+          createdAt: u.createdAt,
+        };
+      }),
       pagination: {
         page,
         limit,

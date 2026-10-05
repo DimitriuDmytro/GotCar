@@ -19,11 +19,12 @@ chatRouter.get('/conversations', requireAuth, async (req: AuthRequest, res: Resp
   }
 });
 
-// Start or get conversation (optionally with listingId)
+// Start or get conversation (optionally with listingId or targetUserId for admin)
 chatRouter.post('/conversations', requireAuth, async (req: AuthRequest, res: Response, next) => {
   try {
-    const { listingId, subject } = req.body;
-    const conversation = await ChatService.getOrCreateConversation(req.user!.id, listingId, subject);
+    const { listingId, subject, targetUserId } = req.body;
+    const effectiveUserId = (req.user!.role === 'ADMIN' && targetUserId) ? targetUserId : req.user!.id;
+    const conversation = await ChatService.getOrCreateConversation(effectiveUserId, listingId, subject);
     res.json({ success: true, conversation });
   } catch (error) {
     next(error);
