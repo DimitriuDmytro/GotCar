@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "GodCar Premium Automotive Marketplace for Ukraine",
   "scripts": {
-    "dev": "concurrently -n \"BACKEND,FRONTEND,TELEGRAM\" -c \"blue.bold,green.bold,cyan.bold\" \"npm --prefix backend run dev\" \"npm --prefix frontend run dev\" \"npm --prefix TelegramBot run dev\"",
+    "dev": "concurrently -n \"BACKEND,FRONTEND,TELEGRAM,TUNNEL\" -c \"blue.bold,green.bold,cyan.bold,magenta.bold\" \"npm --prefix backend run dev\" \"npm --prefix frontend run dev\" \"npm --prefix TelegramBot run dev\" \"npm run tunnel\"",
     "dev:backend": "npm --prefix backend run dev",
     "dev:frontend": "npm --prefix frontend run dev",
     "build:backend": "npm --prefix backend run build",
@@ -14,6 +14,7 @@
     "bot:start": "npm --prefix TelegramBot run start",
     "bot:dev": "npm --prefix TelegramBot run dev",
     "bot:health": "npm --prefix TelegramBot run health",
+    "tunnel": "node scripts/tunnel.cjs",
     "test:rbac": "node test-rbac.cjs"
   },
   "keywords": [

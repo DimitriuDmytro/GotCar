@@ -1,22 +1,23 @@
 @echo off
 chcp 65001 >nul
-title GodCar Platform + Telegram Bot
+title GodCar Platform + Telegram Bot + Public Tunnel
 color 0B
 cd /d "%~dp0"
 
 set "PATH=C:\Program Files\nodejs;%PATH%"
 
 echo =====================================================================
-echo            GODCAR - AUTOMOTIVE PLATFORM + TELEGRAM BOT
+echo        GODCAR - PLATFORM + TELEGRAM BOT + PUBLIC TUNNEL
 echo =====================================================================
 echo.
 echo  [1/3] Perevirka ta pidhotovka portiv 3000 i 4000...
 powershell -NoProfile -ExecutionPolicy Bypass -Command "foreach($c in Get-NetTCPConnection -LocalPort 3000,4000 -State Listen -EA SilentlyContinue){Stop-Process -Id $c.OwningProcess -Force -EA SilentlyContinue}"
 
-echo  [2/3] Zapusk vsikh servisiv (Backend + Frontend + Telegram Bot)...
-echo        - Backend API:    http://localhost:4000
-echo        - Frontend Web:   http://localhost:3000 (abo http://godcar.ua:3000)
-echo        - Telegram Bot:   @Got_Car_bot (Kanal: @godcar_official)
+echo  [2/3] Zapusk vsikh servisiv v odnomu vikni:
+echo        - 🚗 Backend API:      http://localhost:4000
+echo        - 🌐 Frontend Web:     http://localhost:3000
+echo        - 🤖 Telegram Bot:     @Got_Car_bot (Kanal: @godcar_official)
+echo        - 🌍 Public Tunnel:    Genuie HTTPS posylannia dlia telefonu/noutbuka
 echo.
 echo =====================================================================
 echo  Admin Credentials:
