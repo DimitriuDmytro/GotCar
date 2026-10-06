@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import {
   Heart,
   Scale,
@@ -288,18 +289,31 @@ export function VehicleCard({ car }: VehicleCardProps) {
           </button>
         </div>
 
-        {/* Bottom Left on Image: Live Viewers (only if boost is enabled and viewers exist) */}
-        {car.viewersNow ? (
-          <div className="absolute bottom-3 left-3 z-10">
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-bold backdrop-blur-md bg-black/70 border border-white/10 text-white">
+        {/* Bottom Left on Image: Watermark & Live Viewers */}
+        <div className="absolute bottom-3 left-3 z-10 flex flex-col gap-1.5 items-start">
+          {car.viewersNow ? (
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-bold backdrop-blur-md bg-black/70 border border-white/10 text-white shadow-sm">
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
               </span>
               <span>{car.viewersNow} дивляться</span>
             </div>
+          ) : null}
+
+          <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-[#080D18]/85 backdrop-blur-md border border-white/15 text-white shadow-lg pointer-events-none select-none">
+            <Image
+              src="/logo.png"
+              alt="GotCar"
+              width={13}
+              height={13}
+              className="object-contain filter drop-shadow-[0_1px_4px_rgba(36,107,253,0.5)]"
+            />
+            <span className="font-black text-[10px] tracking-wider leading-none">
+              GOT<span className="text-[#246BFD]">CAR</span>
+            </span>
           </div>
-        ) : null}
+        </div>
 
         {/* Bottom Right on Image: Likes Count */}
         <div className="absolute bottom-3 right-3 z-10">

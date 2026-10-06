@@ -48,6 +48,7 @@ import { VehicleCard } from '@/components/cards/VehicleCard';
 import { formatVehicleTitle } from '@/components/common/VehicleTitle';
 import { CAR_FEATURE_CATEGORIES } from '@/lib/carOptions';
 import { InstagramIcon } from '@/components/common/Icons';
+import { Watermark } from '@/components/common/Watermark';
 
 function formatViewsText(n: number) {
   const mod10 = n % 10;
@@ -635,6 +636,9 @@ export default function CarDetailPage() {
                 }`}
                 onClick={() => setIsFullscreen(true)}
               />
+
+              {/* GotCar Watermark */}
+              <Watermark size="md" position="bottom-left" showCenterWatermark={true} />
 
               {/* Sold Big Watermark Overlay */}
               {isSold && (
@@ -1385,6 +1389,8 @@ export default function CarDetailPage() {
               style={{ transform: `scale(${lightboxZoom})` }}
               className="max-h-[82vh] max-w-[92vw] object-contain transition-transform duration-150"
             />
+            {/* GotCar High-Resolution Watermark */}
+            <Watermark size="lg" position="bottom-right" showCenterWatermark={true} />
           </div>
 
           <div className="flex justify-center gap-3 pt-4 overflow-x-auto">
