@@ -20,8 +20,8 @@ export default function ContactPage() {
     phone: '+380 67 111 22 33',
     whatsapp: 'https://wa.me/380671112233',
     viber: 'viber://chat?number=%2B380671112233',
-    telegram: 'https://t.me/gotcar_ua',
-    instagram: 'https://instagram.com/gotcar.ua',
+    telegram: 'https://t.me/gotcarofficial',
+    instagram: 'https://www.instagram.com/gotcar.official',
     email: 'info@gotcar.ua',
     address: 'м. Київ, вул. Автомобільна, 1 (Автохаб GotCar)',
     workingHours: 'Пн-Сб: 09:00 - 20:00, Нд: 10:00 - 18:00',
@@ -132,7 +132,7 @@ export default function ContactPage() {
           </div>
           <div>
             <h3 className="font-bold text-[#080D18] text-lg">Instagram</h3>
-            <p className="text-xs text-slate-500 mt-1">Огляди новинок, stories та Direct</p>
+            <p className="text-xs text-slate-500 mt-1">Огляди новинок, stories та Direct: <strong className="text-pink-600">@gotcar.official</strong></p>
           </div>
           <a
             href={contacts.instagram}
@@ -140,7 +140,7 @@ export default function ContactPage() {
             rel="noreferrer"
             className="inline-block text-xs font-bold text-white bg-pink-600 hover:bg-pink-700 px-4 py-2.5 rounded-xl shadow-md transition-colors"
           >
-            Перейти в Instagram
+            Відкрити @gotcar.official
           </a>
         </div>
 

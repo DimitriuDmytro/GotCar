@@ -16,7 +16,9 @@ import {
   Menu,
   X,
   Tag,
+  Send,
 } from 'lucide-react';
+import { InstagramIcon } from './Icons';
 import { useAuth } from '@/context/AuthContext';
 import { useComparison } from '@/context/ComparisonContext';
 
@@ -407,6 +409,28 @@ export function Header() {
                   <span>Увійти в акаунт</span>
                 </button>
               )}
+
+              {/* Social Channels in Drawer */}
+              <div className="pt-3 border-t border-white/5 flex items-center justify-between gap-2">
+                <a
+                  href="https://www.instagram.com/gotcar.official"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-pink-500/10 hover:bg-pink-500/20 text-pink-400 border border-pink-500/20 text-xs font-semibold transition-all"
+                >
+                  <InstagramIcon className="w-3.5 h-3.5" />
+                  <span>Instagram</span>
+                </a>
+                <a
+                  href="https://t.me/gotcarofficial"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 border border-sky-500/20 text-xs font-semibold transition-all"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  <span>Telegram</span>
+                </a>
+              </div>
             </div>
           </div>
         </div>

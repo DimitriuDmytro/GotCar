@@ -47,6 +47,7 @@ import { useComparison } from '@/context/ComparisonContext';
 import { VehicleCard } from '@/components/cards/VehicleCard';
 import { formatVehicleTitle } from '@/components/common/VehicleTitle';
 import { CAR_FEATURE_CATEGORIES } from '@/lib/carOptions';
+import { InstagramIcon } from '@/components/common/Icons';
 
 function formatViewsText(n: number) {
   const mod10 = n % 10;
@@ -69,8 +70,8 @@ export default function CarDetailPage() {
     phone: '+380 67 111 22 33',
     whatsapp: 'https://wa.me/380671112233',
     viber: 'viber://chat?number=%2B380671112233',
-    telegram: 'https://t.me/godcar_ua',
-    instagram: 'https://instagram.com/godcar.ua',
+    telegram: 'https://t.me/gotcarofficial',
+    instagram: 'https://www.instagram.com/gotcar.official',
   });
   const [isLoading, setIsLoading] = useState(true);
 
@@ -1254,6 +1255,23 @@ export default function CarDetailPage() {
               <div>
                 <div className="text-[10px] text-[#8491A5]">Написати в месенджер</div>
                 <div className="text-xs">Viber</div>
+              </div>
+            </a>
+
+            {/* Instagram */}
+            <a
+              href={contacts.instagram}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => handleContactClick('instagram')}
+              className="w-full flex items-center gap-3 p-3.5 rounded-2xl bg-[#151E2E] hover:bg-[#1E2A3F] border border-white/10 text-white font-semibold text-sm transition-all"
+            >
+              <div className="w-8 h-8 rounded-xl bg-pink-500/20 text-pink-400 flex items-center justify-center shrink-0">
+                <InstagramIcon className="w-4 h-4" />
+              </div>
+              <div className="truncate">
+                <div className="text-[10px] text-[#8491A5]">Офіційний Instagram</div>
+                <div className="text-xs truncate">@gotcar.official</div>
               </div>
             </a>
           </div>

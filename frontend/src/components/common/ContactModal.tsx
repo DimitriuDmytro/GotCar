@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { Phone, Send, MessageCircle, Mail, MessageSquare, X } from 'lucide-react';
+import { InstagramIcon } from './Icons';
 
 interface ContactModalProps {
   isOpen: boolean;
@@ -35,7 +36,7 @@ export function ContactModal({ isOpen, onClose, carTitle, contacts }: ContactMod
           <div className="w-12 h-12 rounded-2xl bg-[#246BFD]/20 text-[#246BFD] flex items-center justify-center mx-auto mb-3">
             <Phone className="w-6 h-6" />
           </div>
-          <h3 className="text-xl font-bold">Звʼязатися з GodCar</h3>
+          <h3 className="text-xl font-bold">Звʼязатися з GotCar</h3>
           {carTitle ? (
             <p className="text-xs text-[#8491A5]">
               Запит щодо авто: <span className="text-white font-medium">{carTitle}</span>
@@ -73,8 +74,24 @@ export function ContactModal({ isOpen, onClose, carTitle, contacts }: ContactMod
               <Send className="w-4 h-4" />
             </div>
             <div>
-              <div className="text-xs text-[#8491A5]">Месенджер</div>
+              <div className="text-xs text-[#8491A5]">Канал & Чат</div>
               <div className="text-white font-semibold text-xs">Telegram</div>
+            </div>
+          </a>
+
+          {/* Instagram */}
+          <a
+            href={contacts.instagram}
+            target="_blank"
+            rel="noreferrer"
+            className="flex items-center gap-3 p-3.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 transition-all font-medium text-sm"
+          >
+            <div className="w-9 h-9 rounded-xl bg-pink-500/20 text-pink-400 flex items-center justify-center shrink-0">
+              <InstagramIcon className="w-4 h-4" />
+            </div>
+            <div>
+              <div className="text-xs text-[#8491A5]">Instagram</div>
+              <div className="text-white font-semibold text-xs truncate">@gotcar.official</div>
             </div>
           </a>
 
