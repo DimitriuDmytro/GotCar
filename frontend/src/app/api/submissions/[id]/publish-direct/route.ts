@@ -22,26 +22,105 @@ export async function POST(
     const listingId = 'lst_' + Math.random().toString(36).substring(2, 9) + Date.now().toString(36);
     const now = new Date().toISOString();
 
+    const brandName = (sub.brand || '').trim();
+    const modelName = (sub.model || '').trim();
+
+    // Match or create Brand & Model
+    let brandId: string = '';
+    let modelId: string = '';
+
+    const { data: matchedBrand } = await supabase
+      .from('Brand')
+      .select('id, name')
+      .ilike('name', brandName)
+      .maybeSingle();
+
+    if (matchedBrand) {
+      brandId = matchedBrand.id;
+      const { data: matchedModel } = await supabase
+        .from('Model')
+        .select('id, name')
+        .eq('brandId', matchedBrand.id)
+        .ilike('name', modelName)
+        .maybeSingle();
+      if (matchedModel) {
+        modelId = matchedModel.id;
+      }
+    }
+
+    if (!brandId) {
+      const bSlug = brandName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      const bId = 'br_' + Math.random().toString(36).substring(2, 9);
+      const { data: newB } = await supabase
+        .from('Brand')
+        .insert({ id: bId, name: brandName || 'Other', slug: bSlug || 'other', isPopular: false })
+        .select('id')
+        .single();
+      brandId = newB?.id || bId;
+    }
+
+    if (!modelId) {
+      const mSlug = modelName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      const mId = 'md_' + Math.random().toString(36).substring(2, 9);
+      const { data: newM } = await supabase
+        .from('Model')
+        .insert({ id: mId, brandId, name: modelName || 'Other', slug: mSlug || 'other' })
+        .select('id')
+        .single();
+      modelId = newM?.id || mId;
+    }
+
+    // Parse specs & vinData
+    let specs: any = {};
+    if (typeof sub.specs === 'string') {
+      try { specs = JSON.parse(sub.specs); } catch {}
+    } else if (sub.specs && typeof sub.specs === 'object') {
+      specs = sub.specs;
+    }
+
+    let vinData: any = {};
+    if (typeof sub.vinData === 'string') {
+      try { vinData = JSON.parse(sub.vinData); } catch {}
+    } else if (sub.vinData && typeof sub.vinData === 'object') {
+      vinData = sub.vinData;
+    }
+
+    const randSuffix = Math.random().toString(36).substring(2, 7);
+    const slug = `${brandName}-${modelName}-${sub.year}-${randSuffix}`
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+
+    const priceUsd = Math.round(Number(sub.price) || 0);
+    const priceUah = Math.round(priceUsd * 41.5);
+
     const listingData = {
       id: listingId,
-      title: `${sub.brand} ${sub.model} ${sub.year}`.trim(),
-      year: sub.year,
-      mileage: sub.mileage || 0,
-      priceUsd: sub.price || 0,
-      priceUah: (sub.price || 0) * 41.5,
-      priceEur: (sub.price || 0) * 0.92,
-      bodyType: 'SEDAN',
-      transmission: 'AUTOMATIC',
-      fuelType: 'GASOLINE',
-      driveType: 'FRONT',
-      color: 'Чорний',
-      city: sub.city || 'Київ',
-      vin: sub.vin || null,
+      slug,
+      title: `${brandName} ${modelName} ${sub.year}`.trim(),
+      brandId,
+      modelId,
+      year: Number(sub.year),
+      priceUsd,
+      priceUah,
+      isPriceNegotiable: false,
+      mileage: Math.round(Number(sub.mileage) || 0),
+      bodyType: specs.bodyType || vinData.specs?.bodyType || 'SUV',
+      fuelType: specs.fuelType || vinData.specs?.fuelType || 'Бензин',
+      engineVolume: String(specs.engineVolume || vinData.specs?.engineVolume || '3.0'),
+      enginePower: Number(specs.enginePower || vinData.specs?.enginePower) || null,
+      gearbox: specs.gearbox || specs.transmission || vinData.specs?.transmission || 'Автомат',
+      driveType: specs.driveType || vinData.specs?.driveType || 'Повний',
+      color: specs.color || sub.color || 'Чорний',
+      city: sub.city || 'Чернівці',
+      region: specs.region || sub.region || 'Чернівецька обл.',
+      vin: String(sub.vin || 'UNKNOWN').trim().toUpperCase(),
       vinVerified: Boolean(sub.vinVerified),
+      vinData: sub.vinData || null,
+      description: sub.description || `Продаж ${brandName} ${modelName} ${sub.year}. Чудовий стан.`,
       status: 'PUBLISHED',
-      isHotDeal: false,
-      isNewArrival: true,
-      description: sub.description || `Продаж ${sub.brand} ${sub.model} ${sub.year}. Чудовий стан.`,
+      isFeatured: true,
+      isHot: false,
       createdAt: now,
       updatedAt: now,
     };
@@ -55,23 +134,27 @@ export async function POST(
     if (createError) throw createError;
 
     // Photos
-    if (sub.photos) {
-      let photosArr = [];
+    let photosArr: string[] = [];
+    if (typeof sub.photos === 'string') {
       try {
-        photosArr = typeof sub.photos === 'string' ? JSON.parse(sub.photos) : sub.photos;
+        photosArr = JSON.parse(sub.photos);
       } catch {
         photosArr = [];
       }
-      if (Array.isArray(photosArr) && photosArr.length > 0) {
-        const photoRows = photosArr.map((url: string, idx: number) => ({
-          id: 'photo_' + Math.random().toString(36).substring(2, 9) + idx,
-          listingId,
-          url,
-          order: idx,
-          isMain: idx === 0,
-        }));
-        await supabase.from('ListingPhoto').insert(photoRows);
-      }
+    } else if (Array.isArray(sub.photos)) {
+      photosArr = sub.photos;
+    }
+
+    if (Array.isArray(photosArr) && photosArr.length > 0) {
+      const photoRows = photosArr.map((url: string, idx: number) => ({
+        id: 'photo_' + Math.random().toString(36).substring(2, 9) + idx,
+        listingId,
+        url,
+        order: idx,
+        isMain: idx === 0,
+        createdAt: now,
+      }));
+      await supabase.from('ListingPhoto').insert(photoRows);
     }
 
     // Mark submission as PUBLISHED
@@ -82,6 +165,7 @@ export async function POST(
 
     return NextResponse.json({ success: true, listing });
   } catch (error: any) {
+    console.error('Error publishing submission directly:', error);
     return NextResponse.json({ success: false, message: error.message }, { status: 500 });
   }
 }

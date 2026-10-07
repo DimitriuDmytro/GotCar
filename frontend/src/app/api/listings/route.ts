@@ -38,8 +38,8 @@ export async function GET(req: NextRequest) {
     if (maxPrice) query = query.lte('priceUsd', Number(maxPrice));
     if (minYear) query = query.gte('year', Number(minYear));
     if (maxYear) query = query.lte('year', Number(maxYear));
-    if (isHot === 'true') query = query.eq('isHotDeal', true);
-    if (isNewArrival === 'true') query = query.eq('isNewArrival', true);
+    if (isHot === 'true') query = query.eq('isHot', true);
+    if (isNewArrival === 'true') query = query.eq('isFeatured', true);
 
     if (search) {
       query = query.or(`title.ilike.%${search}%,description.ilike.%${search}%,vin.ilike.%${search}%`);
@@ -72,37 +72,47 @@ export async function POST(req: NextRequest) {
     const id = 'lst_' + Math.random().toString(36).substring(2, 9) + Date.now().toString(36);
     const now = new Date().toISOString();
 
+    const title = body.title || `${body.brandName || body.brandId || ''} ${body.modelName || body.modelId || ''} ${body.year || ''}`.trim();
+    const randSuffix = Math.random().toString(36).substring(2, 7);
+    const slug = `${title}-${randSuffix}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+    const priceUsd = Number(body.priceUsd || body.price) || 0;
+    const priceUah = Number(body.priceUah) || Math.round(priceUsd * 41.5);
+
     const listingData = {
       id,
-      title: body.title || `${body.brandId || ''} ${body.modelId || ''} ${body.year || ''}`.trim(),
+      slug,
+      title,
       brandId: body.brandId,
       modelId: body.modelId,
       year: Number(body.year),
       mileage: Number(body.mileage) || 0,
-      priceUsd: Number(body.priceUsd || body.price) || 0,
-      priceUah: Number(body.priceUah) || (Number(body.priceUsd || body.price || 0) * 41.5),
-      priceEur: Number(body.priceEur) || (Number(body.priceUsd || body.price || 0) * 0.92),
+      priceUsd,
+      priceUah,
+      isPriceNegotiable: Boolean(body.isPriceNegotiable),
       bodyType: body.bodyType || 'SEDAN',
-      transmission: body.transmission || 'AUTOMATIC',
-      fuelType: body.fuelType || 'GASOLINE',
-      driveType: body.driveType || 'FRONT',
-      engineDisplacement: body.engineDisplacement ? Number(body.engineDisplacement) : null,
-      enginePowerHp: body.enginePowerHp ? Number(body.enginePowerHp) : null,
+      gearbox: body.gearbox || body.transmission || 'Автомат',
+      fuelType: body.fuelType || 'Бензин',
+      driveType: body.driveType || 'Повний',
+      engineVolume: String(body.engineVolume || body.engineDisplacement || '2.0'),
+      enginePower: Number(body.enginePower || body.enginePowerHp) || null,
       color: body.color || 'Чорний',
       city: body.city || 'Київ',
-      vin: body.vin ? String(body.vin).trim().toUpperCase() : null,
+      region: body.region || 'Київська обл.',
+      vin: String(body.vin || 'UNKNOWN').trim().toUpperCase(),
       vinVerified: Boolean(body.vinVerified),
       status: body.status || 'PUBLISHED',
-      isHotDeal: Boolean(body.isHotDeal),
-      isNewArrival: Boolean(body.isNewArrival),
+      isHot: Boolean(body.isHot || body.isHotDeal),
+      isFeatured: Boolean(body.isFeatured || body.isNewArrival),
       description: body.description || null,
-      options: body.options ? (typeof body.options === 'string' ? body.options : JSON.stringify(body.options)) : null,
+      features: body.features || body.options ? (typeof (body.features || body.options) === 'string' ? (body.features || body.options) : JSON.stringify(body.features || body.options)) : null,
       createdAt: now,
       updatedAt: now,
     };
 
     const { data: created, error } = await supabase.from('Listing').insert(listingData).select().single();
     if (error) throw error;
+
 
     // Handle photos if provided
     if (body.photos && Array.isArray(body.photos) && body.photos.length > 0) {
