@@ -16,8 +16,8 @@ export function MobileBottomNav() {
     phone: '+380 67 111 22 33',
     whatsapp: 'https://wa.me/380671112233',
     viber: 'viber://chat?number=%2B380671112233',
-    telegram: 'https://t.me/gotcar_ua',
-    instagram: 'https://instagram.com/gotcar.ua',
+    telegram: 'https://t.me/gotcarofficial',
+    instagram: 'https://www.instagram.com/gotcar.official',
     email: 'info@gotcar.ua',
   });
 

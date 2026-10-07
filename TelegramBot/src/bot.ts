@@ -140,7 +140,8 @@ export function createBot(): Bot {
       .text('💰 До $25k', 'search:budget25')
       .text('💎 Преміум $40k+', 'search:premium')
       .row()
-      .url('📢 Офіційний канал @gotcarofficial', 'https://t.me/gotcarofficial');
+      .url('📢 Канал @gotcarofficial', 'https://t.me/gotcarofficial')
+      .url('📸 Instagram @gotcar.official', 'https://www.instagram.com/gotcar.official');
 
     await ctx.reply(welcome, {
       parse_mode: 'HTML',
@@ -195,9 +196,11 @@ export function createBot(): Bot {
 
   // Command /channel
   bot.command('channel', async (ctx) => {
-    const channelKeyboard = new InlineKeyboard().url('📢 Перейти в канал @gotcarofficial', 'https://t.me/gotcarofficial');
+    const channelKeyboard = new InlineKeyboard()
+      .url('📢 Перейти в канал @gotcarofficial', 'https://t.me/gotcarofficial')
+      .url('📸 Instagram @gotcar.official', 'https://www.instagram.com/gotcar.official');
     await ctx.reply(
-      `📢 <b>Офіційний Telegram-канал GotCar:</b>\n\nПідписуйтесь на @gotcarofficial, щоб першими дізнаватися про нові перевірені надходження автомобілів! 🏎️`,
+      `📢 <b>Офіційні соцмережі GotCar:</b>\n\n• Підписуйтесь на Telegram-канал @gotcarofficial 🏎️\n• Слідкуйте за свіжими оглядами та stories в Instagram @gotcar.official 📸`,
       { parse_mode: 'HTML', reply_markup: channelKeyboard }
     );
   });
@@ -210,6 +213,7 @@ export function createBot(): Bot {
     }
     const contactKeyboard = new InlineKeyboard()
       .url('📢 Наш канал @gotcarofficial', 'https://t.me/gotcarofficial')
+      .url('📸 Instagram @gotcar.official', 'https://www.instagram.com/gotcar.official')
       .row()
       .url('🌐 Офіційний сайт GotCar', webBase);
 
@@ -218,6 +222,7 @@ export function createBot(): Bot {
       ``,
       `• 📱 Телефон: <b>+380 99 491 42 88</b>`,
       `• 💬 Офіційний канал: <b>@gotcarofficial</b>`,
+      `• 📸 Instagram: <b>@gotcar.official</b>`,
       `• ✉️ Email: <b>gotcarofficial@gmail.com</b>`,
       `• ⏰ Графік роботи: <b>Щодня 09:00 - 20:00</b>`,
     ].join('\n');

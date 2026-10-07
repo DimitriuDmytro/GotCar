@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Scale, X, Trash2, ArrowRight, PhoneCall, Check } from 'lucide-react';
 import { useComparison } from '@/context/ComparisonContext';
 import { formatVehicleTitle } from '@/components/common/VehicleTitle';
+import { Watermark } from '@/components/common/Watermark';
 
 export default function ComparePage() {
   const { compareCars, removeFromCompare, clearCompare } = useComparison();
@@ -92,8 +93,9 @@ export default function ComparePage() {
                         <X className="w-4 h-4" />
                       </button>
 
-                      <div className="aspect-[16/10] rounded-2xl overflow-hidden bg-slate-100 border border-slate-200">
+                      <div className="aspect-[16/10] rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 relative">
                         <img src={photo} alt={formatVehicleTitle(car)} className="w-full h-full object-cover" />
+                        <Watermark size="sm" position="bottom-left" />
                       </div>
 
                       <Link href={`/cars/${car.id}`} className="block hover:text-[#246BFD] transition-colors">

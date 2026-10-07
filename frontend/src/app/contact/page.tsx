@@ -133,7 +133,7 @@ export default function ContactPage() {
           </div>
           <div>
             <h3 className="font-bold text-[#080D18] text-lg">Instagram</h3>
-            <p className="text-xs text-slate-500 mt-1">Огляди новинок, stories та Direct</p>
+            <p className="text-xs text-slate-500 mt-1">Огляди новинок, stories та Direct: <strong className="text-pink-600">@gotcar.official</strong></p>
           </div>
           <a
             href={contacts.instagram}
@@ -141,7 +141,7 @@ export default function ContactPage() {
             rel="noreferrer"
             className="inline-block text-xs font-bold text-white bg-pink-600 hover:bg-pink-700 px-4 py-2.5 rounded-xl shadow-md transition-colors"
           >
-            Перейти в Instagram
+            Відкрити @gotcar.official
           </a>
         </div>
 
