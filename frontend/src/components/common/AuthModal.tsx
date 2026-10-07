@@ -140,18 +140,6 @@ export function AuthModal() {
     }
   };
 
-  const fillQuickCredentials = (type: 'admin' | 'user') => {
-    setTab('login');
-    setError(null);
-    if (type === 'admin') {
-      setEmail('admin@godcar.ua');
-      setPassword('GodCarAdmin2026!');
-    } else {
-      setEmail('user@godcar.ua');
-      setPassword('UserGodCar2026!');
-    }
-  };
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
       <div className="bg-[#151E2E] border border-white/10 rounded-3xl w-full max-w-lg p-6 sm:p-8 text-white shadow-2xl relative max-h-[92vh] overflow-y-auto">
@@ -502,31 +490,6 @@ export function AuthModal() {
             </p>
           )}
         </div>
-
-        {/* Demo Fast Fill Buttons (Only on Login tab) */}
-        {tab === 'login' && (
-          <div className="mt-6 pt-4 border-t border-white/10">
-            <p className="text-[11px] text-[#8491A5] text-center mb-2.5">
-              Швидкий тестовий вхід в один клік:
-            </p>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => fillQuickCredentials('admin')}
-                className="px-3 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 text-amber-400 text-xs font-semibold transition-colors cursor-pointer"
-              >
-                👑 Адміністратор
-              </button>
-              <button
-                type="button"
-                onClick={() => fillQuickCredentials('user')}
-                className="px-3 py-2 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/20 text-blue-400 text-xs font-semibold transition-colors cursor-pointer"
-              >
-                👤 Користувач
-              </button>
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );

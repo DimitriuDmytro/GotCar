@@ -180,7 +180,7 @@ export default function VinCheckPage() {
                 <div className="p-5 rounded-2xl bg-gradient-to-r from-[#246BFD]/20 via-[#151E2E] to-transparent border border-[#246BFD]/40 space-y-4">
                   <div className="flex items-center gap-2 text-xs font-bold text-[#246BFD] uppercase">
                     <FileCheck2 className="w-4 h-4" />
-                    <span>Автомобіль у наявності в автохабі GodCar</span>
+                    <span>Автомобіль у наявності в каталозі GotCar</span>
                   </div>
                   <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                     <div className="flex items-center gap-4">

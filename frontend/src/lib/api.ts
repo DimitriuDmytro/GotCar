@@ -155,6 +155,11 @@ export const api = {
   getSiteSettings: () => apiRequest('/settings/site'),
   getBrands: () => apiRequest('/settings/brands'),
 
+  // Analytics
+  trackPageView: (data: any) => apiRequest('/analytics/pageview', { method: 'POST', body: JSON.stringify(data) }),
+  trackEvent: (data: any) => apiRequest('/analytics/event', { method: 'POST', body: JSON.stringify(data) }),
+  adminGetAnalyticsOverview: (period: string = '30d') => apiRequest(`/admin/analytics/overview?period=${period}`),
+
   // Admin
   getDashboardStats: () => apiRequest('/admin/dashboard'),
   adminGetDailyAnalytics: (month?: string, year?: number) => {

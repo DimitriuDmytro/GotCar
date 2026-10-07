@@ -1,4 +1,5 @@
 import { prisma } from '../prisma.js';
+import { AnalyticsService } from './analytics.service.js';
 
 export class SettingsService {
   static async getContactSettings() {
@@ -20,19 +21,21 @@ export class SettingsService {
         viber: data.viber,
         telegram: data.telegram,
         instagram: data.instagram,
+        threads: data.threads,
         email: data.email,
         address: data.address,
         workingHours: data.workingHours,
       },
       create: {
         id: 'default',
-        phone: data.phone || '+380 67 111 22 33',
-        whatsapp: data.whatsapp || 'https://wa.me/380671112233',
-        viber: data.viber || 'viber://chat?number=%2B380671112233',
-        telegram: data.telegram || 'https://t.me/godcar_ua',
-        instagram: data.instagram || 'https://instagram.com/godcar.ua',
-        email: data.email || 'info@godcar.ua',
-        address: data.address || 'м. Київ, вул. Автомобільна, 1',
+        phone: data.phone || '+380 99 491 42 88',
+        whatsapp: data.whatsapp || 'https://wa.me/380994914288',
+        viber: data.viber || 'viber://chat?number=%2B380994914288',
+        telegram: data.telegram || 'https://t.me/gotcarofficial',
+        instagram: data.instagram || 'https://www.instagram.com/gotcar.official',
+        threads: data.threads || 'https://www.threads.net/@gotcar.official',
+        email: data.email || 'gotcarofficial@gmail.com',
+        address: data.address || '',
         workingHours: data.workingHours || 'Пн-Сб: 09:00 - 20:00, Нд: 10:00 - 18:00',
       },
     });
@@ -131,7 +134,7 @@ export class AdminService {
       }),
     ]);
 
-    const chartData = AdminService.generatePlatformMonthlyAnalytics();
+    const chartData = await AnalyticsService.getRealMonthlyPlatformAnalytics();
 
     return {
       metrics: {
@@ -152,96 +155,8 @@ export class AdminService {
     };
   }
 
-  static generatePlatformMonthlyAnalytics(targetYear = 2026) {
-    const monthsConfig = [
-      { month: 'Кві', fullName: 'Квітень 2026', monthNum: 4, days: 30, baseViews: 85, baseSales: 5, baseSubs: 9, baseCars: 6 },
-      { month: 'Тра', fullName: 'Травень 2026', monthNum: 5, days: 31, baseViews: 125, baseSales: 8, baseSubs: 14, baseCars: 9 },
-      { month: 'Чер', fullName: 'Червень 2026', monthNum: 6, days: 30, baseViews: 175, baseSales: 11, baseSubs: 18, baseCars: 12 },
-      { month: 'Лип', fullName: 'Липень 2026', monthNum: 7, days: 31, baseViews: 230, baseSales: 14, baseSubs: 24, baseCars: 15 },
-      { month: 'Сер', fullName: 'Серпень 2026', monthNum: 8, days: 31, baseViews: 285, baseSales: 17, baseSubs: 30, baseCars: 18 },
-      { month: 'Вер', fullName: 'Вересень 2026', monthNum: 9, days: 30, baseViews: 360, baseSales: 22, baseSubs: 39, baseCars: 24 },
-    ];
-
-    const dayNames = ['Нд', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
-    const fullDayNames = ['Неділя', 'Понеділок', 'Вівторок', 'Середа', 'Четвер', "П'ятниця", 'Субота'];
-
-    return monthsConfig.map((cfg) => {
-      let totalViews = 0;
-      let totalSales = 0;
-      let totalSubs = 0;
-      let totalLikes = 0;
-      let totalMessages = 0;
-
-      const daysList = [];
-      for (let d = 1; d <= cfg.days; d++) {
-        const dateObj = new Date(targetYear, cfg.monthNum - 1, d);
-        const dayOfWeekIdx = dateObj.getDay();
-        const isWeekend = dayOfWeekIdx === 0 || dayOfWeekIdx === 6;
-        const dayOfWeek = dayNames[dayOfWeekIdx];
-        const dayOfWeekFull = fullDayNames[dayOfWeekIdx];
-
-        const seed = Math.sin(cfg.monthNum * 37 + d * 19) * 10000;
-        const randNorm = seed - Math.floor(seed);
-
-        const weekendMultiplier = isWeekend ? 1.45 : 0.95;
-        const dayViews = Math.round(cfg.baseViews * (0.8 + randNorm * 0.45) * weekendMultiplier);
-
-        const isSaleDay = (d * 7 + cfg.monthNum * 3) % Math.max(1, Math.floor(cfg.days / cfg.baseSales)) === 0;
-        const daySales = isSaleDay ? (randNorm > 0.55 ? 2 : 1) : (d % 11 === 0 && randNorm > 0.7 ? 1 : 0);
-
-        const isSubDay = (d * 5 + cfg.monthNum) % Math.max(1, Math.floor(cfg.days / cfg.baseSubs)) === 0;
-        const daySubs = isSubDay ? (isWeekend ? 2 : 1) : (randNorm > 0.8 ? 1 : 0);
-
-        const dayLikes = Math.max(1, Math.round((dayViews / 22) * (0.7 + randNorm * 0.6)));
-        const dayMessages = Math.max(0, Math.round((dayViews / 60) * (0.6 + randNorm * 0.8)));
-
-        totalViews += dayViews;
-        totalSales += daySales;
-        totalSubs += daySubs;
-        totalLikes += dayLikes;
-        totalMessages += dayMessages;
-
-        daysList.push({
-          day: d,
-          date: `${targetYear}-${String(cfg.monthNum).padStart(2, '0')}-${String(d).padStart(2, '0')}`,
-          dayOfWeek,
-          dayOfWeekFull,
-          isWeekend,
-          views: dayViews,
-          sales: daySales,
-          submissions: daySubs,
-          likes: dayLikes,
-          messages: dayMessages,
-        });
-      }
-
-      const peakDay = daysList.reduce((max, cur) => (cur.views > max.views ? cur : max), daysList[0]);
-      const peakSalesDay = daysList.reduce((max, cur) => (cur.sales > max.sales ? cur : max), daysList[0]);
-
-      return {
-        id: `${targetYear}-${String(cfg.monthNum).padStart(2, '0')}`,
-        month: cfg.month,
-        fullName: cfg.fullName,
-        year: targetYear,
-        monthNumber: cfg.monthNum,
-        daysCount: cfg.days,
-        cars: cfg.baseCars,
-        views: totalViews,
-        sales: totalSales,
-        submissions: totalSubs,
-        likes: totalLikes,
-        messages: totalMessages,
-        conversionRate: totalSubs > 0 ? ((totalSales / totalSubs) * 100).toFixed(1) + '%' : '0%',
-        avgDailyViews: Math.round(totalViews / cfg.days),
-        peakDay,
-        peakSalesDay,
-        days: daysList,
-      };
-    });
-  }
-
-  static getDailyAnalytics(monthQuery?: string, year = 2026) {
-    const all = AdminService.generatePlatformMonthlyAnalytics(year);
+  static async getDailyAnalytics(monthQuery?: string) {
+    const all = await AnalyticsService.getRealMonthlyPlatformAnalytics();
     if (!monthQuery) return all;
     const found = all.find(
       (m) =>

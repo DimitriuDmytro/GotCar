@@ -1,10 +1,12 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import {
   TrendingUp,
   Calendar,
   ArrowLeft,
+  ArrowRight,
   Eye,
   ShoppingBag,
   Inbox,
@@ -59,75 +61,59 @@ interface PlatformAnalyticsProps {
 export default function PlatformAnalytics({ chartData }: PlatformAnalyticsProps) {
   // Normalize chartData to guarantee days array
   const normalizedMonths: MonthData[] = (chartData || []).map((m: any, idx: number) => {
-    const daysCount = m.daysCount || (['Кві', 'Чер', 'Вер'].includes(m.month) ? 30 : 31);
-    const monthNames: Record<string, string> = {
-      Кві: 'Квітень 2026',
-      Тра: 'Травень 2026',
-      Чер: 'Червень 2026',
-      Лип: 'Липень 2026',
-      Сер: 'Серпень 2026',
-      Вер: 'Вересень 2026',
-    };
-    const fullName = m.fullName || monthNames[m.month] || `${m.month} 2026`;
-    const monthNum = m.monthNumber || idx + 4;
+    const daysCount = m.daysCount || 30;
+    const fullName = m.fullName || `${m.month} ${m.year || 2026}`;
+    const monthNum = m.monthNumber || idx + 1;
 
-    // If days is already populated from backend, use it
+    // Use real days array if populated, otherwise generate empty days template
     let days: DayStat[] = m.days;
     if (!days || days.length === 0) {
       days = [];
       const dayNames = ['Нд', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
       const fullDayNames = ['Неділя', 'Понеділок', 'Вівторок', 'Середа', 'Четвер', "П'ятниця", 'Субота'];
       for (let d = 1; d <= daysCount; d++) {
-        const dateObj = new Date(2026, monthNum - 1, d);
+        const dateObj = new Date(m.year || 2026, monthNum - 1, d);
         const dayOfWeekIdx = dateObj.getDay();
         const isWeekend = dayOfWeekIdx === 0 || dayOfWeekIdx === 6;
-        const seed = Math.sin(monthNum * 37 + d * 19) * 10000;
-        const randNorm = seed - Math.floor(seed);
-        const baseViews = m.views ? Math.round(m.views / daysCount) : 100;
-        const views = Math.round(baseViews * (0.8 + randNorm * 0.45) * (isWeekend ? 1.4 : 0.95));
-        const sales = (d * 7 + monthNum * 3) % 4 === 0 ? (randNorm > 0.6 ? 2 : 1) : 0;
-        const submissions = (d * 5 + monthNum) % 3 === 0 ? (isWeekend ? 2 : 1) : (randNorm > 0.8 ? 1 : 0);
-        const likes = Math.max(1, Math.round((views / 20) * (0.7 + randNorm * 0.6)));
-        const messages = Math.max(0, Math.round((views / 55) * (0.6 + randNorm * 0.8)));
 
         days.push({
           day: d,
-          date: `2026-${String(monthNum).padStart(2, '0')}-${String(d).padStart(2, '0')}`,
+          date: `${m.year || 2026}-${String(monthNum).padStart(2, '0')}-${String(d).padStart(2, '0')}`,
           dayOfWeek: dayNames[dayOfWeekIdx],
           dayOfWeekFull: fullDayNames[dayOfWeekIdx],
           isWeekend,
-          views,
-          sales,
-          submissions,
-          likes,
-          messages,
+          views: 0,
+          sales: 0,
+          submissions: 0,
+          likes: 0,
+          messages: 0,
         });
       }
     }
 
-    const totalViews = m.views || days.reduce((acc, cur) => acc + cur.views, 0);
-    const totalSales = m.sales || days.reduce((acc, cur) => acc + cur.sales, 0);
-    const totalSubs = m.submissions || days.reduce((acc, cur) => acc + cur.submissions, 0);
-    const totalLikes = m.likes || days.reduce((acc, cur) => acc + cur.likes, 0);
-    const totalMessages = m.messages || days.reduce((acc, cur) => acc + cur.messages, 0);
+    const totalViews = Number(m.views) || 0;
+    const totalSales = Number(m.sales) || 0;
+    const totalSubs = Number(m.submissions) || 0;
+    const totalLikes = Number(m.likes) || 0;
+    const totalMessages = Number(m.messages) || 0;
 
     const peakDay = days.reduce((max, cur) => (cur.views > max.views ? cur : max), days[0]);
     const peakSalesDay = days.reduce((max, cur) => (cur.sales > max.sales ? cur : max), days[0]);
 
     return {
-      id: m.id || `2026-${String(monthNum).padStart(2, '0')}`,
+      id: m.id || `${m.year || 2026}-${String(monthNum).padStart(2, '0')}`,
       month: m.month,
       fullName,
       year: m.year || 2026,
       monthNumber: monthNum,
       daysCount,
-      cars: m.cars || Math.round(daysCount / 2),
+      cars: m.cars || 0,
       views: totalViews,
       sales: totalSales,
       submissions: totalSubs,
       likes: totalLikes,
       messages: totalMessages,
-      conversionRate: totalSubs > 0 ? ((totalSales / totalSubs) * 100).toFixed(1) + '%' : '38.5%',
+      conversionRate: totalViews > 0 ? ((totalSubs / totalViews) * 100).toFixed(1) + '%' : '0%',
       avgDailyViews: Math.round(totalViews / daysCount),
       peakDay,
       peakSalesDay,
@@ -189,8 +175,17 @@ export default function PlatformAnalytics({ chartData }: PlatformAnalyticsProps)
               </p>
             </div>
 
-            {/* Metric switcher for 6 months overview */}
-            <div className="flex items-center gap-1 bg-[#080D18] p-1 rounded-xl border border-white/5 self-start lg:self-auto">
+            <div className="flex flex-wrap items-center gap-2 self-start lg:self-auto">
+              <Link
+                href="/admin/analytics"
+                className="px-3.5 py-1.5 rounded-xl bg-[#246BFD]/15 hover:bg-[#246BFD]/25 border border-[#246BFD]/30 text-xs font-bold text-[#246BFD] hover:text-white transition-all flex items-center gap-1.5 shadow-sm"
+              >
+                <span>Розширені метрики глядачів</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+
+              {/* Metric switcher for 6 months overview */}
+              <div className="flex items-center gap-1 bg-[#080D18] p-1 rounded-xl border border-white/5">
               <button
                 type="button"
                 onClick={() => setOverviewMetric('views')}
@@ -241,6 +236,7 @@ export default function PlatformAnalytics({ chartData }: PlatformAnalyticsProps)
               </button>
             </div>
           </div>
+        </div>
 
           {/* 6 Months Interactive Grid */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 pt-2">
@@ -254,7 +250,7 @@ export default function PlatformAnalytics({ chartData }: PlatformAnalyticsProps)
                   ? item.submissions
                   : item.likes;
 
-              const heightPercent = Math.max(12, Math.round((currentVal / maxOverviewVal) * 100));
+              const heightPercent = currentVal > 0 ? Math.max(8, Math.round((currentVal / maxOverviewVal) * 100)) : 4;
 
               // Colors based on overviewMetric
               const barColors = {
@@ -289,7 +285,9 @@ export default function PlatformAnalytics({ chartData }: PlatformAnalyticsProps)
                     </span>
                     <span className={`text-[11px] font-black ${badgeColors}`}>
                       {overviewMetric === 'views'
-                        ? `${(item.views / 1000).toFixed(1)}k`
+                        ? item.views >= 1000
+                          ? `${(item.views / 1000).toFixed(1)}k`
+                          : item.views
                         : currentVal}
                     </span>
                   </div>
@@ -303,7 +301,9 @@ export default function PlatformAnalytics({ chartData }: PlatformAnalyticsProps)
 
                     {/* Active Bar */}
                     <div
-                      className={`w-full rounded-lg bg-gradient-to-t ${barColors} transition-all duration-500 relative shadow-lg group-hover:shadow-[#246BFD]/30`}
+                      className={`w-full rounded-lg bg-gradient-to-t ${barColors} transition-all duration-500 relative shadow-lg ${
+                        currentVal === 0 ? 'opacity-20' : 'opacity-100 group-hover:shadow-[#246BFD]/30'
+                      }`}
                       style={{ height: `${heightPercent}%` }}
                     >
                       <div className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg" />

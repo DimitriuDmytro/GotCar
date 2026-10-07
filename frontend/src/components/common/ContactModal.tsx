@@ -15,6 +15,7 @@ interface ContactModalProps {
     telegram: string;
     instagram: string;
     email: string;
+    threads?: string;
   };
 }
 
@@ -35,7 +36,7 @@ export function ContactModal({ isOpen, onClose, carTitle, contacts }: ContactMod
           <div className="w-12 h-12 rounded-2xl bg-[#246BFD]/20 text-[#246BFD] flex items-center justify-center mx-auto mb-3">
             <Phone className="w-6 h-6" />
           </div>
-          <h3 className="text-xl font-bold">Звʼязатися з GodCar</h3>
+          <h3 className="text-xl font-bold">Звʼязатися з GotCar</h3>
           {carTitle ? (
             <p className="text-xs text-[#8491A5]">
               Запит щодо авто: <span className="text-white font-medium">{carTitle}</span>
@@ -119,7 +120,7 @@ export function ContactModal({ isOpen, onClose, carTitle, contacts }: ContactMod
             className="w-full flex items-center justify-center gap-2 bg-[#246BFD] hover:bg-[#1D58D8] text-white py-3 rounded-2xl font-semibold text-sm transition-all shadow-lg shadow-[#246BFD]/25"
           >
             <MessageSquare className="w-4 h-4" />
-            <span>Написати у внутрішній чат GodCar</span>
+            <span>Написати у внутрішній чат GotCar</span>
           </Link>
         </div>
       </div>

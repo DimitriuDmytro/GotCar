@@ -20,6 +20,8 @@ model User {
   isEmailVerified   Boolean      @default(false)
   isPhoneVerified   Boolean      @default(false)
   status            String       @default("ACTIVE") // ACTIVE, BLOCKED
+  mfaSecret         String?
+  mfaEnabled        Boolean      @default(false)
   createdAt         DateTime     @default(now())
   updatedAt         DateTime     @updatedAt
 
@@ -30,6 +32,8 @@ model User {
   savedSearches     SavedSearch[]
   notifications     Notification[]
   listingViews      ListingView[]
+  pageViews         PageView[]
+  analyticsEvents   AnalyticsEvent[]
   conversations     Conversation[]
   messagesSent      Message[]
   submissions       VehicleSubmissionRequest[]
@@ -269,6 +273,45 @@ model ListingView {
   createdAt DateTime @default(now())
 }
 
+model PageView {
+  id        String   @id @default(cuid())
+  visitorId String
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  path      String
+  title     String?
+  referrer  String?
+  device    String?
+  browser   String?
+  os        String?
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([visitorId])
+  @@index([path])
+}
+
+model AnalyticsEvent {
+  id        String   @id @default(cuid())
+  visitorId String
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  category  String   // ENGAGEMENT, CONVERSION, NAVIGATION, CONTACT
+  action    String   // PHONE_CLICK, TELEGRAM_CLICK, WHATSAPP_CLICK, VIBER_CLICK, VIN_CHECK, SEARCH, SUBMISSION_SUBMIT
+  label     String?
+  metadata  String?  // JSON string
+  path      String?
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([category])
+  @@index([action])
+  @@index([visitorId])
+}
+
 model VinCheck {
   id          String   @id @default(cuid())
   vin         String
@@ -360,13 +403,14 @@ model Review {
 
 model ContactSettings {
   id           String   @id @default("default")
-  phone        String   @default("+380 67 111 22 33")
-  whatsapp     String   @default("https://wa.me/380671112233")
-  viber        String   @default("viber://chat?number=%2B380671112233")
-  telegram     String   @default("https://t.me/godcar_ua")
-  instagram    String   @default("https://instagram.com/godcar.ua")
-  email        String   @default("info@godcar.ua")
-  address      String   @default("м. Київ, вул. Автомобільна, 1")
+  phone        String   @default("+380 99 491 42 88")
+  whatsapp     String   @default("https://wa.me/380994914288")
+  viber        String   @default("viber://chat?number=%2B380994914288")
+  telegram     String   @default("https://t.me/gotcarofficial")
+  instagram    String   @default("https://www.instagram.com/gotcar.official")
+  threads      String   @default("https://www.threads.net/@gotcar.official")
+  email        String   @default("gotcarofficial@gmail.com")
+  address      String   @default("")
   workingHours String   @default("Пн-Сб: 09:00 - 20:00, Нд: 10:00 - 18:00")
   updatedAt    DateTime @updatedAt
 }

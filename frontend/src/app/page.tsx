@@ -361,6 +361,30 @@ export default function HomePage() {
               <div key={n} className="bg-white rounded-2xl h-80 animate-pulse border border-slate-200" />
             ))}
           </div>
+        ) : newestCars.length === 0 ? (
+          <div className="bg-white rounded-3xl p-10 sm:p-14 text-center border border-slate-200/80 shadow-premium max-w-2xl mx-auto space-y-4">
+            <div className="w-14 h-14 rounded-2xl bg-blue-50 text-[#246BFD] flex items-center justify-center mx-auto">
+              <Car className="w-7 h-7" />
+            </div>
+            <h3 className="text-xl font-bold text-[#080D18]">Каталог оновлюється</h3>
+            <p className="text-sm text-slate-500 max-w-md mx-auto leading-relaxed">
+              Наші експерти завершують перевірку та діагностику перших автомобілів. Ви можете розмістити заявку на продаж свого авто або перевірити будь-який VIN-код прямо зараз.
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <Link
+                href="/sell"
+                className="px-5 py-2.5 bg-[#246BFD] hover:bg-[#1D58D8] text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-[#246BFD]/25"
+              >
+                Продати авто через GotCar
+              </Link>
+              <Link
+                href="/vin-check"
+                className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-colors"
+              >
+                Перевірити за VIN-кодом
+              </Link>
+            </div>
+          </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {newestCars.slice(0, 8).map((car) => (

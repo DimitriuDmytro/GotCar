@@ -11,6 +11,7 @@ export default function AdminSettingsPage() {
     viber: '',
     telegram: '',
     instagram: '',
+    threads: '',
     email: '',
     address: '',
     workingHours: '',
@@ -174,11 +175,23 @@ export default function AdminSettingsPage() {
             </div>
 
             <div>
+              <label className="block text-xs font-semibold text-[#8491A5] mb-1.5">Threads профіль</label>
+              <input
+                type="text"
+                value={contacts.threads || ''}
+                onChange={(e) => setContacts({ ...contacts, threads: e.target.value })}
+                placeholder="https://www.threads.net/@gotcar.official"
+                className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white"
+              />
+            </div>
+
+            <div>
               <label className="block text-xs font-semibold text-[#8491A5] mb-1.5">Адреса офісу</label>
               <input
                 type="text"
                 value={contacts.address}
                 onChange={(e) => setContacts({ ...contacts, address: e.target.value })}
+                placeholder="Залиште порожнім для формату онлайн-сервісу"
                 className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white"
               />
             </div>

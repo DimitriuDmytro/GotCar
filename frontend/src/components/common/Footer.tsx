@@ -4,18 +4,19 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Phone, Mail, MapPin, Send, MessageCircle, Clock } from 'lucide-react';
-import { InstagramIcon } from './Icons';
+import { InstagramIcon, ThreadsIcon } from './Icons';
 import { api } from '@/lib/api';
 
 export function Footer() {
   const [contacts, setContacts] = useState<any>({
-    phone: '+380 67 111 22 33',
-    whatsapp: 'https://wa.me/380671112233',
-    viber: 'viber://chat?number=%2B380671112233',
-    telegram: 'https://t.me/godcar_ua',
-    instagram: 'https://instagram.com/godcar.ua',
-    email: 'info@godcar.ua',
-    address: 'м. Київ, вул. Автомобільна, 1',
+    phone: '+380 99 491 42 88',
+    whatsapp: 'https://wa.me/380994914288',
+    viber: 'viber://chat?number=%2B380994914288',
+    telegram: 'https://t.me/gotcarofficial',
+    instagram: 'https://www.instagram.com/gotcar.official',
+    threads: 'https://www.threads.net/@gotcar.official',
+    email: 'gotcarofficial@gmail.com',
+    address: '',
     workingHours: 'Пн-Сб: 09:00 - 20:00, Нд: 10:00 - 18:00',
   });
 
@@ -83,6 +84,15 @@ export function Footer() {
                 <InstagramIcon className="w-4 h-4" />
               </a>
               <a
+                href={contacts.threads || 'https://www.threads.net/@gotcar.official'}
+                target="_blank"
+                rel="noreferrer"
+                className="w-10 h-10 rounded-xl bg-[#151E2E] hover:bg-black text-white flex items-center justify-center transition-colors border border-white/10"
+                title="Threads"
+              >
+                <ThreadsIcon className="w-4 h-4" />
+              </a>
+              <a
                 href={`tel:${contacts.phone.replace(/\s+/g, '')}`}
                 className="w-10 h-10 rounded-xl bg-[#151E2E] hover:bg-[#246BFD] text-white flex items-center justify-center transition-colors border border-white/10"
                 title="Подзвонити"
@@ -135,7 +145,7 @@ export function Footer() {
             <ul className="space-y-2.5 text-sm">
               <li>
                 <Link href="/sell" className="text-[#246BFD] font-semibold hover:underline">
-                  Продати авто через GodCar
+                  Продати авто через GotCar
                 </Link>
               </li>
               <li>
@@ -182,10 +192,12 @@ export function Footer() {
                   {contacts.email}
                 </a>
               </li>
-              <li className="flex items-start gap-2.5">
-                <MapPin className="w-4 h-4 text-[#246BFD] mt-0.5 shrink-0" />
-                <span className="text-xs leading-relaxed">{contacts.address}</span>
-              </li>
+              {contacts.address && (
+                <li className="flex items-start gap-2.5">
+                  <MapPin className="w-4 h-4 text-[#246BFD] mt-0.5 shrink-0" />
+                  <span className="text-xs leading-relaxed">{contacts.address}</span>
+                </li>
+              )}
               <li className="flex items-start gap-2.5">
                 <Clock className="w-4 h-4 text-[#246BFD] mt-0.5 shrink-0" />
                 <span className="text-xs leading-relaxed">{contacts.workingHours}</span>
@@ -196,7 +208,7 @@ export function Footer() {
 
         {/* Bottom Bar & Legal */}
         <div className="pt-8 flex flex-col md:flex-row items-center justify-between gap-4 text-xs">
-          <p>© {new Date().getFullYear()} GODCAR. Всі права захищено. Україна 🇺🇦</p>
+          <p>© {new Date().getFullYear()} GOTCAR. Всі права захищено. Україна 🇺🇦</p>
           <div className="flex flex-wrap items-center gap-6 text-[#8491A5]">
             <Link href="/privacy" className="hover:text-white transition-colors">
               Політика конфіденційності

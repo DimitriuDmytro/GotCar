@@ -177,7 +177,7 @@ function MessagesContent() {
         <div className="w-16 h-16 rounded-2xl bg-[#246BFD]/20 text-[#246BFD] flex items-center justify-center mx-auto border border-[#246BFD]/30">
           <MessageSquare className="w-8 h-8" />
         </div>
-        <h1 className="text-xl font-bold text-white">Чат з командою GodCar</h1>
+        <h1 className="text-xl font-bold text-white">Чат з командою GotCar</h1>
         <p className="text-xs text-[#8491A5]">
           Увійдіть або зареєструйтесь, щоб писати повідомлення менеджеру та отримувати оперативні відповіді.
         </p>
@@ -225,7 +225,7 @@ function MessagesContent() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between">
                         <span className="font-bold text-xs text-white truncate">
-                          {conv.subject || 'Підтримка GodCar'}
+                          {conv.subject || 'Підтримка GotCar'}
                         </span>
                         <span className="text-[10px] text-[#8491A5]">
                           {new Date(conv.lastMessageAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -254,7 +254,7 @@ function MessagesContent() {
                   </div>
                   <div>
                     <h3 className="font-extrabold text-sm text-white">
-                      Підтримка клієнтів GodCar
+                      Підтримка клієнтів GotCar
                     </h3>
                     <span className="text-[11px] text-emerald-400 font-semibold flex items-center gap-1">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
@@ -290,7 +290,7 @@ function MessagesContent() {
                         ) : (
                           <span className="font-bold text-sky-400 flex items-center gap-1">
                             <ShieldCheck className="w-3 h-3 text-[#246BFD]" />
-                            <span>Менеджер GodCar</span>
+                            <span>Менеджер GotCar</span>
                           </span>
                         )}
                         <span>•</span>

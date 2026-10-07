@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard,
+  BarChart3,
   Car,
   PlusCircle,
   Inbox,
@@ -41,7 +42,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </div>
           <h1 className="text-2xl font-black text-white">403 — Доступ заборонено</h1>
           <p className="text-xs text-[#8491A5] leading-relaxed">
-            Цей розділ призначений виключно для сертифікованих адміністраторів платформи GodCar. Усі запити перевіряються на сервері.
+            Цей розділ призначений виключно для сертифікованих адміністраторів платформи GotCar. Усі запити перевіряються на сервері.
           </p>
           <div className="pt-2 flex flex-col gap-2">
             <button
@@ -64,6 +65,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   const navItems = [
     { label: 'Панель керування', href: '/admin', icon: LayoutDashboard },
+    { label: 'Метрики & Аналітика', href: '/admin/analytics', icon: BarChart3 },
     { label: 'Усі оголошення', href: '/admin/listings', icon: Car },
     { label: 'Створити авто', href: '/admin/listings/create', icon: PlusCircle },
     { label: 'Заявки на продаж', href: '/admin/submissions', icon: Inbox },

@@ -30,12 +30,13 @@ export default function SellPage() {
   const { user } = useAuth();
 
   const [contacts, setContacts] = useState({
-    phone: '+380 67 111 22 33',
-    whatsapp: 'https://wa.me/380671112233',
-    viber: 'viber://chat?number=%2B380671112233',
-    telegram: 'https://t.me/gotcar_ua',
-    instagram: 'https://instagram.com/gotcar.ua',
-    email: 'info@gotcar.ua',
+    phone: '+380 99 491 42 88',
+    whatsapp: 'https://wa.me/380994914288',
+    viber: 'viber://chat?number=%2B380994914288',
+    telegram: 'https://t.me/gotcarofficial',
+    instagram: 'https://www.instagram.com/gotcar.official',
+    threads: 'https://www.threads.net/@gotcar.official',
+    email: 'gotcarofficial@gmail.com',
   });
 
   // 1. Contact information
@@ -333,12 +334,12 @@ export default function SellPage() {
           </div>
 
           <h1 className="text-3xl sm:text-5xl font-black text-white leading-tight">
-            Хочете продати автомобіль через <span className="text-[#246BFD]">GodCar</span>?
+            Хочете продати автомобіль через <span className="text-[#246BFD]">GotCar</span>?
           </h1>
 
           <p className="text-base sm:text-lg text-[#8491A5] leading-relaxed">
             Вам не потрібно самостійно займатися фотосесією чи відповідати на десятки спам-дзвінків.
-            Заповніть детальну заявку нижче — команда GodCar верифікує VIN, підготує фірмову презентацію та розмістить автомобіль у преміальному каталозі.
+            Заповніть детальну заявку нижче — команда GotCar верифікує VIN, підготує фірмову презентацію та розмістить автомобіль у преміальному каталозі.
           </p>
         </div>
 
@@ -451,7 +452,7 @@ export default function SellPage() {
           </div>
           <h3 className="font-bold text-[#080D18] text-base">Публікація</h3>
           <p className="text-xs text-slate-500 leading-relaxed">
-            Автомобіль розміщується в каталозі GodCar з верифікованим статусом.
+            Автомобіль розміщується в каталозі GotCar з верифікованим статусом.
           </p>
         </div>
       </div>
@@ -467,7 +468,7 @@ export default function SellPage() {
               Дякуємо! Вашу заявку успішно прийнято.
             </h2>
             <p className="text-sm text-slate-600 max-w-lg mx-auto leading-relaxed">
-              Менеджер GodCar отримав усі технічні характеристики та комплектацію автомобіля й зв'яжеться з вами найближчим часом для погодження подальших кроків.
+              Менеджер GotCar отримав усі технічні характеристики та комплектацію автомобіля й зв'яжеться з вами найближчим часом для погодження подальших кроків.
             </p>
             <div className="pt-6 flex flex-wrap justify-center gap-3">
               <Link

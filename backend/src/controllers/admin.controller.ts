@@ -1,5 +1,6 @@
 import { Router, Response } from 'express';
 import { AdminService } from '../services/admin.service.js';
+import { AnalyticsService } from '../services/analytics.service.js';
 import { AuthRequest, requireAdmin } from '../middleware/auth.middleware.js';
 import { uploadSingle, uploadMultiple } from '../middleware/upload.middleware.js';
 
@@ -20,9 +21,19 @@ adminRouter.get('/dashboard', async (req: AuthRequest, res: Response, next) => {
 
 adminRouter.get('/analytics/daily', async (req: AuthRequest, res: Response, next) => {
   try {
-    const { month, year } = req.query;
-    const analytics = AdminService.getDailyAnalytics(month ? String(month) : undefined, year ? Number(year) : undefined);
+    const { month } = req.query;
+    const analytics = await AdminService.getDailyAnalytics(month ? String(month) : undefined);
     res.json({ success: true, analytics });
+  } catch (error) {
+    next(error);
+  }
+});
+
+adminRouter.get('/analytics/overview', async (req: AuthRequest, res: Response, next) => {
+  try {
+    const period = (req.query.period as any) || '30d';
+    const data = await AnalyticsService.getAnalyticsDashboard(period);
+    res.json({ success: true, ...data });
   } catch (error) {
     next(error);
   }

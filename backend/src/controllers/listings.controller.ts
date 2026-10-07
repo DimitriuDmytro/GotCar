@@ -14,8 +14,24 @@ listingsRouter.get('/', async (req: AuthRequest, res: Response, next) => {
   }
 });
 
+// Middleware to require admin access OR authorized bot token
+const requireAdminOrBotSecret = (req: AuthRequest, res: Response, next: any) => {
+  if (req.user && req.user.role === 'ADMIN') {
+    return next();
+  }
+  const secretHeader = (req.headers['x-bot-secret'] as string) || (req.headers['x-telegram-token'] as string);
+  const validSecret = process.env.TELEGRAM_BOT_TOKEN || process.env.TELEGRAM_BOT_SECRET;
+  if (validSecret && secretHeader && secretHeader === validSecret) {
+    return next();
+  }
+  return res.status(403).json({
+    success: false,
+    message: 'Доступ заборонено. Необхідні права адміністратора або дійсний авторизаційний ключ бота.',
+  });
+};
+
 // Telegram Bot Integration: Get pending published listings for channel posting
-listingsRouter.get('/telegram/pending', async (req, res, next) => {
+listingsRouter.get('/telegram/pending', requireAdminOrBotSecret, async (req, res, next) => {
   try {
     const limit = Number(req.query.limit) || 10;
     const listings = await ListingsService.getPendingTelegramListings(limit);
@@ -26,7 +42,7 @@ listingsRouter.get('/telegram/pending', async (req, res, next) => {
 });
 
 // Telegram Bot Integration: Get publication statistics
-listingsRouter.get('/telegram/stats', async (req, res, next) => {
+listingsRouter.get('/telegram/stats', requireAdminOrBotSecret, async (req, res, next) => {
   try {
     const stats = await ListingsService.getTelegramStats();
     res.json({ success: true, ...stats });
@@ -36,7 +52,7 @@ listingsRouter.get('/telegram/stats', async (req, res, next) => {
 });
 
 // Telegram Bot Integration: Reset all published cars for re-publishing to new channel
-listingsRouter.post('/telegram/reset-all', async (req, res, next) => {
+listingsRouter.post('/telegram/reset-all', requireAdminOrBotSecret, async (req, res, next) => {
   try {
     const result = await ListingsService.resetAllTelegramPublished();
     res.json({
@@ -148,7 +164,7 @@ listingsRouter.post('/:id/hide', requireAdmin, async (req: AuthRequest, res: Res
 });
 
 // Telegram Bot Integration: Mark listing as published to Telegram channel
-listingsRouter.post('/:id/telegram-published', async (req, res, next) => {
+listingsRouter.post('/:id/telegram-published', requireAdminOrBotSecret, async (req: AuthRequest, res: Response, next) => {
   try {
     const { messageId } = req.body;
     const listing = await ListingsService.markTelegramPublished(req.params.id, messageId);
@@ -159,7 +175,7 @@ listingsRouter.post('/:id/telegram-published', async (req, res, next) => {
 });
 
 // Telegram Bot Integration: Reset Telegram status (for re-publishing if needed)
-listingsRouter.post('/:id/telegram-reset', async (req, res, next) => {
+listingsRouter.post('/:id/telegram-reset', requireAdminOrBotSecret, async (req: AuthRequest, res: Response, next) => {
   try {
     const listing = await ListingsService.resetTelegramPublished(req.params.id);
     res.json({ success: true, listing });

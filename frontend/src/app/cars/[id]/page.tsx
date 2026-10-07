@@ -66,11 +66,12 @@ export default function CarDetailPage() {
 
   const [car, setCar] = useState<any>(null);
   const [contacts, setContacts] = useState<any>({
-    phone: '+380 67 111 22 33',
-    whatsapp: 'https://wa.me/380671112233',
-    viber: 'viber://chat?number=%2B380671112233',
-    telegram: 'https://t.me/godcar_ua',
-    instagram: 'https://instagram.com/godcar.ua',
+    phone: '+380 99 491 42 88',
+    whatsapp: 'https://wa.me/380994914288',
+    viber: 'viber://chat?number=%2B380994914288',
+    telegram: 'https://t.me/gotcarofficial',
+    instagram: 'https://www.instagram.com/gotcar.official',
+    threads: 'https://www.threads.net/@gotcar.official',
   });
   const [isLoading, setIsLoading] = useState(true);
 
@@ -132,6 +133,9 @@ export default function CarDetailPage() {
           setIsLiked(carRes.listing.isLiked);
           setLikesCount(carRes.listing.likesCount);
           setIsFavorite(carRes.listing.isFavorite);
+          if (typeof document !== 'undefined') {
+            document.title = `${formatVehicleTitle(carRes.listing, { includeYear: true })} — $${carRes.listing.priceUsd.toLocaleString()} | GotCar`;
+          }
         }
         if (contactsRes.success && contactsRes.settings) {
           setContacts(contactsRes.settings);
@@ -332,8 +336,53 @@ export default function CarDetailPage() {
     return null;
   };
 
+  const vehicleSchema = car
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'Car',
+        name: `${car.brand} ${car.model} ${car.year}`,
+        brand: {
+          '@type': 'Brand',
+          name: car.brand,
+        },
+        model: car.model,
+        vehicleModelDate: String(car.year),
+        mileageFromOdometer: {
+          '@type': 'QuantitativeValue',
+          value: car.mileage,
+          unitCode: 'KMT',
+        },
+        fuelType: car.fuelType,
+        vehicleTransmission: car.gearbox,
+        driveWheelConfiguration: car.driveType,
+        bodyType: car.bodyType,
+        color: car.color,
+        itemCondition: 'https://schema.org/UsedCondition',
+        offers: {
+          '@type': 'Offer',
+          price: car.priceUsd,
+          priceCurrency: 'USD',
+          availability:
+            car.status === 'PUBLISHED'
+              ? 'https://schema.org/InStock'
+              : 'https://schema.org/SoldOut',
+          url: `https://gotcar.ua/cars/${car.id}`,
+        },
+        image: car.photos?.map((p: any) => p.url) || [],
+        description:
+          car.description ||
+          `${car.brand} ${car.model} ${car.year} року в наявності на GotCar. Повна перевірка історії, підтверджений пробіг.`,
+      }
+    : null;
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-28 sm:py-8 space-y-8">
+      {vehicleSchema && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(vehicleSchema) }}
+        />
+      )}
       {/* Top Breadcrumb & Action bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <Link

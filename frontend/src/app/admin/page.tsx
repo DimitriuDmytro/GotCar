@@ -15,6 +15,7 @@ import {
   TrendingUp,
   Clock,
   ShieldCheck,
+  BarChart3,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import PlatformAnalytics from '@/components/admin/PlatformAnalytics';
@@ -98,7 +99,7 @@ export default function AdminDashboardPage() {
       icon: Eye,
       color: 'text-sky-400',
       bg: 'bg-sky-500/10',
-      href: '/admin/listings',
+      href: '/admin/analytics',
       badge: 'Аналітика',
     },
     {
@@ -135,18 +136,28 @@ export default function AdminDashboardPage() {
       {/* Top Banner */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-black text-white">Панель керування GodCar</h1>
+          <h1 className="text-2xl sm:text-3xl font-black text-white">Панель керування GotCar</h1>
           <p className="text-xs text-[#8491A5] mt-1">
-            Огляд ключових показників платформи, заявок клієнтів та історії модерації
+            Огляд ключових показників платформи, заявок клієнтів та живої аналітики аудиторії
           </p>
         </div>
 
-        <Link
-          href="/admin/listings/create"
-          className="inline-flex items-center gap-2 bg-[#246BFD] hover:bg-[#1D58D8] text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-lg shadow-[#246BFD]/30 transition-all transform hover:-translate-y-0.5"
-        >
-          <span>+ Створити авто</span>
-        </Link>
+        <div className="flex items-center gap-2.5">
+          <Link
+            href="/admin/analytics"
+            className="inline-flex items-center gap-2 bg-[#121927] hover:bg-white/5 border border-white/10 text-white px-4 py-2.5 rounded-xl font-bold text-xs transition-all"
+          >
+            <BarChart3 className="w-4 h-4 text-[#246BFD]" />
+            <span>Метрики & Аналітика</span>
+          </Link>
+
+          <Link
+            href="/admin/listings/create"
+            className="inline-flex items-center gap-2 bg-[#246BFD] hover:bg-[#1D58D8] text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-lg shadow-[#246BFD]/30 transition-all transform hover:-translate-y-0.5"
+          >
+            <span>+ Створити авто</span>
+          </Link>
+        </div>
       </div>
 
       {/* 8 Metric Cards Grid - Active Interactive Buttons */}

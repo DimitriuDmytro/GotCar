@@ -12,18 +12,19 @@ import {
   MessageSquare,
   Sparkles,
 } from 'lucide-react';
-import { InstagramIcon } from '@/components/common/Icons';
+import { InstagramIcon, ThreadsIcon } from '@/components/common/Icons';
 import { api } from '@/lib/api';
 
 export default function ContactPage() {
   const [contacts, setContacts] = useState<any>({
-    phone: '+380 67 111 22 33',
-    whatsapp: 'https://wa.me/380671112233',
-    viber: 'viber://chat?number=%2B380671112233',
-    telegram: 'https://t.me/gotcar_ua',
-    instagram: 'https://instagram.com/gotcar.ua',
-    email: 'info@gotcar.ua',
-    address: 'м. Київ, вул. Автомобільна, 1 (Автохаб GotCar)',
+    phone: '+380 99 491 42 88',
+    whatsapp: 'https://wa.me/380994914288',
+    viber: 'viber://chat?number=%2B380994914288',
+    telegram: 'https://t.me/gotcarofficial',
+    instagram: 'https://www.instagram.com/gotcar.official',
+    threads: 'https://www.threads.net/@gotcar.official',
+    email: 'gotcarofficial@gmail.com',
+    address: '',
     workingHours: 'Пн-Сб: 09:00 - 20:00, Нд: 10:00 - 18:00',
   });
 
@@ -94,7 +95,7 @@ export default function ContactPage() {
           </div>
           <div>
             <h3 className="font-bold text-[#080D18] text-lg">WhatsApp</h3>
-            <p className="text-xs text-slate-500 mt-1">Офіційний бізнес-аккаунт GodCar</p>
+            <p className="text-xs text-slate-500 mt-1">Офіційний бізнес-аккаунт GotCar</p>
           </div>
           <a
             href={contacts.whatsapp}
@@ -144,13 +145,32 @@ export default function ContactPage() {
           </a>
         </div>
 
+        {/* Threads */}
+        <div className="bg-white p-8 rounded-3xl border border-slate-200/80 shadow-premium space-y-4">
+          <div className="w-12 h-12 rounded-2xl bg-zinc-100 text-black flex items-center justify-center">
+            <ThreadsIcon className="w-6 h-6" />
+          </div>
+          <div>
+            <h3 className="font-bold text-[#080D18] text-lg">Threads</h3>
+            <p className="text-xs text-slate-500 mt-1">Автомобільні обговорення та анонси</p>
+          </div>
+          <a
+            href={contacts.threads || 'https://www.threads.net/@gotcar.official'}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-block text-xs font-bold text-white bg-black hover:bg-zinc-800 px-4 py-2.5 rounded-xl shadow-md transition-colors"
+          >
+            Перейти в Threads
+          </a>
+        </div>
+
         {/* Internal Live Chat */}
         <div className="bg-white p-8 rounded-3xl border border-slate-200/80 shadow-premium space-y-4">
           <div className="w-12 h-12 rounded-2xl bg-blue-50 text-[#246BFD] flex items-center justify-center">
             <MessageSquare className="w-6 h-6" />
           </div>
           <div>
-            <h3 className="font-bold text-[#080D18] text-lg">Внутрішній чат GodCar</h3>
+            <h3 className="font-bold text-[#080D18] text-lg">Внутрішній чат GotCar</h3>
             <p className="text-xs text-slate-500 mt-1">Зв'язок безпосередньо у вашому кабінеті</p>
           </div>
           <Link
@@ -163,20 +183,22 @@ export default function ContactPage() {
       </div>
 
       {/* Location & Working Hours */}
-      <div className="bg-[#080D18] text-white p-8 sm:p-12 rounded-3xl border border-white/10 shadow-2xl grid grid-cols-1 md:grid-cols-2 gap-8">
-        <div className="space-y-4">
-          <div className="w-10 h-10 rounded-xl bg-[#151E2E] flex items-center justify-center text-[#246BFD]">
-            <MapPin className="w-5 h-5" />
+      <div className={`bg-[#080D18] text-white p-8 sm:p-12 rounded-3xl border border-white/10 shadow-2xl grid ${contacts.address ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1'} gap-8`}>
+        {contacts.address && (
+          <div className="space-y-4">
+            <div className="w-10 h-10 rounded-xl bg-[#151E2E] flex items-center justify-center text-[#246BFD]">
+              <MapPin className="w-5 h-5" />
+            </div>
+            <h3 className="text-xl font-bold">Головний офіс та автохаб</h3>
+            <p className="text-sm text-[#8491A5]">{contacts.address}</p>
           </div>
-          <h3 className="text-xl font-bold">Головний офіс та автохаб</h3>
-          <p className="text-sm text-[#8491A5]">{contacts.address}</p>
-        </div>
+        )}
 
         <div className="space-y-4">
           <div className="w-10 h-10 rounded-xl bg-[#151E2E] flex items-center justify-center text-[#246BFD]">
             <Clock className="w-5 h-5" />
           </div>
-          <h3 className="text-xl font-bold">Графік роботи</h3>
+          <h3 className="text-xl font-bold">Графік роботи клієнтської підтримки</h3>
           <p className="text-sm text-[#8491A5]">{contacts.workingHours}</p>
         </div>
       </div>

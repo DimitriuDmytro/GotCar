@@ -1,6 +1,11 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { prisma } from '../prisma.js';
+import {
+  generateTotpSecret,
+  verifyTotpToken,
+  getOtpAuthUrl,
+} from '../utils/totp.js';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'godcar_super_secret_jwt_key_2026_secure_key';
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
@@ -9,6 +14,12 @@ export class AuthService {
   static generateToken(user: { id: string; email: string; role: string }) {
     return jwt.sign({ id: user.id, email: user.email, role: user.role }, JWT_SECRET, {
       expiresIn: JWT_EXPIRES_IN as any,
+    });
+  }
+
+  static generateMfaTempToken(userId: string) {
+    return jwt.sign({ id: userId, type: 'mfa_pending' }, JWT_SECRET, {
+      expiresIn: '5m',
     });
   }
 
@@ -141,6 +152,18 @@ export class AuthService {
       throw err;
     }
 
+    if (user.mfaEnabled) {
+      return {
+        requiresMfa: true,
+        tempToken: this.generateMfaTempToken(user.id),
+        user: {
+          id: user.id,
+          email: user.email,
+          role: user.role,
+        },
+      };
+    }
+
     const token = this.generateToken(user);
     return {
       token,
@@ -150,6 +173,7 @@ export class AuthService {
         phone: user.phone,
         role: user.role,
         profile: user.profile,
+        mfaEnabled: Boolean(user.mfaEnabled),
       },
     };
   }
@@ -185,6 +209,7 @@ export class AuthService {
       role: user.role,
       status: user.status,
       profile: user.profile,
+      mfaEnabled: Boolean(user.mfaEnabled),
       stats: {
         favoritesCount: user._count.favorites,
         likesCount: user._count.likes,
@@ -193,6 +218,130 @@ export class AuthService {
         unreadNotificationsCount: user._count.notifications,
       },
     };
+  }
+
+  static async verifyMfaLogin(tempToken: string, code: string) {
+    let payload: any;
+    try {
+      payload = jwt.verify(tempToken, JWT_SECRET);
+    } catch {
+      const err: any = new Error('Термін дії сесії MFA вичерпано. Будь ласка, увійдіть знову.');
+      err.isCustomUserFacing = true;
+      err.statusCode = 401;
+      throw err;
+    }
+
+    if (payload.type !== 'mfa_pending') {
+      const err: any = new Error('Недійсний токен двоетапної перевірки.');
+      err.isCustomUserFacing = true;
+      err.statusCode = 401;
+      throw err;
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: payload.id },
+      include: { profile: true },
+    });
+
+    if (!user || !user.mfaSecret) {
+      const err: any = new Error('Помилка аутентифікації.');
+      err.isCustomUserFacing = true;
+      err.statusCode = 401;
+      throw err;
+    }
+
+    const isValid = verifyTotpToken(code, user.mfaSecret);
+    if (!isValid) {
+      const err: any = new Error('Невірний код двофакторної автентифікації.');
+      err.isCustomUserFacing = true;
+      err.statusCode = 401;
+      throw err;
+    }
+
+    const token = this.generateToken(user);
+    return {
+      token,
+      user: {
+        id: user.id,
+        email: user.email,
+        phone: user.phone,
+        role: user.role,
+        profile: user.profile,
+        mfaEnabled: true,
+      },
+    };
+  }
+
+  static async setupMfa(userId: string) {
+    const user = await prisma.user.findUnique({ where: { id: userId } });
+    if (!user) {
+      const err: any = new Error('Користувача не знайдено.');
+      err.isCustomUserFacing = true;
+      err.statusCode = 404;
+      throw err;
+    }
+
+    const secret = generateTotpSecret();
+    await prisma.user.update({
+      where: { id: userId },
+      data: { mfaSecret: secret },
+    });
+
+    const otpAuthUrl = getOtpAuthUrl(user.email, secret);
+    return {
+      secret,
+      otpAuthUrl,
+    };
+  }
+
+  static async confirmEnableMfa(userId: string, code: string) {
+    const user = await prisma.user.findUnique({ where: { id: userId } });
+    if (!user || !user.mfaSecret) {
+      const err: any = new Error('Налаштування MFA не ініційовано.');
+      err.isCustomUserFacing = true;
+      err.statusCode = 400;
+      throw err;
+    }
+
+    const isValid = verifyTotpToken(code, user.mfaSecret);
+    if (!isValid) {
+      const err: any = new Error('Невірний код перевірки. Перевірте час на пристрої та введіть дійсний 6-значний код.');
+      err.isCustomUserFacing = true;
+      err.statusCode = 400;
+      throw err;
+    }
+
+    await prisma.user.update({
+      where: { id: userId },
+      data: { mfaEnabled: true },
+    });
+
+    return { success: true, message: 'Двоетапну аутентифікацію (MFA) успішно активовано.' };
+  }
+
+  static async disableMfa(userId: string, code: string) {
+    const user = await prisma.user.findUnique({ where: { id: userId } });
+    if (!user || !user.mfaSecret || !user.mfaEnabled) {
+      const err: any = new Error('MFA не підключено.');
+      err.isCustomUserFacing = true;
+      err.statusCode = 400;
+      throw err;
+    }
+
+    const isValid = verifyTotpToken(code, user.mfaSecret);
+    if (!isValid) {
+      const err: any = new Error('Невірний код підтвердження.');
+      err.isCustomUserFacing = true;
+      err.statusCode = 400;
+      throw err;
+    }
+
+    await prisma.user.update({
+      where: { id: userId },
+      data: { mfaEnabled: false, mfaSecret: null },
+    });
+
+    return { success: true, message: 'Двоетапну аутентифікацію (MFA) вимкнено.' };
   }
 
   static async updateProfile(userId: string, data: {

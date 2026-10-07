@@ -101,7 +101,7 @@ export default function ProfilePage() {
         <div className="w-16 h-16 rounded-full bg-blue-50 text-[#246BFD] flex items-center justify-center mx-auto">
           <User className="w-8 h-8" />
         </div>
-        <h1 className="text-xl font-bold text-[#080D18]">Особистий кабінет GodCar</h1>
+        <h1 className="text-xl font-bold text-[#080D18]">Особистий кабінет GotCar</h1>
         <p className="text-xs text-slate-500">
           Будь ласка, увійдіть до системи для керування профілем, сповіщеннями та збереженими пошуками.
         </p>

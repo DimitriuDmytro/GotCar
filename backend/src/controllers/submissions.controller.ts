@@ -1,11 +1,12 @@
 import { Router, Response } from 'express';
 import { SubmissionsService } from '../services/submissions.service.js';
 import { AuthRequest, requireAdmin } from '../middleware/auth.middleware.js';
+import { submissionLimiter } from '../middleware/rateLimit.middleware.js';
 
 export const submissionsRouter = Router();
 
 // Public: Client submits a request to sell vehicle via GodCar
-submissionsRouter.post('/', async (req: AuthRequest, res: Response, next) => {
+submissionsRouter.post('/', submissionLimiter, async (req: AuthRequest, res: Response, next) => {
   try {
     const submission = await SubmissionsService.createSubmission(req.body, req.user?.id);
     res.status(201).json({
