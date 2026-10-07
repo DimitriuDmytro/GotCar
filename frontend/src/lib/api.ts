@@ -72,28 +72,93 @@ export const api = {
   // File Uploads
   uploadPhotos: async (files: File[]) => {
     const token = typeof window !== 'undefined' ? localStorage.getItem('godcar_token') : null;
-    const formData = new FormData();
-    files.forEach((f) => formData.append('photos', f));
 
-    const response = await fetch(`${API_URL}/upload/multiple`, {
-      method: 'POST',
-      headers: {
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: formData,
-    });
+    // Client-side compression for modern high-res smartphone photos (keeps quality high while reducing size from 8MB to ~300KB)
+    const compressImageClient = async (file: File): Promise<File> => {
+      if (typeof window === 'undefined' || !file.type.startsWith('image/') || file.size < 600 * 1024) {
+        return file;
+      }
+      return new Promise((resolve) => {
+        try {
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            const img = new Image();
+            img.onload = () => {
+              let { width, height } = img;
+              const maxDim = 1920;
+              if (width > maxDim || height > maxDim) {
+                if (width > height) {
+                  height = Math.round((height * maxDim) / width);
+                  width = maxDim;
+                } else {
+                  width = Math.round((width * maxDim) / height);
+                  height = maxDim;
+                }
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = width;
+              canvas.height = height;
+              const ctx = canvas.getContext('2d');
+              if (!ctx) return resolve(file);
+              ctx.drawImage(img, 0, 0, width, height);
+              canvas.toBlob(
+                (blob) => {
+                  if (!blob) return resolve(file);
+                  const compressed = new File([blob], file.name.replace(/\.[^.]+$/, '.jpg'), {
+                    type: 'image/jpeg',
+                    lastModified: Date.now(),
+                  });
+                  resolve(compressed);
+                },
+                'image/jpeg',
+                0.85
+              );
+            };
+            img.onerror = () => resolve(file);
+            img.src = e.target?.result as string;
+          };
+          reader.onerror = () => resolve(file);
+          reader.readAsDataURL(file);
+        } catch {
+          resolve(file);
+        }
+      });
+    };
 
-    const data = await response.json().catch(() => ({
-      success: false,
-      message: 'Помилка обробки файлів.',
-    }));
+    const processedFiles = await Promise.all(files.map((f) => compressImageClient(f)));
+    const allUrls: string[] = [];
+    const batchSize = 4;
 
-    if (!response.ok) {
-      throw new Error(data.message || 'Помилка завантаження фотографій.');
+    for (let i = 0; i < processedFiles.length; i += batchSize) {
+      const batch = processedFiles.slice(i, i + batchSize);
+      const formData = new FormData();
+      batch.forEach((f) => formData.append('photos', f));
+
+      const response = await fetch(`${API_URL}/upload/multiple`, {
+        method: 'POST',
+        headers: {
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: formData,
+      });
+
+      const data = await response.json().catch(() => ({
+        success: false,
+        message: 'Помилка обробки файлів.',
+      }));
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || 'Помилка завантаження фотографій.');
+      }
+
+      if (Array.isArray(data.urls)) {
+        allUrls.push(...data.urls);
+      }
     }
 
-    return data;
+    return { success: true, urls: allUrls };
   },
+
 
   uploadVideo: async (file: File) => {
     const token = typeof window !== 'undefined' ? localStorage.getItem('godcar_token') : null;
