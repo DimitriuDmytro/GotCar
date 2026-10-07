@@ -46,6 +46,7 @@ import {
 import { api } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { useComparison } from '@/context/ComparisonContext';
+import { useFavorites } from '@/context/FavoritesContext';
 import { VehicleCard } from '@/components/cards/VehicleCard';
 import { formatVehicleTitle } from '@/components/common/VehicleTitle';
 import { CAR_FEATURE_CATEGORIES } from '@/lib/carOptions';
@@ -67,6 +68,7 @@ export default function CarDetailPage() {
   const id = params.id as string;
   const { user, openAuthModal } = useAuth();
   const { toggleCompare, isInCompare } = useComparison();
+  const { isFavorite: checkFavorite, toggleFavorite } = useFavorites();
 
   const [car, setCar] = useState<any>(null);
   const [contacts, setContacts] = useState<any>({
@@ -84,10 +86,7 @@ export default function CarDetailPage() {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [lightboxZoom, setLightboxZoom] = useState(1);
 
-  // Likes & Favorites
-  const [isLiked, setIsLiked] = useState(false);
-  const [likesCount, setLikesCount] = useState<number | null>(0);
-  const [isFavorite, setIsFavorite] = useState(false);
+  const isFavorite = checkFavorite(car?.id || id);
 
   // VIN Check
   const [vinLoading, setVinLoading] = useState(false);
@@ -134,9 +133,6 @@ export default function CarDetailPage() {
 
         if (carRes.success && carRes.listing) {
           setCar(carRes.listing);
-          setIsLiked(carRes.listing.isLiked);
-          setLikesCount(carRes.listing.likesCount);
-          setIsFavorite(carRes.listing.isFavorite);
           if (typeof document !== 'undefined') {
             document.title = `${formatVehicleTitle(carRes.listing, { includeYear: true })} — $${carRes.listing.priceUsd.toLocaleString()} | GotCar`;
           }
@@ -191,35 +187,9 @@ export default function CarDetailPage() {
     ? car.photos.map((p: any) => p.url)
     : ['https://images.unsplash.com/photo-1555215695-3004980ad54e?w=1200'];
 
-  const handleLike = async () => {
-    if (!user) {
-      openAuthModal();
-      return;
-    }
-    try {
-      const res = await api.toggleLike(car.id);
-      if (res.success) {
-        setIsLiked(res.isLiked);
-        if (res.count !== undefined) setLikesCount(res.count);
-        else if (res.likesCount !== undefined) setLikesCount(res.likesCount);
-      }
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
   const handleFavorite = async () => {
-    if (!user) {
-      openAuthModal();
-      return;
-    }
-    try {
-      const res = await api.toggleFavorite(car.id);
-      if (res.success) {
-        setIsFavorite(res.isFavorite);
-      }
-    } catch (e) {
-      console.error(e);
+    if (car) {
+      await toggleFavorite(car);
     }
   };
 
@@ -481,20 +451,7 @@ export default function CarDetailPage() {
             }`}
           >
             <Heart className={`w-4 h-4 ${isFavorite ? 'fill-current' : ''}`} />
-            <span>Обране</span>
-          </button>
-
-          {/* Like */}
-          <button
-            onClick={handleLike}
-            className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-all ${
-              isLiked
-                ? 'bg-rose-50 text-rose-600 border-rose-200'
-                : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
-            }`}
-          >
-            <Heart className={`w-4 h-4 ${isLiked ? 'fill-current text-rose-500' : 'text-slate-400'}`} />
-            <span>{likesCount !== null && likesCount !== undefined ? likesCount : 'Подобається'}</span>
+            <span>{isFavorite ? 'В обраному' : 'В обране'}</span>
           </button>
 
           {/* Share */}
@@ -718,13 +675,6 @@ export default function CarDetailPage() {
                   <div className="flex items-center gap-1.5 text-slate-500 font-semibold">
                     <Eye className="w-4 h-4 text-[#246BFD]" />
                     <span>{formatViewsText(car.viewsCount)}</span>
-                  </div>
-                )}
-
-                {likesCount !== null && likesCount !== undefined && (
-                  <div className="flex items-center gap-1.5 text-slate-500 font-semibold">
-                    <Heart className="w-4 h-4 text-rose-500 fill-rose-500" />
-                    <span>{likesCount} вподобань</span>
                   </div>
                 )}
               </div>

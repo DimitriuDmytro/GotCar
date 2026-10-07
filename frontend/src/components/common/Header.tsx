@@ -21,12 +21,14 @@ import {
 import { InstagramIcon } from './Icons';
 import { useAuth } from '@/context/AuthContext';
 import { useComparison } from '@/context/ComparisonContext';
+import { useFavorites } from '@/context/FavoritesContext';
 
 export function Header() {
   const router = useRouter();
   const pathname = usePathname();
   const { user, isAdmin, openAuthModal, logout } = useAuth();
   const { compareCars } = useComparison();
+  const { favoritesCount } = useFavorites();
   const [searchQuery, setSearchQuery] = useState('');
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -70,7 +72,7 @@ export function Header() {
       label: 'Обране',
       href: '/favorites',
       icon: Heart,
-      badge: user?.stats?.favoritesCount || null,
+      badge: favoritesCount > 0 ? favoritesCount : null,
     },
     {
       label: 'Повідомлення',

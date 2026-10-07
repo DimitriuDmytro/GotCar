@@ -24,6 +24,7 @@ import {
 import { api } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { useComparison } from '@/context/ComparisonContext';
+import { useFavorites } from '@/context/FavoritesContext';
 import { formatVehicleTitle } from '@/components/common/VehicleTitle';
 
 export interface VehicleCardProps {
@@ -61,16 +62,10 @@ export interface VehicleCardProps {
 }
 
 export function VehicleCard({ car }: VehicleCardProps) {
-  const { user, openAuthModal } = useAuth();
   const { toggleCompare, isInCompare } = useComparison();
+  const { isFavorite: checkFavorite, toggleFavorite } = useFavorites();
 
-  const [isLiked, setIsLiked] = useState(car.isLiked || false);
-  const [likesCount, setLikesCount] = useState<number | null>(
-    car.likesCount !== undefined ? car.likesCount : null
-  );
-  const [isFavorite, setIsFavorite] = useState(car.isFavorite || false);
-  const [isLikeLoading, setIsLikeLoading] = useState(false);
-
+  const isFavorite = checkFavorite(car.id);
   const displayTitle = formatVehicleTitle(car);
 
   const mainPhoto =
@@ -85,49 +80,10 @@ export function VehicleCard({ car }: VehicleCardProps) {
   const discountPercent =
     hasDiscount && car.oldPriceUsd ? Math.round((discountUsd / car.oldPriceUsd) * 100) : 0;
 
-  const handleLikeClick = async (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-
-    if (!user) {
-      openAuthModal();
-      return;
-    }
-
-    if (isLikeLoading) return;
-    setIsLikeLoading(true);
-
-    try {
-      const res = await api.toggleLike(car.id);
-      if (res.success) {
-        setIsLiked(res.isLiked);
-        if (res.count !== undefined) setLikesCount(res.count);
-        else if (res.likesCount !== undefined) setLikesCount(res.likesCount);
-      }
-    } catch (err) {
-      console.error('Like toggle error', err);
-    } finally {
-      setIsLikeLoading(false);
-    }
-  };
-
   const handleFavoriteClick = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-
-    if (!user) {
-      openAuthModal();
-      return;
-    }
-
-    try {
-      const res = await api.toggleFavorite(car.id);
-      if (res.success) {
-        setIsFavorite(res.isFavorite);
-      }
-    } catch (err) {
-      console.error('Favorite toggle error', err);
-    }
+    await toggleFavorite(car);
   };
 
   const handleCompareClick = async (e: React.MouseEvent) => {
@@ -314,22 +270,6 @@ export function VehicleCard({ car }: VehicleCardProps) {
               GOT<span className="text-[#246BFD]">CAR</span>
             </span>
           </div>
-        </div>
-
-        {/* Bottom Right on Image: Likes Count */}
-        <div className="absolute bottom-3 right-3 z-10">
-          <button
-            onClick={handleLikeClick}
-            title="Поставити вподобайку"
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold backdrop-blur-md border transition-all ${
-              isLiked
-                ? 'bg-rose-500 text-white border-rose-500 shadow-md shadow-rose-500/30'
-                : 'bg-[#080D18]/75 text-white hover:bg-[#080D18] border-white/10'
-            }`}
-          >
-            <Heart className={`w-3.5 h-3.5 ${isLiked ? 'fill-current text-white' : 'text-rose-400'}`} />
-            {likesCount !== null && likesCount !== undefined && <span>{likesCount}</span>}
-          </button>
         </div>
       </div>
 

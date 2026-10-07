@@ -4,6 +4,7 @@ import './globals.css';
 import { Suspense } from 'react';
 import { AuthProvider } from '@/context/AuthContext';
 import { ComparisonProvider } from '@/context/ComparisonContext';
+import { FavoritesProvider } from '@/context/FavoritesContext';
 import { Header } from '@/components/common/Header';
 import { Footer } from '@/components/common/Footer';
 import { MobileBottomNav } from '@/components/common/MobileBottomNav';
@@ -176,13 +177,15 @@ export default function RootLayout({
           <AnalyticsTracker />
         </Suspense>
         <AuthProvider>
-          <ComparisonProvider>
-            <Header />
-            <main className="flex-1">{children}</main>
-            <Footer />
-            <MobileBottomNav />
-            <AuthModal />
-          </ComparisonProvider>
+          <FavoritesProvider>
+            <ComparisonProvider>
+              <Header />
+              <main className="flex-1">{children}</main>
+              <Footer />
+              <MobileBottomNav />
+              <AuthModal />
+            </ComparisonProvider>
+          </FavoritesProvider>
         </AuthProvider>
       </body>
     </html>

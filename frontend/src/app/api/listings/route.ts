@@ -126,21 +126,24 @@ export async function GET(req: NextRequest) {
     const total = count || 0;
     const totalPages = Math.ceil(total / limit) || 1;
 
-    // Check if requester is admin
+    // Check if requester is admin or authenticated
     let isAdmin = false;
+    let userFavoriteIds = new Set<string>();
     const authHeader = req.headers.get('authorization');
     if (authHeader && authHeader.startsWith('Bearer ')) {
       const decoded = verifyToken(authHeader.substring(7));
       if (decoded && decoded.id) {
         const { data: u } = await supabase.from('User').select('role').eq('id', decoded.id).maybeSingle();
         if (u?.role === 'ADMIN') isAdmin = true;
+
+        const { data: favs } = await supabase.from('Favorite').select('listingId').eq('userId', decoded.id);
+        if (favs) userFavoriteIds = new Set(favs.map((f: any) => f.listingId));
       }
     }
 
     // Load site public stats visibility settings
     const { data: siteSettings } = await supabase.from('SiteSettings').select('showViewsToPublic, showLikesToPublic').maybeSingle();
     const showViews = isAdmin || Boolean(siteSettings?.showViewsToPublic);
-    const showLikes = isAdmin || Boolean(siteSettings?.showLikesToPublic);
 
     const sortPhotos = (photos: any[]) =>
       (photos || []).sort(
@@ -154,11 +157,11 @@ export async function GET(req: NextRequest) {
         photos: sortPhotos(car.photos),
         viewsCount: showViews ? car.viewsCount : null,
         viewersNow: showViews && isBoosted && car.viewersNow > 0 ? car.viewersNow : null,
-        likesCount: showLikes ? (car.likesCount || 0) + (isBoosted ? (car.boostLikes || 0) : 0) : null,
         favoritesCount: car.favoritesCount || 0,
         oldPriceUsd: isBoosted ? car.oldPriceUsd : null,
         badge: isBoosted ? car.badge : (car.isHot ? 'HOT_DEAL' : null),
         isHot: Boolean(car.isHot),
+        isFavorite: userFavoriteIds.has(car.id),
       };
     });
 

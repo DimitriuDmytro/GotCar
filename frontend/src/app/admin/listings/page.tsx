@@ -232,8 +232,8 @@ function AdminListingsContent() {
                       </td>
                       <td className="p-4 text-[11px]">
                         <div className="flex items-center gap-2">
-                          <span className="text-rose-400 font-bold" title="Лайки">
-                            ❤️ {car.likesCount || 0}
+                          <span className="text-rose-400 font-bold" title="В обраному">
+                            ❤️ {car.favoritesCount || 0}
                           </span>
                           <span className="text-blue-400 font-bold" title="Перегляди">
                             👀 {car.viewsCount || 0}

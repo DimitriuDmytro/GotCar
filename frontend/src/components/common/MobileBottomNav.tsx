@@ -5,12 +5,14 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Home, Car, Heart, MessageSquare, User, PhoneCall } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { useFavorites } from '@/context/FavoritesContext';
 import { ContactModal } from './ContactModal';
 import { api } from '@/lib/api';
 
 export function MobileBottomNav() {
   const pathname = usePathname();
   const { user, openAuthModal } = useAuth();
+  const { favoritesCount } = useFavorites();
   const [isContactOpen, setIsContactOpen] = useState(false);
   const [contacts, setContacts] = useState({
     phone: '+380 67 111 22 33',
@@ -35,7 +37,7 @@ export function MobileBottomNav() {
   const navItems = [
     { label: 'Головна', href: '/', icon: Home },
     { label: 'Авто', href: '/cars', icon: Car },
-    { label: 'Обране', href: '/favorites', icon: Heart, badge: user?.stats?.favoritesCount },
+    { label: 'Обране', href: '/favorites', icon: Heart, badge: favoritesCount > 0 ? favoritesCount : undefined },
     { label: 'Повідомлення', href: '/messages', icon: MessageSquare, badge: user?.stats?.unreadNotificationsCount },
     { label: 'Профіль', href: user ? '/profile' : '#login', icon: User, onClick: user ? undefined : openAuthModal },
   ];
