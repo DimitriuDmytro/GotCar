@@ -7,7 +7,7 @@
 ## 1. Створені ресурси та URL
 
 * **Репозиторій GitHub:** `https://github.com/DimitriuDmytro/GotCar`
-* **Vercel Deployment URL:** `https://website-ctc6d4ihb-got-car.vercel.app`
+* **Vercel Deployment URL:** `https://website-delta-two-sas2ihx2y4.vercel.app`
 * **Vercel Project Dashboard:** `https://vercel.com/got-car/website`
 * **Основний домен:** `https://gotcar.com.ua`
 * **Supabase Project Ref:** `mmboevumxindfxfemjxj`
