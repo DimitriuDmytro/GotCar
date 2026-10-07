@@ -27,12 +27,15 @@ export async function POST(
     // Check listing
     const { data: listing } = await supabase
       .from('Listing')
-      .select('id, likesCount')
+      .select('id, isBoostEnabled, boostLikes')
       .or(`id.eq.${listingId},slug.eq.${listingId}`)
       .maybeSingle();
 
-    const realListingId = listing ? listing.id : listingId;
-    let currentLikes = listing?.likesCount || 0;
+    if (!listing) {
+      return NextResponse.json({ success: false, message: 'Оголошення не знайдено.' }, { status: 404 });
+    }
+
+    const realListingId = listing.id;
 
     // Check existing like
     const { data: existing } = await supabase
@@ -42,24 +45,14 @@ export async function POST(
       .eq('listingId', realListingId)
       .maybeSingle();
 
+    let isLiked = false;
+
     if (existing) {
       await supabase
         .from('Like')
         .delete()
         .eq('id', existing.id);
-
-      currentLikes = Math.max(0, currentLikes - 1);
-      await supabase
-        .from('Listing')
-        .update({ likesCount: currentLikes })
-        .eq('id', realListingId);
-
-      return NextResponse.json({
-        success: true,
-        isLiked: false,
-        likesCount: currentLikes,
-        message: 'Лайк скасовано',
-      });
+      isLiked = false;
     } else {
       const id = 'like_' + Math.random().toString(36).substring(2, 9) + Date.now().toString(36);
       const now = new Date().toISOString();
@@ -72,21 +65,24 @@ export async function POST(
           listingId: realListingId,
           createdAt: now,
         });
-
-      currentLikes = currentLikes + 1;
-      await supabase
-        .from('Listing')
-        .update({ likesCount: currentLikes })
-        .eq('id', realListingId);
-
-      return NextResponse.json({
-        success: true,
-        isLiked: true,
-        likesCount: currentLikes,
-        count: currentLikes,
-        message: 'Лайк поставлено',
-      });
+      isLiked = true;
     }
+
+    const { count: totalLikes } = await supabase
+      .from('Like')
+      .select('*', { count: 'exact', head: true })
+      .eq('listingId', realListingId);
+
+    const boost = listing.isBoostEnabled ? (listing.boostLikes || 0) : 0;
+    const currentLikes = (totalLikes || 0) + boost;
+
+    return NextResponse.json({
+      success: true,
+      isLiked,
+      likesCount: currentLikes,
+      count: currentLikes,
+      message: isLiked ? 'Лайк поставлено' : 'Лайк скасовано',
+    });
   } catch (error: any) {
     return NextResponse.json({ success: false, message: error.message }, { status: 500 });
   }

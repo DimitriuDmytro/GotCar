@@ -79,7 +79,7 @@ function AdminListingsContent() {
   };
 
   const handleDelete = async (id: string, title: string) => {
-    if (confirm(`Ви впевнені, що хочете остаточно видалити ${title}?`)) {
+    if (confirm(`Ви впевнені, що хочете повністю та безповоротно видалити "${title}"?\n\nВсі фотографії, зв'язки та дані оголошення будуть видалені з сайту. Цю дію неможливо скасувати.`)) {
       await api.adminDeleteListing(id);
       loadListings();
     }
@@ -327,7 +327,7 @@ function AdminListingsContent() {
                           <button
                             onClick={() => handleDelete(car.id, car.title)}
                             className="p-1.5 rounded-xl bg-red-500/10 text-red-400 hover:bg-red-500/20 transition-all"
-                            title="Видалити"
+                            title="Повністю видалити оголошення"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>

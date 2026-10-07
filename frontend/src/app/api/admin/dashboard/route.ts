@@ -117,10 +117,14 @@ export async function GET(req: NextRequest) {
       supabase.from('AdminLog').select('*').order('createdAt', { ascending: false }).limit(10),
     ]);
 
+    const { data: viewsData } = await supabase.from('Listing').select('viewsCount');
+    const totalViews = (viewsData || []).reduce((sum: number, item: any) => sum + (item.viewsCount || 0), 0);
+
     const chartData = generateChartData();
     const currentMonthData = chartData[chartData.length - 1];
     if (currentMonthData) {
       currentMonthData.cars = totalCars || 0;
+      currentMonthData.views = totalViews;
       currentMonthData.submissions = totalSubmissions || 0;
       currentMonthData.likes = totalLikes || 0;
       currentMonthData.messages = totalMessages || 0;
@@ -137,7 +141,7 @@ export async function GET(req: NextRequest) {
         totalSubmissions: totalSubmissions || 0,
         totalLikes: totalLikes || 0,
         totalFavorites: totalFavorites || 0,
-        totalViews: 0,
+        totalViews,
         totalMessages: totalMessages || 0,
       },
       recentSubmissions: (recentSubmissions || []).map((sub: any) => {

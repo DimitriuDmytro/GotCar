@@ -471,6 +471,29 @@ export default function EditListingPage() {
     }
   };
 
+  const [isDeleting, setIsDeleting] = useState(false);
+  const handleDeleteListing = async () => {
+    const confirmed = window.confirm(
+      `Ви впевнені, що хочете повністю та безповоротно видалити це оголошення "${title || id}"?\n\nВсі фотографії, зв'язки та дані будуть видалені з сайту. Цю дію неможливо скасувати.`
+    );
+    if (!confirmed) return;
+
+    try {
+      setIsDeleting(true);
+      const res = await api.adminDeleteListing(id);
+      if (res.success) {
+        alert('Оголошення успішно повністю видалено.');
+        router.push('/admin/listings');
+      } else {
+        alert(res.message || 'Помилка видалення оголошення');
+      }
+    } catch (e: any) {
+      alert(e.message || 'Помилка видалення оголошення');
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="max-w-5xl mx-auto p-12 text-center text-xs text-[#8491A5] animate-pulse">
@@ -507,7 +530,17 @@ export default function EditListingPage() {
           <p className="text-xs text-[#8491A5] mt-1">{title || 'Автомобіль GotCar'}</p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={isDeleting || isSubmitting}
+            onClick={handleDeleteListing}
+            className="px-4 py-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-xs font-bold transition-all disabled:opacity-50 flex items-center gap-1.5"
+            title="Повністю та безповоротно видалити це оголошення"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>{isDeleting ? 'Видаляємо...' : 'Повністю видалити'}</span>
+          </button>
           <Link
             href={`/cars/${id}`}
             target="_blank"

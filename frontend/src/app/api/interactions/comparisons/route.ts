@@ -23,7 +23,18 @@ export async function GET(req: NextRequest) {
       .eq('userId', decoded.id)
       .order('createdAt', { ascending: false });
 
-    const items = (data || []).map((c: any) => c.listing).filter(Boolean);
+    const sortPhotos = (photos: any[]) =>
+      (photos || []).sort(
+        (a: any, b: any) => (b.isMain ? 1 : 0) - (a.isMain ? 1 : 0) || (a.order || 0) - (b.order || 0)
+      );
+
+    const items = (data || []).map((c: any) => {
+      if (!c.listing) return null;
+      return {
+        ...c.listing,
+        photos: sortPhotos(c.listing.photos),
+      };
+    }).filter(Boolean);
 
     return NextResponse.json({
       success: true,

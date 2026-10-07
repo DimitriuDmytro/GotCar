@@ -40,6 +40,8 @@ import {
   TrendingDown,
   Eye,
   BadgeCheck,
+  Trash2,
+  Edit,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
@@ -291,6 +293,30 @@ export default function CarDetailPage() {
     } catch (e) {}
   };
 
+  const [isDeleting, setIsDeleting] = useState(false);
+  const handleDeleteListing = async () => {
+    if (!car) return;
+    const confirmed = window.confirm(
+      `Ви впевнені, що хочете повністю та остаточно видалити це оголошення "${formatVehicleTitle(car)}"?\n\nЦю дію неможливо скасувати.`
+    );
+    if (!confirmed) return;
+
+    try {
+      setIsDeleting(true);
+      const res = await api.adminDeleteListing(car.id);
+      if (res.success) {
+        alert('Оголошення успішно видалено.');
+        router.push('/cars');
+      } else {
+        alert(res.message || 'Помилка видалення оголошення');
+      }
+    } catch (e: any) {
+      alert(e.message || 'Помилка видалення оголошення');
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   const compared = isInCompare(car.id);
 
   // Render badge helper
@@ -392,6 +418,35 @@ export default function CarDetailPage() {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(vehicleSchema) }}
         />
       )}
+
+      {/* Admin Action Bar (if logged in as ADMIN) */}
+      {user?.role === 'ADMIN' && (
+        <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-900 shadow-sm animate-fadeIn">
+          <div className="flex items-center gap-2">
+            <span className="flex h-2 w-2 rounded-full bg-amber-500 animate-pulse" />
+            <span className="text-xs font-bold text-amber-900">Режим адміністратора GotCar</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Link
+              href={`/admin/listings/${car.id}`}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-all shadow-sm"
+            >
+              <Edit className="w-3.5 h-3.5" />
+              <span>Редагувати в адмінці</span>
+            </Link>
+            <button
+              onClick={handleDeleteListing}
+              disabled={isDeleting}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-all shadow-sm shadow-rose-600/20 disabled:opacity-50"
+              title="Повністю та безповоротно видалити оголошення"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>{isDeleting ? 'Видаляємо...' : 'Повністю видалити оголошення'}</span>
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Top Breadcrumb & Action bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <Link

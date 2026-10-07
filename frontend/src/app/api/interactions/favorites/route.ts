@@ -24,7 +24,16 @@ export async function GET(req: NextRequest) {
       .eq('userId', decoded.id)
       .order('createdAt', { ascending: false });
 
-    const items = (data || []).map((f: any) => f.listing).filter(Boolean);
+    const items = (data || []).map((f: any) => {
+      if (!f.listing) return null;
+      const listing = f.listing;
+      return {
+        ...listing,
+        photos: (listing.photos || []).sort(
+          (a: any, b: any) => (b.isMain ? 1 : 0) - (a.isMain ? 1 : 0) || (a.order || 0) - (b.order || 0)
+        ),
+      };
+    }).filter(Boolean);
 
     return NextResponse.json({
       success: true,

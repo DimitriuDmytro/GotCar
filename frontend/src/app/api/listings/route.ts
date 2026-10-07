@@ -142,13 +142,25 @@ export async function GET(req: NextRequest) {
     const showViews = isAdmin || Boolean(siteSettings?.showViewsToPublic);
     const showLikes = isAdmin || Boolean(siteSettings?.showLikesToPublic);
 
-    const formattedListings = (listings || []).map((car: any) => ({
-      ...car,
-      viewsCount: showViews ? car.viewsCount : null,
-      viewersNow: showViews ? car.viewersNow : null,
-      likesCount: showLikes ? car.likesCount : null,
-      favoritesCount: showLikes ? car.favoritesCount : null,
-    }));
+    const sortPhotos = (photos: any[]) =>
+      (photos || []).sort(
+        (a: any, b: any) => (b.isMain ? 1 : 0) - (a.isMain ? 1 : 0) || (a.order || 0) - (b.order || 0)
+      );
+
+    const formattedListings = (listings || []).map((car: any) => {
+      const isBoosted = Boolean(car.isBoostEnabled);
+      return {
+        ...car,
+        photos: sortPhotos(car.photos),
+        viewsCount: showViews ? car.viewsCount : null,
+        viewersNow: showViews && isBoosted && car.viewersNow > 0 ? car.viewersNow : null,
+        likesCount: showLikes ? (car.likesCount || 0) + (isBoosted ? (car.boostLikes || 0) : 0) : null,
+        favoritesCount: car.favoritesCount || 0,
+        oldPriceUsd: isBoosted ? car.oldPriceUsd : null,
+        badge: isBoosted ? car.badge : (car.isHot ? 'HOT_DEAL' : null),
+        isHot: Boolean(car.isHot),
+      };
+    });
 
     return NextResponse.json({
       success: true,
@@ -222,7 +234,6 @@ export async function POST(req: NextRequest) {
       isHot: Boolean(body.isHot || body.isHotDeal),
       isFeatured: Boolean(body.isFeatured || body.isNewArrival),
       viewsCount: 0,
-      likesCount: 0,
       createdAt: now,
       updatedAt: now,
     };
