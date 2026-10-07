@@ -14,26 +14,13 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const {
-      brandId,
-      modelId,
-      year,
-      mileage,
-      priceUsd,
-      vin,
-      licensePlate,
-      fuelType,
-      transmission,
-      driveTrain,
-      color,
-      description,
-      sellerName,
-      sellerPhone,
-      sellerCity,
-      photos,
-    } = body;
+    const name = body.sellerName || body.name;
+    const phone = body.sellerPhone || body.phone;
+    const brand = body.brand || body.brandName || body.brandId;
+    const model = body.model || body.modelName || body.modelId;
+    const year = Number(body.year);
 
-    if (!brandId || !modelId || !year || !sellerPhone || !sellerName) {
+    if (!name || !phone || !brand || !model || !year) {
       return NextResponse.json(
         { success: false, message: "Обов'язкові поля не заповнені (марка, модель, рік, контакти)." },
         { status: 400 }
@@ -41,29 +28,30 @@ export async function POST(req: NextRequest) {
     }
 
     const id = 'sub_' + Math.random().toString(36).substring(2, 9) + Date.now().toString(36);
+    const now = new Date().toISOString();
     const supabase = getSupabaseAdmin();
 
     const { data, error } = await supabase.from('VehicleSubmissionRequest').insert({
       id,
       userId,
-      brandId,
-      modelId,
-      year: Number(year),
-      mileage: Number(mileage) || 0,
-      priceUsd: Number(priceUsd) || 0,
-      vin: vin?.trim()?.toUpperCase() || null,
-      licensePlate: licensePlate?.trim()?.toUpperCase() || null,
-      fuelType: fuelType || 'Бензин',
-      transmission: transmission || 'Автомат',
-      driveTrain: driveTrain || 'Передній',
-      color: color || null,
-      description: description || null,
-      sellerName: sellerName.trim(),
-      sellerPhone: sellerPhone.trim(),
-      sellerCity: sellerCity?.trim() || null,
-      photos: photos ? JSON.stringify(photos) : null,
-      status: 'PENDING',
-      updatedAt: new Date().toISOString(),
+      name: String(name).trim(),
+      phone: String(phone).trim(),
+      contactMethod: body.contactMethod || 'PHONE',
+      brand: String(brand).trim(),
+      model: String(model).trim(),
+      year,
+      mileage: Number(body.mileage) || 0,
+      price: Number(body.price || body.priceUsd) || 0,
+      city: String(body.sellerCity || body.city || 'Київ').trim(),
+      vin: String(body.vin || '').trim().toUpperCase(),
+      vinVerified: Boolean(body.vinVerified),
+      vinData: body.vinData ? (typeof body.vinData === 'string' ? body.vinData : JSON.stringify(body.vinData)) : null,
+      description: body.description || null,
+      photos: body.photos ? (typeof body.photos === 'string' ? body.photos : JSON.stringify(body.photos)) : null,
+      status: 'NEW',
+      specs: body.specs ? (typeof body.specs === 'string' ? body.specs : JSON.stringify(body.specs)) : null,
+      createdAt: now,
+      updatedAt: now,
     }).select().single();
 
     if (error) throw error;
