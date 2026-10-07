@@ -90,7 +90,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ success: false, message: 'Доступ заборонено (потрібні права ADMIN).' }, { status: 403 });
     }
 
-    // Parallel counts from Supabase
+    // Parallel queries from Supabase
     const [
       { count: totalCars },
       { count: activeCars },
@@ -98,9 +98,9 @@ export async function GET(req: NextRequest) {
       { count: totalUsers },
       { count: newSubmissions },
       { count: totalSubmissions },
-      { count: totalLikes },
       { count: totalFavorites },
       { count: totalMessages },
+      { data: rawFavorites },
       { data: recentSubmissions },
       { data: recentAuditLogs },
     ] = await Promise.all([
@@ -110,12 +110,56 @@ export async function GET(req: NextRequest) {
       supabase.from('User').select('*', { count: 'exact', head: true }),
       supabase.from('VehicleSubmissionRequest').select('*', { count: 'exact', head: true }).eq('status', 'NEW'),
       supabase.from('VehicleSubmissionRequest').select('*', { count: 'exact', head: true }),
-      supabase.from('Like').select('*', { count: 'exact', head: true }),
       supabase.from('Favorite').select('*', { count: 'exact', head: true }),
       supabase.from('Message').select('*', { count: 'exact', head: true }),
+      supabase
+        .from('Favorite')
+        .select('id, createdAt, userId, listingId, Listing(id, status, title, year, priceUsd, priceUah, mileage, Brand(name), Model(name), ListingPhoto(url, isMain, order)), User(id, email, phone, role)')
+        .order('createdAt', { ascending: false }),
       supabase.from('VehicleSubmissionRequest').select('*').order('createdAt', { ascending: false }).limit(5),
       supabase.from('AdminLog').select('*').order('createdAt', { ascending: false }).limit(10),
     ]);
+
+    // Aggregate favorites by listing to show exactly which cars are in favorites
+    const favMap = new Map<string, any>();
+    for (const fav of rawFavorites || []) {
+      if (!fav.Listing) continue;
+      const listing: any = fav.Listing;
+      if (!favMap.has(listing.id)) {
+        const photos = (listing.ListingPhoto || []).sort(
+          (a: any, b: any) => (b.isMain ? 1 : 0) - (a.isMain ? 1 : 0) || (a.order || 0) - (b.order || 0)
+        );
+        const mainPhoto = photos.find((p: any) => p.isMain)?.url || photos[0]?.url || null;
+        favMap.set(listing.id, {
+          id: listing.id,
+          title: listing.title || `${listing.Brand?.name || ''} ${listing.Model?.name || ''} ${listing.year || ''}`.trim(),
+          brand: listing.Brand?.name || '',
+          model: listing.Model?.name || '',
+          year: listing.year,
+          priceUsd: listing.priceUsd,
+          priceUah: listing.priceUah,
+          mileage: listing.mileage,
+          status: listing.status,
+          photo: mainPhoto,
+          favoritesCount: 0,
+          users: [],
+          lastFavoritedAt: fav.createdAt,
+        });
+      }
+      const entry = favMap.get(listing.id);
+      entry.favoritesCount += 1;
+      const userObj: any = Array.isArray((fav as any).User) ? (fav as any).User[0] : (fav as any).User;
+      if (userObj) {
+        entry.users.push({
+          id: userObj.id,
+          email: userObj.email,
+          phone: userObj.phone,
+          role: userObj.role,
+          favoritedAt: fav.createdAt,
+        });
+      }
+    }
+    const favoritedCars = Array.from(favMap.values()).sort((a, b) => b.favoritesCount - a.favoritesCount);
 
     const { data: viewsData } = await supabase.from('Listing').select('viewsCount');
     const totalViews = (viewsData || []).reduce((sum: number, item: any) => sum + (item.viewsCount || 0), 0);
@@ -126,7 +170,7 @@ export async function GET(req: NextRequest) {
       currentMonthData.cars = totalCars || 0;
       currentMonthData.views = totalViews;
       currentMonthData.submissions = totalSubmissions || 0;
-      currentMonthData.likes = totalLikes || 0;
+      currentMonthData.likes = totalFavorites || 0;
       currentMonthData.messages = totalMessages || 0;
     }
 
@@ -139,11 +183,12 @@ export async function GET(req: NextRequest) {
         totalUsers: totalUsers || 0,
         newSubmissions: newSubmissions || 0,
         totalSubmissions: totalSubmissions || 0,
-        totalLikes: totalLikes || 0,
-        totalFavorites: totalFavorites || 0,
+        totalFavorites: totalFavorites || rawFavorites?.length || 0,
+        totalFavoritedCars: favoritedCars.length,
         totalViews,
         totalMessages: totalMessages || 0,
       },
+      favoritedCars,
       recentSubmissions: (recentSubmissions || []).map((sub: any) => {
         let parsedPhotos: string[] = [];
         if (typeof sub.photos === 'string') {

@@ -232,7 +232,7 @@ export default function PlatformAnalytics({ chartData }: PlatformAnalyticsProps)
                 }`}
               >
                 <Heart className="w-3.5 h-3.5" />
-                <span>Лайки</span>
+                <span>В обраному</span>
               </button>
             </div>
           </div>
@@ -315,7 +315,7 @@ export default function PlatformAnalytics({ chartData }: PlatformAnalyticsProps)
                     <div className="flex items-center justify-between text-[10px] text-[#8491A5]">
                       <span title="Продажі">🚗 {item.sales}</span>
                       <span title="Заявки">📥 {item.submissions}</span>
-                      <span title="Лайки">❤️ {item.likes}</span>
+                      <span title="В обраному">❤️ {item.likes}</span>
                     </div>
 
                     <div className="pt-1.5 border-t border-white/5 flex items-center justify-between text-[10px] font-bold text-[#8491A5] group-hover:text-white transition-colors">
@@ -435,7 +435,7 @@ export default function PlatformAnalytics({ chartData }: PlatformAnalyticsProps)
 
             <div className="p-3.5 rounded-2xl bg-[#080D18] border border-white/5 space-y-1">
               <div className="flex items-center justify-between text-[#8491A5] text-[11px]">
-                <span>Лайки</span>
+                <span>В обраному</span>
                 <Heart className="w-3.5 h-3.5 text-rose-400" />
               </div>
               <div className="text-lg font-black text-rose-400">
@@ -525,7 +525,7 @@ export default function PlatformAnalytics({ chartData }: PlatformAnalyticsProps)
                 }`}
               >
                 <Heart className="w-3.5 h-3.5" />
-                <span>Лайки</span>
+                <span>В обраному</span>
               </button>
               <button
                 type="button"
@@ -567,7 +567,7 @@ export default function PlatformAnalytics({ chartData }: PlatformAnalyticsProps)
                 {dailyMetric === 'views' && 'Макс: ' + Math.max(...selectedMonthData.days.map((d) => d.views)) + ' переглядів'}
                 {dailyMetric === 'sales' && 'Макс: ' + Math.max(...selectedMonthData.days.map((d) => d.sales)) + ' продажів'}
                 {dailyMetric === 'submissions' && 'Макс: ' + Math.max(...selectedMonthData.days.map((d) => d.submissions)) + ' заявок'}
-                {dailyMetric === 'likes' && 'Макс: ' + Math.max(...selectedMonthData.days.map((d) => d.likes)) + ' лайків'}
+                {dailyMetric === 'likes' && 'Макс: ' + Math.max(...selectedMonthData.days.map((d) => d.likes)) + ' збережень'}
                 {dailyMetric === 'messages' && 'Макс: ' + Math.max(...selectedMonthData.days.map((d) => d.messages)) + ' чатів'}
                 {dailyMetric === 'all' && 'Комплексний індекс активності'}
               </span>
@@ -791,14 +791,14 @@ export default function PlatformAnalytics({ chartData }: PlatformAnalyticsProps)
 
                 <div className="p-3 rounded-xl bg-[#151E2E] border border-white/5">
                   <div className="flex items-center justify-between text-[11px] text-[#8491A5]">
-                    <span>Лайки</span>
+                    <span>В обраному</span>
                     <Heart className="w-3.5 h-3.5 text-rose-400" />
                   </div>
                   <div className="text-xl font-black text-rose-400 mt-1">
                     {inspectedDay.likes}
                   </div>
                   <div className="text-[10px] text-[#8491A5]">
-                    Вподобань авто
+                    Збережено в обране
                   </div>
                 </div>
 
@@ -847,7 +847,7 @@ export default function PlatformAnalytics({ chartData }: PlatformAnalyticsProps)
                         <th className="p-3 text-right">Відвідування</th>
                         <th className="p-3 text-right">Продажі</th>
                         <th className="p-3 text-right">Заявки</th>
-                        <th className="p-3 text-right">Лайки</th>
+                        <th className="p-3 text-right">В обраному</th>
                         <th className="p-3 text-right px-4">Повідомлення</th>
                       </tr>
                     </thead>

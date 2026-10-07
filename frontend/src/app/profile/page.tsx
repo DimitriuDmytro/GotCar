@@ -22,7 +22,7 @@ import { VehicleCard } from '@/components/cards/VehicleCard';
 export default function ProfilePage() {
   const { user, openAuthModal, refreshUser } = useAuth();
 
-  const [activeTab, setActiveTab] = useState<'profile' | 'liked' | 'searches' | 'notifications'>('profile');
+  const [activeTab, setActiveTab] = useState<'profile' | 'searches' | 'notifications'>('profile');
 
   // Profile Form state
   const [firstName, setFirstName] = useState('');
@@ -36,7 +36,6 @@ export default function ProfilePage() {
   const [saveSuccess, setSaveSuccess] = useState(false);
 
   // Tab Data
-  const [likedCars, setLikedCars] = useState<any[]>([]);
   const [savedSearches, setSavedSearches] = useState<any[]>([]);
   const [notifications, setNotifications] = useState<any[]>([]);
 
@@ -52,11 +51,7 @@ export default function ProfilePage() {
   useEffect(() => {
     if (!user) return;
 
-    if (activeTab === 'liked') {
-      api.getLiked().then((res) => {
-        if (res.success) setLikedCars(res.items || []);
-      });
-    } else if (activeTab === 'searches') {
+    if (activeTab === 'searches') {
       api.getSavedSearches().then((res) => {
         if (res.success) setSavedSearches(res.items || []);
       });
@@ -170,20 +165,6 @@ export default function ProfilePage() {
               </span>
             ) : null}
           </Link>
-
-          <button
-            onClick={() => setActiveTab('liked')}
-            className={`w-full text-left flex items-center justify-between p-3 rounded-2xl text-xs font-bold transition-all ${
-              activeTab === 'liked'
-                ? 'bg-[#246BFD] text-white shadow-md shadow-[#246BFD]/20'
-                : 'text-slate-700 hover:bg-slate-100'
-            }`}
-          >
-            <div className="flex items-center gap-3">
-              <Heart className="w-4 h-4" />
-              <span>Лайкнуті авто</span>
-            </div>
-          </button>
 
           <Link
             href="/compare"
@@ -336,23 +317,6 @@ export default function ProfilePage() {
                   {isSaving ? 'Зберігаємо...' : 'Зберегти зміни'}
                 </button>
               </form>
-            </div>
-          )}
-
-          {activeTab === 'liked' && (
-            <div className="space-y-6">
-              <h2 className="text-xl font-bold text-[#080D18]">Лайкнуті автомобілі</h2>
-              {likedCars.length === 0 ? (
-                <div className="bg-white rounded-3xl p-12 text-center border border-slate-200 text-xs text-slate-500">
-                  Ви ще не ставили лайки автомобілям.
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                  {likedCars.map((car) => (
-                    <VehicleCard key={car.id} car={car} />
-                  ))}
-                </div>
-              )}
             </div>
           )}
 

@@ -141,6 +141,16 @@ export async function GET(req: NextRequest) {
       }
     }
 
+    // Compute actual favoritesCount for listings from Favorite table
+    const listingIds = (listings || []).map((l: any) => l.id);
+    const favCountMap = new Map<string, number>();
+    if (listingIds.length > 0) {
+      const { data: favRows } = await supabase.from('Favorite').select('listingId').in('listingId', listingIds);
+      for (const row of favRows || []) {
+        favCountMap.set(row.listingId, (favCountMap.get(row.listingId) || 0) + 1);
+      }
+    }
+
     // Load site public stats visibility settings
     const { data: siteSettings } = await supabase.from('SiteSettings').select('showViewsToPublic, showLikesToPublic').maybeSingle();
     const showViews = isAdmin || Boolean(siteSettings?.showViewsToPublic);
@@ -157,7 +167,7 @@ export async function GET(req: NextRequest) {
         photos: sortPhotos(car.photos),
         viewsCount: showViews ? car.viewsCount : null,
         viewersNow: showViews && isBoosted && car.viewersNow > 0 ? car.viewersNow : null,
-        favoritesCount: car.favoritesCount || 0,
+        favoritesCount: favCountMap.get(car.id) || 0,
         oldPriceUsd: isBoosted ? car.oldPriceUsd : null,
         badge: isBoosted ? car.badge : (car.isHot ? 'HOT_DEAL' : null),
         isHot: Boolean(car.isHot),

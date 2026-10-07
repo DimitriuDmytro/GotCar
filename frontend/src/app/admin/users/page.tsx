@@ -344,8 +344,7 @@ export default function AdminUsersPage() {
                       {/* Activity */}
                       <td className="p-4 text-[#8491A5] text-[11px]">
                         <div className="flex items-center gap-2">
-                          <span title="В обраному">♡ {u.favoritesCount || 0}</span>
-                          <span title="Лайків">♥ {u.likesCount || 0}</span>
+                          <span title="В обраному" className="text-rose-400 font-bold">❤️ {u.favoritesCount || 0}</span>
                           <span title="Заявок на продаж">📥 {u.submissionsCount || 0}</span>
                         </div>
                       </td>
