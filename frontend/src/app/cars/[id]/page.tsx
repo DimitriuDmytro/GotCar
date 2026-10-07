@@ -198,7 +198,8 @@ export default function CarDetailPage() {
       const res = await api.toggleLike(car.id);
       if (res.success) {
         setIsLiked(res.isLiked);
-        setLikesCount(res.count);
+        if (res.count !== undefined) setLikesCount(res.count);
+        else if (res.likesCount !== undefined) setLikesCount(res.likesCount);
       }
     } catch (e) {
       console.error(e);
@@ -259,10 +260,16 @@ export default function CarDetailPage() {
     try {
       const conv = await api.createConversation({ listingId: car.id });
       if (conv.success && conv.conversation) {
-        router.push(`/messages?convId=${conv.conversation.id}`);
+        if (user.role === 'ADMIN') {
+          router.push(`/admin/messages?convId=${conv.conversation.id}`);
+        } else {
+          router.push(`/messages?convId=${conv.conversation.id}`);
+        }
+      } else {
+        router.push(user.role === 'ADMIN' ? '/admin/messages' : '/messages');
       }
     } catch (e) {
-      router.push('/messages');
+      router.push(user.role === 'ADMIN' ? '/admin/messages' : '/messages');
     }
   };
 

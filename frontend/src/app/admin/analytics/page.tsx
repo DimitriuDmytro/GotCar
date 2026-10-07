@@ -34,12 +34,17 @@ import {
 import { api } from '@/lib/api';
 
 export default function AdminAnalyticsPage() {
+  const [isMounted, setIsMounted] = useState(false);
   const [period, setPeriod] = useState<'today' | '7d' | '30d' | '90d' | 'all'>('30d');
   const [data, setData] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [activeChartMetric, setActiveChartMetric] = useState<'visitors' | 'views' | 'actions' | 'contacts'>('visitors');
   const [hoveredPoint, setHoveredPoint] = useState<any | null>(null);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   const loadData = async (selectedPeriod = period, showRefreshAnim = false) => {
     if (showRefreshAnim) setIsRefreshing(true);
@@ -87,18 +92,39 @@ export default function AdminAnalyticsPage() {
     );
   }
 
-  const { summary, timeSeries, topPages, trafficSources, devices, browsers, activityFeed } = data;
+  const summary = data?.summary || {
+    totalVisitors: 0,
+    todayVisitors: 0,
+    yesterdayVisitors: 0,
+    onlineNow: 0,
+    totalViews: 0,
+    todayViews: 0,
+    yesterdayViews: 0,
+    totalSubmissions: 0,
+    totalVinChecks: 0,
+    totalContacts: 0,
+    conversionRate: 0,
+    totalCarViews: 0,
+  };
+  const timeSeries = Array.isArray(data?.timeSeries) ? data.timeSeries : [];
+  const topPages = Array.isArray(data?.topPages) ? data.topPages : [];
+  const trafficSources = Array.isArray(data?.trafficSources) ? data.trafficSources : [];
+  const devices = Array.isArray(data?.devices) ? data.devices : [];
+  const browsers = Array.isArray(data?.browsers) ? data.browsers : [];
+  const activityFeed = Array.isArray(data?.activityFeed) ? data.activityFeed : [];
 
   // Chart max value calculation
   const maxChartVal = Math.max(
     1,
-    ...timeSeries.map((t: any) => {
-      if (activeChartMetric === 'visitors') return t.visitors;
-      if (activeChartMetric === 'views') return t.views;
-      if (activeChartMetric === 'actions') return t.totalActions;
-      if (activeChartMetric === 'contacts') return t.contacts;
-      return t.visitors;
-    })
+    ...(timeSeries.length > 0
+      ? timeSeries.map((t: any) => {
+          if (activeChartMetric === 'visitors') return t.visitors || 0;
+          if (activeChartMetric === 'views') return t.views || 0;
+          if (activeChartMetric === 'actions') return t.totalActions || 0;
+          if (activeChartMetric === 'contacts') return t.contacts || 0;
+          return t.visitors || 0;
+        })
+      : [1])
   );
 
   return (
@@ -506,7 +532,9 @@ export default function AdminAnalyticsPage() {
                   </div>
                 </div>
                 <div className="text-[10px] text-[#8491A5] shrink-0 font-mono">
-                  {new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                  {isMounted && item.createdAt
+                    ? new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+                    : ''}
                 </div>
               </div>
             ))

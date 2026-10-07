@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabaseServer';
+import { verifyToken } from '@/lib/jwt';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,7 +21,30 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       return NextResponse.json({ success: false, message: 'Оголошення не знайдено.' }, { status: 404 });
     }
 
-    return NextResponse.json({ success: true, listing });
+    // Check if requester is admin
+    let isAdmin = false;
+    const authHeader = req.headers.get('authorization');
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      const decoded = verifyToken(authHeader.substring(7));
+      if (decoded && decoded.id) {
+        const { data: u } = await supabase.from('User').select('role').eq('id', decoded.id).maybeSingle();
+        if (u?.role === 'ADMIN') isAdmin = true;
+      }
+    }
+
+    const { data: siteSettings } = await supabase.from('SiteSettings').select('showViewsToPublic, showLikesToPublic').maybeSingle();
+    const showViews = isAdmin || Boolean(siteSettings?.showViewsToPublic);
+    const showLikes = isAdmin || Boolean(siteSettings?.showLikesToPublic);
+
+    const formattedListing = {
+      ...listing,
+      viewsCount: showViews ? listing.viewsCount : null,
+      viewersNow: showViews ? listing.viewersNow : null,
+      likesCount: showLikes ? listing.likesCount : null,
+      favoritesCount: showLikes ? listing.favoritesCount : null,
+    };
+
+    return NextResponse.json({ success: true, listing: formattedListing });
   } catch (error: any) {
     return NextResponse.json({ success: false, message: error.message }, { status: 500 });
   }

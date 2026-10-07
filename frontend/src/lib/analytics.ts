@@ -34,6 +34,20 @@ export function getOsName(): string {
   return 'Other';
 }
 
+export function getVisitorId(): string {
+  if (typeof window === 'undefined') return 'vid_server';
+  try {
+    let vid = localStorage.getItem('gotcar_vid');
+    if (!vid) {
+      vid = 'v_' + Math.random().toString(36).substring(2, 10) + Date.now().toString(36);
+      localStorage.setItem('gotcar_vid', vid);
+    }
+    return vid;
+  } catch {
+    return 'v_' + Math.random().toString(36).substring(2, 10);
+  }
+}
+
 export async function trackEvent(
   category: 'ENGAGEMENT' | 'CONVERSION' | 'CONTACT' | 'SEARCH' | 'VIN' | 'NAVIGATION',
   action: string,
@@ -43,6 +57,7 @@ export async function trackEvent(
   try {
     const path = typeof window !== 'undefined' ? window.location.pathname : undefined;
     await api.trackEvent({
+      visitorId: getVisitorId(),
       category,
       action,
       label,

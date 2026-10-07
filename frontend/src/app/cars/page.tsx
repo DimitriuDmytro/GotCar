@@ -130,23 +130,39 @@ function CarsContent() {
   }, [searchParams]);
 
   // Apply filters to URL
-  const applyFilters = (customPage = 1) => {
+  const applyFilters = (customPage = 1, overrides: Record<string, string> = {}) => {
     const params = new URLSearchParams();
-    if (brand) params.append('brand', brand);
-    if (model) params.append('model', model);
-    if (priceFrom) params.append('priceFrom', priceFrom);
-    if (priceTo) params.append('priceTo', priceTo);
-    if (yearFrom) params.append('yearFrom', yearFrom);
-    if (yearTo) params.append('yearTo', yearTo);
-    if (mileageTo) params.append('mileageTo', mileageTo);
-    if (bodyType) params.append('bodyType', bodyType);
-    if (fuelType) params.append('fuelType', fuelType);
-    if (gearbox) params.append('gearbox', gearbox);
-    if (driveType) params.append('driveType', driveType);
-    if (city) params.append('city', city);
-    if (sort) params.append('sort', sort);
-    if (search) params.append('search', search);
-    if (status) params.append('status', status);
+    const effectiveBrand = overrides.brand !== undefined ? overrides.brand : brand;
+    const effectiveModel = overrides.model !== undefined ? overrides.model : model;
+    const effectivePriceFrom = overrides.priceFrom !== undefined ? overrides.priceFrom : priceFrom;
+    const effectivePriceTo = overrides.priceTo !== undefined ? overrides.priceTo : priceTo;
+    const effectiveYearFrom = overrides.yearFrom !== undefined ? overrides.yearFrom : yearFrom;
+    const effectiveYearTo = overrides.yearTo !== undefined ? overrides.yearTo : yearTo;
+    const effectiveMileageTo = overrides.mileageTo !== undefined ? overrides.mileageTo : mileageTo;
+    const effectiveBodyType = overrides.bodyType !== undefined ? overrides.bodyType : bodyType;
+    const effectiveFuelType = overrides.fuelType !== undefined ? overrides.fuelType : fuelType;
+    const effectiveGearbox = overrides.gearbox !== undefined ? overrides.gearbox : gearbox;
+    const effectiveDriveType = overrides.driveType !== undefined ? overrides.driveType : driveType;
+    const effectiveCity = overrides.city !== undefined ? overrides.city : city;
+    const effectiveSort = overrides.sort !== undefined ? overrides.sort : sort;
+    const effectiveSearch = overrides.search !== undefined ? overrides.search : search;
+    const effectiveStatus = overrides.status !== undefined ? overrides.status : status;
+
+    if (effectiveBrand) params.append('brand', effectiveBrand);
+    if (effectiveModel) params.append('model', effectiveModel);
+    if (effectivePriceFrom) params.append('priceFrom', effectivePriceFrom);
+    if (effectivePriceTo) params.append('priceTo', effectivePriceTo);
+    if (effectiveYearFrom) params.append('yearFrom', effectiveYearFrom);
+    if (effectiveYearTo) params.append('yearTo', effectiveYearTo);
+    if (effectiveMileageTo) params.append('mileageTo', effectiveMileageTo);
+    if (effectiveBodyType) params.append('bodyType', effectiveBodyType);
+    if (effectiveFuelType) params.append('fuelType', effectiveFuelType);
+    if (effectiveGearbox) params.append('gearbox', effectiveGearbox);
+    if (effectiveDriveType) params.append('driveType', effectiveDriveType);
+    if (effectiveCity) params.append('city', effectiveCity);
+    if (effectiveSort) params.append('sort', effectiveSort);
+    if (effectiveSearch) params.append('search', effectiveSearch);
+    if (effectiveStatus) params.append('status', effectiveStatus);
     if (customPage > 1) params.append('page', String(customPage));
 
     router.push(`/cars?${params.toString()}`);
@@ -325,8 +341,10 @@ function CarsContent() {
             <select
               value={brand}
               onChange={(e) => {
-                setBrand(e.target.value);
+                const val = e.target.value;
+                setBrand(val);
                 setModel('');
+                applyFilters(1, { brand: val, model: '' });
               }}
               className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:border-[#246BFD]"
             >
@@ -344,7 +362,11 @@ function CarsContent() {
             <label className="block text-xs font-bold text-slate-700 mb-1.5">Модель</label>
             <select
               value={model}
-              onChange={(e) => setModel(e.target.value)}
+              onChange={(e) => {
+                const val = e.target.value;
+                setModel(val);
+                applyFilters(1, { model: val });
+              }}
               disabled={!brand}
               className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:border-[#246BFD] disabled:opacity-40"
             >
@@ -363,7 +385,11 @@ function CarsContent() {
             <div className="grid grid-cols-2 gap-2">
               <select
                 value={yearFrom}
-                onChange={(e) => setYearFrom(e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setYearFrom(val);
+                  applyFilters(1, { yearFrom: val });
+                }}
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:border-[#246BFD]"
               >
                 <option value="">Рік від</option>
@@ -373,7 +399,11 @@ function CarsContent() {
               </select>
               <select
                 value={yearTo}
-                onChange={(e) => setYearTo(e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setYearTo(val);
+                  applyFilters(1, { yearTo: val });
+                }}
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:border-[#246BFD]"
               >
                 <option value="">Рік до</option>
@@ -393,6 +423,7 @@ function CarsContent() {
                 placeholder="Від"
                 value={priceFrom}
                 onChange={(e) => setPriceFrom(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter') applyFilters(1); }}
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:border-[#246BFD]"
               />
               <input
@@ -400,6 +431,7 @@ function CarsContent() {
                 placeholder="До"
                 value={priceTo}
                 onChange={(e) => setPriceTo(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter') applyFilters(1); }}
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:border-[#246BFD]"
               />
             </div>
@@ -410,7 +442,11 @@ function CarsContent() {
             <label className="block text-xs font-bold text-slate-700 mb-1.5">Тип кузова</label>
             <select
               value={bodyType}
-              onChange={(e) => setBodyType(e.target.value)}
+              onChange={(e) => {
+                const val = e.target.value;
+                setBodyType(val);
+                applyFilters(1, { bodyType: val });
+              }}
               className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:border-[#246BFD]"
             >
               <option value="">Всі типи кузова</option>
@@ -427,7 +463,11 @@ function CarsContent() {
             <label className="block text-xs font-bold text-slate-700 mb-1.5">Пальне</label>
             <select
               value={fuelType}
-              onChange={(e) => setFuelType(e.target.value)}
+              onChange={(e) => {
+                const val = e.target.value;
+                setFuelType(val);
+                applyFilters(1, { fuelType: val });
+              }}
               className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:border-[#246BFD]"
             >
               <option value="">Будь-яке пальне</option>
@@ -444,7 +484,11 @@ function CarsContent() {
             <label className="block text-xs font-bold text-slate-700 mb-1.5">Коробка передач</label>
             <select
               value={gearbox}
-              onChange={(e) => setGearbox(e.target.value)}
+              onChange={(e) => {
+                const val = e.target.value;
+                setGearbox(val);
+                applyFilters(1, { gearbox: val });
+              }}
               className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:border-[#246BFD]"
             >
               <option value="">Всі коробки</option>
@@ -461,7 +505,11 @@ function CarsContent() {
             <label className="block text-xs font-bold text-slate-700 mb-1.5">Привід</label>
             <select
               value={driveType}
-              onChange={(e) => setDriveType(e.target.value)}
+              onChange={(e) => {
+                const val = e.target.value;
+                setDriveType(val);
+                applyFilters(1, { driveType: val });
+              }}
               className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:border-[#246BFD]"
             >
               <option value="">Будь-який привід</option>

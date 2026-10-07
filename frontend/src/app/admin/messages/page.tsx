@@ -22,11 +22,32 @@ import { getSocket } from '@/lib/socket';
 import { useAuth } from '@/context/AuthContext';
 import { formatVehicleTitle } from '@/components/common/VehicleTitle';
 
+function formatChatTime(dateStr?: string | null): string {
+  if (!dateStr) return '';
+  try {
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return '';
+    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  } catch {
+    return '';
+  }
+}
+
+function getClientDisplayName(u: any): string {
+  if (!u) return 'Клієнт';
+  const prof = Array.isArray(u.profile) ? u.profile[0] : u.profile;
+  if (prof?.firstName) {
+    return `${prof.firstName} ${prof.lastName || ''}`.trim();
+  }
+  return prof?.name || u.email || 'Клієнт';
+}
+
 function AdminMessagesContent() {
   const searchParams = useSearchParams();
   const urlConvId = searchParams.get('convId');
   const { user } = useAuth();
 
+  const [isMounted, setIsMounted] = useState(false);
   const [conversations, setConversations] = useState<any[]>([]);
   const [activeConv, setActiveConv] = useState<any>(null);
   const [messages, setMessages] = useState<any[]>([]);
@@ -38,6 +59,10 @@ function AdminMessagesContent() {
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const socketRef = useRef<any>(null);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   // Quick reply templates
   const quickTemplates = [
@@ -89,53 +114,63 @@ function AdminMessagesContent() {
     }
     loadMessages();
 
-    // Setup socket connection
-    const token = typeof window !== 'undefined' ? localStorage.getItem('godcar_token') || undefined : undefined;
-    const socket = getSocket(token);
-    socketRef.current = socket;
+    // Setup socket connection safely
+    try {
+      const token = typeof window !== 'undefined' ? localStorage.getItem('godcar_token') || undefined : undefined;
+      const socket = getSocket(token);
+      socketRef.current = socket;
 
-    socket.on('connect', () => {
-      setSocketConnected(true);
-    });
-
-    socket.on('disconnect', () => {
-      setSocketConnected(false);
-    });
-
-    socket.emit('conversation:join', activeConv.id);
-
-    const handleReceive = (msg: any) => {
-      if (msg.conversationId === activeConv.id) {
-        setMessages((prev) => {
-          if (prev.some((m) => m.id === msg.id)) return prev;
-          return [...prev, msg];
+      if (socket) {
+        socket.on('connect', () => {
+          setSocketConnected(true);
         });
+
+        socket.on('disconnect', () => {
+          setSocketConnected(false);
+        });
+
+        if (socket.connected) {
+          socket.emit('conversation:join', activeConv.id);
+        }
+
+        const handleReceive = (msg: any) => {
+          if (msg.conversationId === activeConv.id) {
+            setMessages((prev) => {
+              if (prev.some((m) => m.id === msg.id)) return prev;
+              return [...prev, msg];
+            });
+          }
+          loadConversations();
+        };
+
+        const handleTypingStart = (data: any) => {
+          if (data.conversationId === activeConv.id && data.userId !== user?.id) {
+            setIsTyping(true);
+          }
+        };
+
+        const handleTypingStop = (data: any) => {
+          if (data.conversationId === activeConv.id && data.userId !== user?.id) {
+            setIsTyping(false);
+          }
+        };
+
+        socket.on('message:receive', handleReceive);
+        socket.on('typing:start', handleTypingStart);
+        socket.on('typing:stop', handleTypingStop);
+
+        return () => {
+          try {
+            socket.emit('conversation:leave', activeConv.id);
+            socket.off('message:receive', handleReceive);
+            socket.off('typing:start', handleTypingStart);
+            socket.off('typing:stop', handleTypingStop);
+          } catch {}
+        };
       }
-      loadConversations();
-    };
-
-    const handleTypingStart = (data: any) => {
-      if (data.conversationId === activeConv.id && data.userId !== user?.id) {
-        setIsTyping(true);
-      }
-    };
-
-    const handleTypingStop = (data: any) => {
-      if (data.conversationId === activeConv.id && data.userId !== user?.id) {
-        setIsTyping(false);
-      }
-    };
-
-    socket.on('message:receive', handleReceive);
-    socket.on('typing:start', handleTypingStart);
-    socket.on('typing:stop', handleTypingStop);
-
-    return () => {
-      socket.emit('conversation:leave', activeConv.id);
-      socket.off('message:receive', handleReceive);
-      socket.off('typing:start', handleTypingStart);
-      socket.off('typing:stop', handleTypingStop);
-    };
+    } catch (e) {
+      // Fallback to polling
+    }
   }, [activeConv?.id]);
 
   // Periodic polling for conversations list in admin
@@ -227,7 +262,7 @@ function AdminMessagesContent() {
   const filteredConversations = conversations.filter((c) => {
     const q = searchQuery.toLowerCase();
     const email = c.user?.email?.toLowerCase() || '';
-    const name = c.user?.profile?.name?.toLowerCase() || '';
+    const name = getClientDisplayName(c.user).toLowerCase();
     const phone = c.user?.phone || '';
     const title = c.listing?.title?.toLowerCase() || '';
     const subject = c.subject?.toLowerCase() || '';
@@ -301,7 +336,7 @@ function AdminMessagesContent() {
             ) : (
               filteredConversations.map((conv) => {
                 const isSelected = activeConv?.id === conv.id;
-                const clientName = conv.user?.profile?.name || conv.user?.email || 'Клієнт';
+                const clientName = getClientDisplayName(conv.user);
                 const hasCar = Boolean(conv.listing);
 
                 return (
@@ -315,7 +350,7 @@ function AdminMessagesContent() {
                     }`}
                   >
                     <div className="w-10 h-10 rounded-2xl bg-[#246BFD]/20 text-[#246BFD] flex items-center justify-center font-bold text-xs shrink-0 border border-[#246BFD]/30">
-                      {clientName[0]?.toUpperCase() || 'U'}
+                      {(clientName || 'U')[0]?.toUpperCase() || 'U'}
                     </div>
 
                     <div className="flex-1 min-w-0">
@@ -324,10 +359,7 @@ function AdminMessagesContent() {
                           {clientName}
                         </span>
                         <span className="text-[10px] text-[#8491A5] shrink-0 flex items-center gap-1 font-mono">
-                          {new Date(conv.lastMessageAt || conv.createdAt).toLocaleTimeString([], {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })}
+                          {isMounted ? formatChatTime(conv.lastMessageAt || conv.createdAt) : ''}
                         </span>
                       </div>
 
@@ -362,17 +394,17 @@ function AdminMessagesContent() {
             <div className="p-4 px-6 border-b border-white/10 bg-[#121927] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-2xl bg-[#246BFD] text-white flex items-center justify-center font-bold text-sm shadow-md shadow-[#246BFD]/25 shrink-0">
-                  {(activeConv.user?.profile?.name || activeConv.user?.email || 'U')[0]?.toUpperCase()}
+                  {(getClientDisplayName(activeConv.user) || 'U')[0]?.toUpperCase() || 'U'}
                 </div>
                 <div>
                   <h3 className="font-bold text-sm text-white flex items-center gap-2">
-                    <span>{activeConv.user?.profile?.name || activeConv.user?.email || 'Клієнт'}</span>
+                    <span>{getClientDisplayName(activeConv.user)}</span>
                     <span className="text-[10px] bg-white/10 text-white font-semibold px-2 py-0.5 rounded-full">
                       Клієнт
                     </span>
                   </h3>
                   <div className="flex items-center gap-3 text-[11px] text-[#8491A5] mt-0.5">
-                    <span>{activeConv.user?.email}</span>
+                    <span>{activeConv.user?.email || 'Користувач GotCar'}</span>
                     {activeConv.user?.phone && (
                       <a
                         href={`tel:${String(activeConv.user.phone).replace(/\s+/g, '')}`}
@@ -439,14 +471,11 @@ function AdminMessagesContent() {
                     >
                       <div className="flex items-center gap-1.5 text-[10px] text-[#8491A5] px-1">
                         <span className={isMe ? 'font-bold text-sky-400' : 'font-semibold text-white'}>
-                          {isMe ? 'Ви (Адміністратор)' : activeConv.user?.profile?.name || activeConv.user?.email || 'Клієнт'}
+                          {isMe ? 'Ви (Адміністратор)' : getClientDisplayName(activeConv.user)}
                         </span>
                         <span>•</span>
                         <span>
-                          {new Date(msg.createdAt).toLocaleTimeString([], {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })}
+                          {isMounted ? formatChatTime(msg.createdAt) : ''}
                         </span>
                       </div>
 

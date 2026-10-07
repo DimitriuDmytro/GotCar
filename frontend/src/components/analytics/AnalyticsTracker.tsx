@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
-import { getDeviceType, getBrowserName, getOsName, trackEvent } from '@/lib/analytics';
+import { getDeviceType, getBrowserName, getOsName, trackEvent, getVisitorId } from '@/lib/analytics';
 
 export default function AnalyticsTracker() {
   const pathname = usePathname();
@@ -23,8 +23,9 @@ export default function AnalyticsTracker() {
     // Small delay to allow document.title to update
     const timer = setTimeout(() => {
       api.trackPageView({
+        visitorId: getVisitorId(),
         path: pathname,
-        title: document.title,
+        title: document.title || 'GotCar',
         referrer: document.referrer || '',
         device: getDeviceType(),
         browser: getBrowserName(),

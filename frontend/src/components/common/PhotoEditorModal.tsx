@@ -30,7 +30,7 @@ interface PhotoEditorModalProps {
   onSave: (newUrl: string) => void;
 }
 
-type AspectRatioPreset = '16:9' | '16:10' | '4:3' | '1:1' | '3:2' | 'free';
+type AspectRatioPreset = '16:9' | '16:10' | '4:3' | '1:1' | '3:2' | '9:16' | 'free';
 
 export function PhotoEditorModal({
   isOpen,
@@ -58,6 +58,7 @@ export function PhotoEditorModal({
   const [naturalSize, setNaturalSize] = useState<{ width: number; height: number }>({ width: 0, height: 0 });
   const [containerSize, setContainerSize] = useState<{ width: number; height: number }>({ width: 600, height: 450 });
   const [isLoaded, setIsLoaded] = useState<boolean>(false);
+  const [loadedBlobUrl, setLoadedBlobUrl] = useState<string>('');
 
   // Interaction states
   const [isDragging, setIsDragging] = useState<boolean>(false);
@@ -88,6 +89,33 @@ export function PhotoEditorModal({
       clearTimeout(timer);
     };
   }, [isOpen]);
+
+  // Fetch image as blob URL to guarantee zero canvas tainting on export
+  useEffect(() => {
+    if (!isOpen || !imageUrl) return;
+    let active = true;
+
+    if (imageUrl.startsWith('data:') || imageUrl.startsWith('blob:')) {
+      setLoadedBlobUrl(imageUrl);
+      return;
+    }
+
+    fetch(imageUrl)
+      .then((res) => res.blob())
+      .then((blob) => {
+        if (active) {
+          const localUrl = URL.createObjectURL(blob);
+          setLoadedBlobUrl(localUrl);
+        }
+      })
+      .catch(() => {
+        if (active) setLoadedBlobUrl(imageUrl);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [isOpen, imageUrl]);
 
   // Reset transforms whenever modal opens or new image is provided
   useEffect(() => {
@@ -151,15 +179,36 @@ export function PhotoEditorModal({
     } else if (preset === '3:2') {
       setRatioW(3);
       setRatioH(2);
+    } else if (preset === '9:16') {
+      setRatioW(9);
+      setRatioH(16);
     }
     // auto recenter
     setPan({ x: 0, y: 0 });
   };
 
+  // Magic 1-click Adaptation for vertical / portrait photos
+  const handleAdaptVerticalPhoto = () => {
+    setAspectRatioPreset('16:10');
+    setRatioW(16);
+    setRatioH(10);
+    setBgStyle('blur');
+    setPan({ x: 0, y: 0 });
+    setFineRotate(0);
+    setRotation(0);
+    if (naturalSize.width && naturalSize.height) {
+      const targetRatio = 16 / 10;
+      let fH = maxW / targetRatio;
+      if (fH > maxH) fH = maxH;
+      const fitZoom = Math.min((fH * targetRatio) / naturalSize.width, fH / naturalSize.height);
+      setZoom(fitZoom * 0.98);
+    }
+  };
+
   // One-click Fit or Fill
   const handleAutoFit = () => {
     const { fit } = calcBaseScales();
-    setZoom(fit);
+    setZoom(fit * 0.98);
     setPan({ x: 0, y: 0 });
     setFineRotate(0);
   };
@@ -177,15 +226,17 @@ export function PhotoEditorModal({
     setNaturalSize({ width: img.naturalWidth, height: img.naturalHeight });
     setIsLoaded(true);
 
-    // Initial default: Cover the frame nicely
     const isPortrait = img.naturalHeight > img.naturalWidth;
     const fit = Math.min(frameW / img.naturalWidth, frameH / img.naturalHeight);
     const cover = Math.max(frameW / img.naturalWidth, frameH / img.naturalHeight);
 
-    // If it's a vertical photo, default to Fit with dark background or slight zoom
+    // If it's a vertical photo, auto-adapt into horizontal frame with blurred background sides
     if (isPortrait) {
-      setZoom(fit * 1.05);
-      setBgStyle('dark');
+      setAspectRatioPreset('16:10');
+      setRatioW(16);
+      setRatioH(10);
+      setBgStyle('blur');
+      setZoom(fit * 0.98);
     } else {
       setZoom(cover);
     }
@@ -265,12 +316,40 @@ export function PhotoEditorModal({
 
       // 1. Draw Background
       if (bgStyle === 'blur') {
-        // Draw blurred cover in background
         ctx.save();
-        ctx.filter = 'blur(40px) brightness(0.65)';
-        const coverW = targetW * 1.2;
-        const coverH = targetH * 1.2;
-        ctx.drawImage(img, (targetW - coverW) / 2, (targetH - coverH) / 2, coverW, coverH);
+        const blurW = 80;
+        const blurH = Math.max(1, Math.round(blurW / effectiveRatio));
+        const offCanvas = document.createElement('canvas');
+        offCanvas.width = blurW;
+        offCanvas.height = blurH;
+        const offCtx = offCanvas.getContext('2d');
+        if (offCtx) {
+          const imgRatio = naturalSize.width / naturalSize.height;
+          const frameRatio = targetW / targetH;
+          let sW = naturalSize.width;
+          let sH = naturalSize.height;
+          let sX = 0;
+          let sY = 0;
+          if (imgRatio > frameRatio) {
+            sW = naturalSize.height * frameRatio;
+            sX = (naturalSize.width - sW) / 2;
+          } else {
+            sH = naturalSize.width / frameRatio;
+            sY = (naturalSize.height - sH) / 2;
+          }
+          offCtx.drawImage(img, sX, sY, sW, sH, 0, 0, blurW, blurH);
+          offCtx.fillStyle = 'rgba(0, 0, 0, 0.4)';
+          offCtx.fillRect(0, 0, blurW, blurH);
+
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          if ('filter' in ctx) {
+            try {
+              ctx.filter = 'blur(40px) brightness(0.7)';
+            } catch {}
+          }
+          ctx.drawImage(offCanvas, 0, 0, targetW, targetH);
+        }
         ctx.restore();
       } else if (bgStyle === 'graphite') {
         ctx.fillStyle = '#151E2E';
@@ -404,7 +483,7 @@ export function PhotoEditorModal({
               {bgStyle === 'blur' && (
                 <div
                   className="absolute inset-0 pointer-events-none scale-125 blur-2xl opacity-60 bg-cover bg-center"
-                  style={{ backgroundImage: `url(${imageUrl})` }}
+                  style={{ backgroundImage: `url(${loadedBlobUrl || imageUrl})` }}
                 />
               )}
 
@@ -419,7 +498,7 @@ export function PhotoEditorModal({
               >
                 <img
                   ref={imageRef}
-                  src={imageUrl}
+                  src={loadedBlobUrl || imageUrl}
                   alt="Car preview"
                   crossOrigin="anonymous"
                   onLoad={handleImageLoad}
@@ -483,6 +562,24 @@ export function PhotoEditorModal({
 
           {/* Controls Panel (Right, Col 9-12) */}
           <div className="lg:col-span-4 bg-[#151E2E] border-t lg:border-t-0 lg:border-l border-white/10 p-5 overflow-y-auto space-y-5">
+            {/* Control 0: Magic Vertical Photo Adaptation */}
+            <div className="p-3.5 rounded-2xl bg-gradient-to-r from-[#246BFD]/20 to-indigo-600/20 border border-[#246BFD]/40 space-y-2 shadow-lg">
+              <div className="flex items-center gap-2 text-xs font-black text-white">
+                <Sparkles className="w-4 h-4 text-amber-400 animate-pulse" />
+                <span>1-Клік: Адаптація для вертикальних фото</span>
+              </div>
+              <button
+                type="button"
+                onClick={handleAdaptVerticalPhoto}
+                className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#246BFD] to-indigo-600 hover:from-[#1D58D8] hover:to-indigo-700 text-white text-xs font-black shadow-md shadow-[#246BFD]/30 transition-all flex items-center justify-center gap-2 transform active:scale-95"
+              >
+                <span>Горизонтальний (16:10) + Розмиті боки</span>
+              </button>
+              <p className="text-[10px] text-[#8491A5] leading-tight">
+                Робить вертикальне фото горизонтальним без обрізки авто та заповнює боки стилізованим розмиттям.
+              </p>
+            </div>
+
             {/* Control 1: Fit & Fill Quick Actions */}
             <div className="space-y-2">
               <span className="text-[11px] font-bold text-white uppercase tracking-wider block">
@@ -558,6 +655,7 @@ export function PhotoEditorModal({
                   { id: '4:3', label: '4:3', sub: 'Класичний' },
                   { id: '1:1', label: '1:1', sub: 'Квадрат' },
                   { id: '3:2', label: '3:2', sub: 'Фотокамера' },
+                  { id: '9:16', label: '9:16', sub: 'Вертикальний' },
                   { id: 'free', label: 'Вільний', sub: 'Повзунки' },
                 ].map((preset) => {
                   const isActive = aspectRatioPreset === preset.id;
@@ -581,32 +679,74 @@ export function PhotoEditorModal({
 
               {/* Free format custom sliders */}
               {aspectRatioPreset === 'free' && (
-                <div className="p-3 rounded-xl bg-[#080D18] border border-white/10 space-y-2.5 animate-fadeIn">
-                  <div className="flex items-center justify-between text-xs text-[#8491A5]">
-                    <span>Пропорція ширини:</span>
-                    <span className="font-mono text-white font-bold">{ratioW}</span>
+                <div className="p-3 rounded-xl bg-[#080D18] border border-white/10 space-y-3 animate-fadeIn">
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => { setRatioW(16); setRatioH(9); }}
+                      className="flex-1 py-1 px-2 rounded-lg bg-white/5 hover:bg-white/10 text-[10px] font-semibold text-[#8491A5] hover:text-white"
+                    >
+                      16:9 Гориз.
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setRatioW(1); setRatioH(1); }}
+                      className="flex-1 py-1 px-2 rounded-lg bg-white/5 hover:bg-white/10 text-[10px] font-semibold text-[#8491A5] hover:text-white"
+                    >
+                      1:1 Квадрат
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setRatioW(9); setRatioH(16); }}
+                      className="flex-1 py-1 px-2 rounded-lg bg-white/5 hover:bg-white/10 text-[10px] font-semibold text-[#8491A5] hover:text-white"
+                    >
+                      9:16 Верт.
+                    </button>
                   </div>
-                  <input
-                    type="range"
-                    min="1"
-                    max="21"
-                    value={ratioW}
-                    onChange={(e) => setRatioW(parseInt(e.target.value))}
-                    className="w-full accent-[#246BFD] cursor-pointer h-1.5 bg-[#151E2E] rounded-lg"
-                  />
 
-                  <div className="flex items-center justify-between text-xs text-[#8491A5] pt-1">
-                    <span>Пропорція висоти:</span>
-                    <span className="font-mono text-white font-bold">{ratioH}</span>
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between text-xs text-[#8491A5]">
+                      <span>Ширина (X):</span>
+                      <input
+                        type="number"
+                        min="1"
+                        max="32"
+                        value={ratioW}
+                        onChange={(e) => setRatioW(Math.max(1, parseInt(e.target.value) || 1))}
+                        className="w-12 px-1.5 py-0.5 rounded bg-[#151E2E] border border-white/10 text-white font-mono text-center font-bold"
+                      />
+                    </div>
+                    <input
+                      type="range"
+                      min="1"
+                      max="32"
+                      value={ratioW}
+                      onChange={(e) => setRatioW(parseInt(e.target.value))}
+                      className="w-full accent-[#246BFD] cursor-pointer h-1.5 bg-[#151E2E] rounded-lg"
+                    />
                   </div>
-                  <input
-                    type="range"
-                    min="1"
-                    max="21"
-                    value={ratioH}
-                    onChange={(e) => setRatioH(parseInt(e.target.value))}
-                    className="w-full accent-[#246BFD] cursor-pointer h-1.5 bg-[#151E2E] rounded-lg"
-                  />
+
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between text-xs text-[#8491A5]">
+                      <span>Висота (Y):</span>
+                      <input
+                        type="number"
+                        min="1"
+                        max="32"
+                        value={ratioH}
+                        onChange={(e) => setRatioH(Math.max(1, parseInt(e.target.value) || 1))}
+                        className="w-12 px-1.5 py-0.5 rounded bg-[#151E2E] border border-white/10 text-white font-mono text-center font-bold"
+                      />
+                    </div>
+                    <input
+                      type="range"
+                      min="1"
+                      max="32"
+                      value={ratioH}
+                      onChange={(e) => setRatioH(parseInt(e.target.value))}
+                      className="w-full accent-[#246BFD] cursor-pointer h-1.5 bg-[#151E2E] rounded-lg"
+                    />
+                  </div>
                 </div>
               )}
             </div>

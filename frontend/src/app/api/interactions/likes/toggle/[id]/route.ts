@@ -83,6 +83,7 @@ export async function POST(
         success: true,
         isLiked: true,
         likesCount: currentLikes,
+        count: currentLikes,
         message: 'Лайк поставлено',
       });
     }

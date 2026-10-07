@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabaseServer';
+import { verifyToken } from '@/lib/jwt';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,19 +43,23 @@ export async function GET(req: NextRequest) {
       query = query.eq('status', 'PUBLISHED');
     }
 
-    // Resolve Brand filter (can be slug like 'bmw' or ID like 'brand_bmw')
+    // Resolve Brand filter (can be slug like 'audi' or ID like 'brand_audi')
     if (brandParam) {
       if (brandParam.startsWith('brand_')) {
         query = query.eq('brandId', brandParam);
       } else {
+        const cleanBrand = brandParam.trim().toLowerCase();
         const { data: bRecord } = await supabase
           .from('Brand')
           .select('id')
-          .or(`slug.eq.${brandParam},name.ilike.${brandParam}`)
+          .or(`slug.ilike.${cleanBrand},name.ilike.${cleanBrand}`)
           .maybeSingle();
 
         if (bRecord) {
           query = query.eq('brandId', bRecord.id);
+        } else {
+          // Explicitly filter to non-existent ID so 0 results are returned instead of all
+          query = query.eq('brandId', 'nonexistent_brand');
         }
       }
     }
@@ -64,14 +69,17 @@ export async function GET(req: NextRequest) {
       if (modelParam.startsWith('mod_')) {
         query = query.eq('modelId', modelParam);
       } else {
+        const cleanModel = modelParam.trim().toLowerCase();
         const { data: mRecord } = await supabase
           .from('Model')
           .select('id')
-          .or(`slug.eq.${modelParam},name.ilike.${modelParam}`)
+          .or(`slug.ilike.${cleanModel},name.ilike.${cleanModel}`)
           .maybeSingle();
 
         if (mRecord) {
           query = query.eq('modelId', mRecord.id);
+        } else {
+          query = query.eq('modelId', 'nonexistent_model');
         }
       }
     }
@@ -118,10 +126,34 @@ export async function GET(req: NextRequest) {
     const total = count || 0;
     const totalPages = Math.ceil(total / limit) || 1;
 
+    // Check if requester is admin
+    let isAdmin = false;
+    const authHeader = req.headers.get('authorization');
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      const decoded = verifyToken(authHeader.substring(7));
+      if (decoded && decoded.id) {
+        const { data: u } = await supabase.from('User').select('role').eq('id', decoded.id).maybeSingle();
+        if (u?.role === 'ADMIN') isAdmin = true;
+      }
+    }
+
+    // Load site public stats visibility settings
+    const { data: siteSettings } = await supabase.from('SiteSettings').select('showViewsToPublic, showLikesToPublic').maybeSingle();
+    const showViews = isAdmin || Boolean(siteSettings?.showViewsToPublic);
+    const showLikes = isAdmin || Boolean(siteSettings?.showLikesToPublic);
+
+    const formattedListings = (listings || []).map((car: any) => ({
+      ...car,
+      viewsCount: showViews ? car.viewsCount : null,
+      viewersNow: showViews ? car.viewersNow : null,
+      likesCount: showLikes ? car.likesCount : null,
+      favoritesCount: showLikes ? car.favoritesCount : null,
+    }));
+
     return NextResponse.json({
       success: true,
-      listings: listings || [],
-      items: listings || [],
+      listings: formattedListings,
+      items: formattedListings,
       total,
       pagination: {
         total,

@@ -51,7 +51,11 @@ export async function GET(req: NextRequest) {
       ...u,
       profile: Array.isArray(u.profile) ? u.profile[0] : u.profile,
       submissionsCount: Array.isArray(u.submissions) ? u.submissions.length : 0,
-      sellingCars: u.submissions || [],
+      sellingCars: (u.submissions || []).map((s: any) => ({
+        ...s,
+        title: `${s.brand || ''} ${s.model || ''} (${s.year || ''})`.trim() || s.title || 'Автомобіль',
+        price: s.price || s.expectedPrice || 0,
+      })),
     }));
 
     const sellersCount = formatted.filter((u) => u.submissionsCount > 0).length;

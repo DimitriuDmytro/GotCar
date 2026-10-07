@@ -72,7 +72,8 @@ export default function AdminUsersPage() {
         return;
       }
       // Create new conversation with this user
-      const userName = user.profile?.firstName ? `${user.profile.firstName} ${user.profile.lastName || ''}`.trim() : user.email;
+      const prof = Array.isArray(user.profile) ? user.profile[0] : user.profile;
+      const userName = prof?.firstName ? `${prof.firstName} ${prof.lastName || ''}`.trim() : (prof?.name || user.email);
       const res = await api.createConversation({
         targetUserId: user.id,
         subject: `Діалог з ${userName}`,
@@ -297,7 +298,7 @@ export default function AdminUsersPage() {
                                     className="font-bold text-white hover:text-amber-300 truncate"
                                     title="Перейти до заявки в CRM"
                                   >
-                                    {c.title}
+                                    {c.title || `${c.brand || ''} ${c.model || ''} (${c.year || ''})`.trim() || 'Автомобіль'}
                                   </Link>
                                 </div>
                                 <span className="text-emerald-400 font-mono font-black shrink-0 text-[11px]">

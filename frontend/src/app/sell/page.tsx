@@ -20,11 +20,13 @@ import {
   Layers,
   AlertTriangle,
   Info,
+  Crop,
 } from 'lucide-react';
 import { InstagramIcon } from '@/components/common/Icons';
 import { api } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { CAR_FEATURE_CATEGORIES } from '@/lib/carOptions';
+import { PhotoEditorModal } from '@/components/common/PhotoEditorModal';
 
 export default function SellPage() {
   const { user } = useAuth();
@@ -117,6 +119,7 @@ export default function SellPage() {
   // 9. Additional description & Photos
   const [description, setDescription] = useState('');
   const [photosList, setPhotosList] = useState<string[]>([]);
+  const [editingPhotoIdx, setEditingPhotoIdx] = useState<number | null>(null);
 
   // Page interaction states
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -1387,8 +1390,16 @@ export default function SellPage() {
                       <img src={url} alt="" className="w-full h-full object-cover" />
                       <button
                         type="button"
+                        onClick={() => setEditingPhotoIdx(idx)}
+                        className="absolute top-1 left-1 p-1 rounded-full bg-black/75 hover:bg-[#246BFD] text-white transition-colors z-10"
+                        title="Редагувати / Кадрувати фото"
+                      >
+                        <Crop className="w-3 h-3" />
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => handleRemovePhoto(idx)}
-                        className="absolute top-1 right-1 p-1 rounded-full bg-black/75 hover:bg-rose-600 text-white transition-colors"
+                        className="absolute top-1 right-1 p-1 rounded-full bg-black/75 hover:bg-rose-600 text-white transition-colors z-10"
                         title="Видалити фото"
                       >
                         <X className="w-3 h-3" />
@@ -1401,6 +1412,21 @@ export default function SellPage() {
                     </div>
                   ))}
                 </div>
+              )}
+
+              {/* Photo Editor Modal for client submission */}
+              {editingPhotoIdx !== null && photosList[editingPhotoIdx] && (
+                <PhotoEditorModal
+                  isOpen={editingPhotoIdx !== null}
+                  imageUrl={photosList[editingPhotoIdx]}
+                  onClose={() => setEditingPhotoIdx(null)}
+                  onSave={(newUrl) => {
+                    setPhotosList((prev) =>
+                      prev.map((p, i) => (i === editingPhotoIdx ? newUrl : p))
+                    );
+                    setEditingPhotoIdx(null);
+                  }}
+                />
               )}
             </div>
 

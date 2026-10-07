@@ -16,17 +16,34 @@ import { getSocket } from '@/lib/socket';
 import { useAuth } from '@/context/AuthContext';
 import { formatVehicleTitle } from '@/components/common/VehicleTitle';
 
+function formatChatTime(dateStr?: string | null): string {
+  if (!dateStr) return '';
+  try {
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return '';
+    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  } catch {
+    return '';
+  }
+}
+
 function MessagesContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const urlConvId = searchParams.get('convId');
   const { user, openAuthModal, isAdmin } = useAuth();
 
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
   useEffect(() => {
     if (isAdmin) {
-      router.replace('/admin/messages');
+      router.replace(urlConvId ? `/admin/messages?convId=${urlConvId}` : '/admin/messages');
     }
-  }, [isAdmin, router]);
+  }, [isAdmin, router, urlConvId]);
 
   const [conversations, setConversations] = useState<any[]>([]);
   const [activeConv, setActiveConv] = useState<any>(null);
@@ -334,7 +351,7 @@ function MessagesContent() {
                           {conv.subject || 'Підтримка GotCar'}
                         </span>
                         <span className="text-[10px] text-[#8491A5]">
-                          {conv.lastMessageAt ? new Date(conv.lastMessageAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
+                          {isMounted && conv.lastMessageAt ? formatChatTime(conv.lastMessageAt) : ''}
                         </span>
                       </div>
                       <p className="text-xs text-[#8491A5] truncate mt-0.5">
@@ -406,7 +423,7 @@ function MessagesContent() {
                             </span>
                           )}
                           <span>•</span>
-                          <span>{new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                          <span>{isMounted ? formatChatTime(m.createdAt) : ''}</span>
                         </div>
 
                         <div

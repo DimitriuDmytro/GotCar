@@ -101,7 +101,8 @@ export function VehicleCard({ car }: VehicleCardProps) {
       const res = await api.toggleLike(car.id);
       if (res.success) {
         setIsLiked(res.isLiked);
-        setLikesCount(res.count);
+        if (res.count !== undefined) setLikesCount(res.count);
+        else if (res.likesCount !== undefined) setLikesCount(res.likesCount);
       }
     } catch (err) {
       console.error('Like toggle error', err);
