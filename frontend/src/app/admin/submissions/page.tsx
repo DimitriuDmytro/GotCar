@@ -274,65 +274,78 @@ function AdminSubmissionsContent() {
 
   const [isConvertingId, setIsConvertingId] = useState<string | null>(null);
 
-  const handleConvertToListing = async (id: string, existingListingId?: string | null) => {
+  const handleConvertToListing = async (subOrId: any, existingListingId?: string | null) => {
+    let sub = typeof subOrId === 'object' && subOrId !== null ? subOrId : submissions.find((s) => s.id === subOrId);
+    const id = typeof subOrId === 'string' ? subOrId : subOrId?.id;
+    const targetListingId = sub?.createdListingId || existingListingId;
+
+    setSelectedSubDetails(null);
+
     // If the submission already has an active listing, jump straight to editing it!
-    if (existingListingId) {
-      router.push(`/admin/listings/${existingListingId}`);
+    if (targetListingId) {
+      window.location.href = `/admin/listings/${targetListingId}`;
       return;
     }
 
-    setIsConvertingId(id);
-    try {
-      const res = await api.adminConvertSubmission(id);
-      if (res.success) {
-        if (res.existingListingId) {
-          router.push(`/admin/listings/${res.existingListingId}`);
-          return;
+    if (!sub && id) {
+      setIsConvertingId(id);
+      try {
+        const res = await api.adminGetSubmissionById(id);
+        if (res.success && res.submission) {
+          sub = res.submission;
         }
-
-        if (res.draft) {
-          const d = res.draft;
-          const q = new URLSearchParams({
-            submissionId: d.submissionId || id,
-            brandId: d.brandId || '',
-            brandName: d.brandName || '',
-            modelId: d.modelId || '',
-            modelName: d.modelName || '',
-            year: String(d.year || ''),
-            mileage: String(d.mileage || ''),
-            priceUsd: String(d.priceUsd || ''),
-            city: d.city || '',
-            region: d.region || '',
-            vin: d.vin || '',
-            color: d.color || '',
-            bodyType: d.bodyType || '',
-            fuelType: d.fuelType || '',
-            engineType: d.engineType || '',
-            engineVolume: String(d.engineVolume || ''),
-            enginePower: String(d.enginePower || ''),
-            gearbox: d.gearbox || '',
-            driveType: d.driveType || '',
-            condition: d.condition || '',
-            originCountry: d.originCountry || '',
-            technicalCondition: d.technicalCondition || '',
-            hasAccident: String(Boolean(d.hasAccident)),
-            accidentDescription: d.accidentDescription || '',
-            description: d.description || '',
-            photos: JSON.stringify(d.photos || []),
-          });
-          router.push(`/admin/listings/create?${q.toString()}`);
-          return;
-        }
-      }
-      alert(res?.message || 'Помилка підготовки форми для заявки.');
-    } catch (e: any) {
-      alert(e.message || 'Помилка конвертації заявки.');
-    } finally {
+      } catch {}
       setIsConvertingId(null);
+    }
+
+    if (sub) {
+      let sp: any = sub.parsedSpecs || {};
+      if (!sp && sub.specs) {
+        try {
+          sp = typeof sub.specs === 'string' ? JSON.parse(sub.specs) : sub.specs;
+        } catch {}
+      }
+
+      const photos = sub.parsedPhotos || [];
+
+      const q = new URLSearchParams({
+        submissionId: sub.id,
+        brandName: sub.brand || '',
+        modelName: sub.model || '',
+        year: String(sub.year || ''),
+        mileage: String(sub.mileage || ''),
+        priceUsd: String(sub.price || ''),
+        city: sub.city || '',
+        region: sub.region || sp.region || '',
+        vin: sub.vin || '',
+        color: sp.color || sub.color || '',
+        bodyType: sp.bodyType || sub.bodyType || '',
+        fuelType: sp.fuelType || sub.fuelType || '',
+        engineType: sp.engineType || '',
+        engineVolume: String(sp.engineVolume || ''),
+        enginePower: String(sp.enginePower || ''),
+        enginePowerKw: String(sp.enginePowerKw || ''),
+        gearbox: sp.gearbox || sub.gearbox || '',
+        driveType: sp.driveType || '',
+        condition: sp.condition || '',
+        originCountry: sp.originCountry || '',
+        technicalCondition: sp.technicalCondition || '',
+        hasAccident: String(Boolean(sp.hasAccident || sub.hasAccident)),
+        accidentDescription: sp.accidentDescription || sub.accidentDescription || '',
+        description: sub.description || '',
+        photos: JSON.stringify(photos),
+      });
+
+      window.location.href = `/admin/listings/create?${q.toString()}`;
+      return;
+    }
+
+    if (id) {
+      window.location.href = `/admin/listings/create?submissionId=${id}`;
     }
   };
 
-  const handlePhotoEditedInSubmission = (newUrl: string) => {
+  const handlePhotoEditedInSubmission = async (newUrl: string) => {
     if (!editingPhotoModal) return;
     const { sub, photoIdx } = editingPhotoModal;
     const currentPhotos: string[] = sub.parsedPhotos || [];
@@ -346,6 +359,13 @@ function AdminSubmissionsContent() {
       setSelectedSubDetails((prev: any) => ({ ...prev, parsedPhotos: updatedPhotos, photos: JSON.stringify(updatedPhotos) }));
     }
     setEditingPhotoModal(null);
+
+    // Save to Supabase immediately so the edited photo is persisted
+    try {
+      await api.adminUpdateSubmission(sub.id, { photos: JSON.stringify(updatedPhotos) });
+    } catch (e) {
+      console.error('Failed to save edited photo to DB:', e);
+    }
   };
 
   // Drag and drop handlers
@@ -840,7 +860,7 @@ function AdminSubmissionsContent() {
                                 <button
                                   type="button"
                                   disabled={isConvertingId === sub.id}
-                                  onClick={() => handleConvertToListing(sub.id, sub.createdListingId)}
+                                  onClick={() => handleConvertToListing(sub)}
                                   className="p-2 rounded-xl bg-white/5 hover:bg-[#246BFD] text-[#8491A5] hover:text-white transition-colors disabled:opacity-50"
                                   title="Налаштувати оголошення на сайті"
                                 >
@@ -1241,7 +1261,7 @@ function AdminSubmissionsContent() {
 
                           <button
                             disabled={isConvertingId === sub.id}
-                            onClick={() => handleConvertToListing(sub.id, sub.createdListingId)}
+                            onClick={() => handleConvertToListing(sub)}
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold transition-all border border-white/10 disabled:opacity-50"
                             title="Відкрити форму редагування оголошення"
                           >
@@ -1752,7 +1772,7 @@ function AdminSubmissionsContent() {
                 <button
                   type="button"
                   disabled={isConvertingId === selectedSubDetails.id}
-                  onClick={() => handleConvertToListing(selectedSubDetails.id, selectedSubDetails.createdListingId)}
+                  onClick={() => handleConvertToListing(selectedSubDetails)}
                   className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-[#246BFD]/20 hover:bg-[#246BFD]/30 text-[#246BFD] border border-[#246BFD]/40 text-xs font-bold transition-all flex items-center justify-center gap-1.5 disabled:opacity-50"
                   title="Відкрити форму зі всіма даними та фото для доналаштування"
                 >

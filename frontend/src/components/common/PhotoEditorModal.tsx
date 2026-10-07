@@ -30,7 +30,7 @@ interface PhotoEditorModalProps {
   onSave: (newUrl: string) => void;
 }
 
-type AspectRatioPreset = '16:9' | '16:10' | '4:3' | '1:1' | '3:2' | '9:16' | 'free';
+type AspectRatioPreset = '16:9' | '16:10' | '4:3' | '3:2' | '1:1' | '3:4' | '9:16' | 'free';
 
 export function PhotoEditorModal({
   isOpen,
@@ -128,7 +128,7 @@ export function PhotoEditorModal({
       setAspectRatioPreset('16:10');
       setRatioW(16);
       setRatioH(10);
-      setBgStyle('dark');
+      setBgStyle('blur');
       setIsLoaded(false);
     }
   }, [isOpen, imageUrl]);
@@ -173,18 +173,36 @@ export function PhotoEditorModal({
     } else if (preset === '4:3') {
       setRatioW(4);
       setRatioH(3);
-    } else if (preset === '1:1') {
-      setRatioW(1);
-      setRatioH(1);
     } else if (preset === '3:2') {
       setRatioW(3);
       setRatioH(2);
+    } else if (preset === '1:1') {
+      setRatioW(1);
+      setRatioH(1);
+    } else if (preset === '3:4') {
+      setRatioW(3);
+      setRatioH(4);
     } else if (preset === '9:16') {
       setRatioW(9);
       setRatioH(16);
     }
     // auto recenter
     setPan({ x: 0, y: 0 });
+  };
+
+  // Swap orientation (horizontal <-> vertical)
+  const handleSwapOrientation = () => {
+    const newW = ratioH;
+    const newH = ratioW;
+    setRatioW(newW);
+    setRatioH(newH);
+    setPan({ x: 0, y: 0 });
+
+    if (aspectRatioPreset === '16:9') setAspectRatioPreset('9:16');
+    else if (aspectRatioPreset === '9:16') setAspectRatioPreset('16:9');
+    else if (aspectRatioPreset === '4:3') setAspectRatioPreset('3:4');
+    else if (aspectRatioPreset === '3:4') setAspectRatioPreset('4:3');
+    else setAspectRatioPreset('free');
   };
 
   // Magic 1-click Adaptation for vertical / portrait photos
@@ -203,6 +221,24 @@ export function PhotoEditorModal({
       const fitZoom = Math.min((fH * targetRatio) / naturalSize.width, fH / naturalSize.height);
       setZoom(fitZoom * 0.98);
     }
+  };
+
+  // Fit image to frame height (especially useful for vertical car photos)
+  const handleFitHeight = () => {
+    if (!naturalSize.height) return;
+    const isRotated90 = (rotation / 90) % 2 !== 0;
+    const effImgH = isRotated90 ? naturalSize.width : naturalSize.height;
+    setZoom((frameH / effImgH) * 0.98);
+    setPan({ x: 0, y: 0 });
+  };
+
+  // Fit image to frame width
+  const handleFitWidth = () => {
+    if (!naturalSize.width) return;
+    const isRotated90 = (rotation / 90) % 2 !== 0;
+    const effImgW = isRotated90 ? naturalSize.height : naturalSize.width;
+    setZoom(frameW / effImgW);
+    setPan({ x: 0, y: 0 });
   };
 
   // One-click Fit or Fill
@@ -317,39 +353,59 @@ export function PhotoEditorModal({
       // 1. Draw Background
       if (bgStyle === 'blur') {
         ctx.save();
-        const blurW = 80;
-        const blurH = Math.max(1, Math.round(blurW / effectiveRatio));
-        const offCanvas = document.createElement('canvas');
-        offCanvas.width = blurW;
-        offCanvas.height = blurH;
-        const offCtx = offCanvas.getContext('2d');
-        if (offCtx) {
-          const imgRatio = naturalSize.width / naturalSize.height;
-          const frameRatio = targetW / targetH;
-          let sW = naturalSize.width;
-          let sH = naturalSize.height;
-          let sX = 0;
-          let sY = 0;
-          if (imgRatio > frameRatio) {
-            sW = naturalSize.height * frameRatio;
-            sX = (naturalSize.width - sW) / 2;
-          } else {
-            sH = naturalSize.width / frameRatio;
-            sY = (naturalSize.height - sH) / 2;
-          }
-          offCtx.drawImage(img, sX, sY, sW, sH, 0, 0, blurW, blurH);
-          offCtx.fillStyle = 'rgba(0, 0, 0, 0.4)';
-          offCtx.fillRect(0, 0, blurW, blurH);
-
-          ctx.imageSmoothingEnabled = true;
-          ctx.imageSmoothingQuality = 'high';
-          if ('filter' in ctx) {
-            try {
-              ctx.filter = 'blur(40px) brightness(0.7)';
-            } catch {}
-          }
-          ctx.drawImage(offCanvas, 0, 0, targetW, targetH);
+        const imgRatio = naturalSize.width / naturalSize.height;
+        const frameRatio = targetW / targetH;
+        let sW = naturalSize.width;
+        let sH = naturalSize.height;
+        let sX = 0;
+        let sY = 0;
+        if (imgRatio > frameRatio) {
+          sW = naturalSize.height * frameRatio;
+          sX = (naturalSize.width - sW) / 2;
+        } else {
+          sH = naturalSize.width / frameRatio;
+          sY = (naturalSize.height - sH) / 2;
         }
+
+        // Two-step bilinear downscale + upscale for reliable 100% cross-browser blur
+        const lowW = 64;
+        const lowH = Math.max(1, Math.round(lowW / frameRatio));
+        const c1 = document.createElement('canvas');
+        c1.width = lowW;
+        c1.height = lowH;
+        const ctx1 = c1.getContext('2d');
+        if (ctx1) {
+          ctx1.imageSmoothingEnabled = true;
+          ctx1.drawImage(img, sX, sY, sW, sH, 0, 0, lowW, lowH);
+
+          const midW = 256;
+          const midH = Math.max(1, Math.round(midW / frameRatio));
+          const c2 = document.createElement('canvas');
+          c2.width = midW;
+          c2.height = midH;
+          const ctx2 = c2.getContext('2d');
+          if (ctx2) {
+            ctx2.imageSmoothingEnabled = true;
+            ctx2.drawImage(c1, 0, 0, midW, midH);
+
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            if ('filter' in ctx) {
+              try {
+                ctx.filter = 'blur(35px) brightness(0.65)';
+              } catch {}
+            }
+            ctx.drawImage(c2, 0, 0, targetW, targetH);
+          } else {
+            ctx.drawImage(c1, 0, 0, targetW, targetH);
+          }
+        } else {
+          ctx.drawImage(img, sX, sY, sW, sH, 0, 0, targetW, targetH);
+        }
+
+        // Dark overlay so center photo pops with high contrast
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+        ctx.fillRect(0, 0, targetW, targetH);
         ctx.restore();
       } else if (bgStyle === 'graphite') {
         ctx.fillStyle = '#151E2E';
@@ -564,42 +620,67 @@ export function PhotoEditorModal({
           <div className="lg:col-span-4 bg-[#151E2E] border-t lg:border-t-0 lg:border-l border-white/10 p-5 overflow-y-auto space-y-5">
             {/* Control 0: Magic Vertical Photo Adaptation */}
             <div className="p-3.5 rounded-2xl bg-gradient-to-r from-[#246BFD]/20 to-indigo-600/20 border border-[#246BFD]/40 space-y-2 shadow-lg">
-              <div className="flex items-center gap-2 text-xs font-black text-white">
-                <Sparkles className="w-4 h-4 text-amber-400 animate-pulse" />
-                <span>1-Клік: Адаптація для вертикальних фото</span>
+              <div className="flex items-center justify-between text-xs font-black text-white">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-amber-400 animate-pulse" />
+                  <span>1-Клік: Адаптація книжкового фото</span>
+                </div>
+                <span className="text-[10px] font-bold text-amber-300 bg-amber-400/20 px-2 py-0.5 rounded-full border border-amber-400/30">
+                  Для сайту
+                </span>
               </div>
               <button
                 type="button"
                 onClick={handleAdaptVerticalPhoto}
                 className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#246BFD] to-indigo-600 hover:from-[#1D58D8] hover:to-indigo-700 text-white text-xs font-black shadow-md shadow-[#246BFD]/30 transition-all flex items-center justify-center gap-2 transform active:scale-95"
               >
-                <span>Горизонтальний (16:10) + Розмиті боки</span>
+                <span>↔️ Горизонтальний (16:10) + Блюр боків</span>
               </button>
               <p className="text-[10px] text-[#8491A5] leading-tight">
-                Робить вертикальне фото горизонтальним без обрізки авто та заповнює боки стилізованим розмиттям.
+                Робить вертикальне фото горизонтальним без обрізки авто та заповнює бокові поля стилізованим розмиттям.
               </p>
             </div>
 
             {/* Control 1: Fit & Fill Quick Actions */}
             <div className="space-y-2">
               <span className="text-[11px] font-bold text-white uppercase tracking-wider block">
-                Автоматичне центрування
+                Розміщення та підгонка авто в кадрі
               </span>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
-                  onClick={handleAutoFit}
-                  className="py-2.5 px-3 rounded-xl bg-[#080D18] hover:bg-[#246BFD]/20 hover:border-[#246BFD]/40 border border-white/10 text-xs font-bold text-white transition-all flex items-center justify-center gap-2 group"
+                  onClick={handleFitHeight}
+                  className="py-2 px-2.5 rounded-xl bg-[#080D18] hover:bg-[#246BFD]/20 hover:border-[#246BFD]/40 border border-white/10 text-xs font-bold text-white transition-all flex items-center justify-center gap-1.5 group"
+                  title="Вмістити висоту авто у кадр (ідеально для книжкових фото)"
                 >
-                  <Minimize2 className="w-4 h-4 text-[#246BFD] group-hover:scale-110 transition-transform" />
-                  <span>Вмістити все авто</span>
+                  <Minimize2 className="w-3.5 h-3.5 text-[#246BFD]" />
+                  <span>↕️ За висотою</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleFitWidth}
+                  className="py-2 px-2.5 rounded-xl bg-[#080D18] hover:bg-[#246BFD]/20 hover:border-[#246BFD]/40 border border-white/10 text-xs font-bold text-white transition-all flex items-center justify-center gap-1.5 group"
+                  title="Розтягнути по ширині кадру"
+                >
+                  <Maximize2 className="w-3.5 h-3.5 text-[#246BFD]" />
+                  <span>↔️ За шириною</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleAutoFit}
+                  className="py-2 px-2.5 rounded-xl bg-[#080D18] hover:bg-[#246BFD]/20 hover:border-[#246BFD]/40 border border-white/10 text-xs font-bold text-white transition-all flex items-center justify-center gap-1.5 group"
+                  title="Вмістити все авто повністю"
+                >
+                  <Minimize2 className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>Вмістити все</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleAutoFill}
-                  className="py-2.5 px-3 rounded-xl bg-[#080D18] hover:bg-[#246BFD]/20 hover:border-[#246BFD]/40 border border-white/10 text-xs font-bold text-white transition-all flex items-center justify-center gap-2 group"
+                  className="py-2 px-2.5 rounded-xl bg-[#080D18] hover:bg-[#246BFD]/20 hover:border-[#246BFD]/40 border border-white/10 text-xs font-bold text-white transition-all flex items-center justify-center gap-1.5 group"
+                  title="Заповнити весь кадр без полів"
                 >
-                  <Maximize2 className="w-4 h-4 text-[#246BFD] group-hover:scale-110 transition-transform" />
+                  <Maximize2 className="w-3.5 h-3.5 text-amber-400" />
                   <span>Заповнити кадр</span>
                 </button>
               </div>
@@ -610,7 +691,7 @@ export function PhotoEditorModal({
               <div className="flex items-center justify-between text-xs">
                 <span className="font-bold text-white flex items-center gap-1.5">
                   <ZoomIn className="w-3.5 h-3.5 text-[#246BFD]" />
-                  <span>Зближення / Віддалення</span>
+                  <span>Масштаб фото (Зум)</span>
                 </span>
                 <span className="font-mono text-[#246BFD] font-bold">
                   {Math.round(zoom * 100)}%
@@ -645,48 +726,100 @@ export function PhotoEditorModal({
 
             {/* Control 3: Aspect Ratio Formats */}
             <div className="space-y-2.5 pt-2 border-t border-white/5">
-              <span className="text-[11px] font-bold text-white uppercase tracking-wider block">
-                Формат та пропорції кадру
-              </span>
-              <div className="grid grid-cols-3 gap-2">
-                {[
-                  { id: '16:10', label: '16:10', sub: 'Картка авто' },
-                  { id: '16:9', label: '16:9', sub: 'Широкий' },
-                  { id: '4:3', label: '4:3', sub: 'Класичний' },
-                  { id: '1:1', label: '1:1', sub: 'Квадрат' },
-                  { id: '3:2', label: '3:2', sub: 'Фотокамера' },
-                  { id: '9:16', label: '9:16', sub: 'Вертикальний' },
-                  { id: 'free', label: 'Вільний', sub: 'Повзунки' },
-                ].map((preset) => {
-                  const isActive = aspectRatioPreset === preset.id;
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      onClick={() => handleSelectPreset(preset.id as AspectRatioPreset)}
-                      className={`p-2.5 rounded-xl border text-left transition-all ${
-                        isActive
-                          ? 'border-[#246BFD] bg-[#246BFD]/20 text-white shadow-sm shadow-[#246BFD]/30'
-                          : 'border-white/5 bg-[#080D18] text-[#8491A5] hover:border-white/10 hover:text-white'
-                      }`}
-                    >
-                      <div className="font-bold text-xs">{preset.label}</div>
-                      <div className="text-[9px] opacity-75">{preset.sub}</div>
-                    </button>
-                  );
-                })}
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold text-white uppercase tracking-wider block">
+                  Формат та пропорції кадру
+                </span>
+                <button
+                  type="button"
+                  onClick={handleSwapOrientation}
+                  className="text-[10px] font-bold text-[#246BFD] hover:text-white px-2 py-1 rounded-lg bg-[#246BFD]/10 hover:bg-[#246BFD]/20 border border-[#246BFD]/30 transition-all flex items-center gap-1"
+                  title="Поміняти ширину та висоту місцями"
+                >
+                  <RefreshCw className="w-3 h-3" />
+                  <span>Ширина ↔ Висота</span>
+                </button>
+              </div>
+
+              {/* Group A: Horizontal Formats */}
+              <div className="space-y-1.5">
+                <span className="text-[10px] font-semibold text-[#8491A5] block">
+                  ↔️ Горизонтальні (для сайту та карток GotCar):
+                </span>
+                <div className="grid grid-cols-2 gap-2">
+                  {[
+                    { id: '16:10', label: '16:10', sub: 'Картка GotCar ⭐' },
+                    { id: '16:9', label: '16:9', sub: 'Широкий екран' },
+                    { id: '4:3', label: '4:3', sub: 'Класичний альбом' },
+                    { id: '3:2', label: '3:2', sub: 'Фотокамера' },
+                  ].map((preset) => {
+                    const isActive = aspectRatioPreset === preset.id;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => handleSelectPreset(preset.id as AspectRatioPreset)}
+                        className={`p-2 rounded-xl border text-left transition-all ${
+                          isActive
+                            ? 'border-[#246BFD] bg-[#246BFD]/20 text-white shadow-sm shadow-[#246BFD]/30'
+                            : 'border-white/5 bg-[#080D18] text-[#8491A5] hover:border-white/10 hover:text-white'
+                        }`}
+                      >
+                        <div className="font-bold text-xs">{preset.label}</div>
+                        <div className="text-[9px] opacity-75">{preset.sub}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Group B: Square & Vertical Formats */}
+              <div className="space-y-1.5 pt-1">
+                <span className="text-[10px] font-semibold text-[#8491A5] block">
+                  ↕️ Інші формати:
+                </span>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {[
+                    { id: '1:1', label: '1:1', sub: 'Квадрат' },
+                    { id: '3:4', label: '3:4', sub: 'Портрет' },
+                    { id: '9:16', label: '9:16', sub: 'Stories' },
+                    { id: 'free', label: 'Вільний', sub: 'Повзунки' },
+                  ].map((preset) => {
+                    const isActive = aspectRatioPreset === preset.id;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => handleSelectPreset(preset.id as AspectRatioPreset)}
+                        className={`p-1.5 rounded-xl border text-center transition-all ${
+                          isActive
+                            ? 'border-[#246BFD] bg-[#246BFD]/20 text-white shadow-sm shadow-[#246BFD]/30'
+                            : 'border-white/5 bg-[#080D18] text-[#8491A5] hover:border-white/10 hover:text-white'
+                        }`}
+                      >
+                        <div className="font-bold text-[11px]">{preset.label}</div>
+                        <div className="text-[8px] opacity-75 truncate">{preset.sub}</div>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               {/* Free format custom sliders */}
               {aspectRatioPreset === 'free' && (
                 <div className="p-3 rounded-xl bg-[#080D18] border border-white/10 space-y-3 animate-fadeIn">
+                  <div className="flex items-center justify-between text-[11px] text-[#8491A5]">
+                    <span>Пропорція кадру:</span>
+                    <strong className="text-white font-mono">{ratioW} : {ratioH} ({effectiveRatio.toFixed(2)})</strong>
+                  </div>
+
                   <div className="flex gap-2">
                     <button
                       type="button"
-                      onClick={() => { setRatioW(16); setRatioH(9); }}
+                      onClick={() => { setRatioW(16); setRatioH(10); }}
                       className="flex-1 py-1 px-2 rounded-lg bg-white/5 hover:bg-white/10 text-[10px] font-semibold text-[#8491A5] hover:text-white"
                     >
-                      16:9 Гориз.
+                      16:10 Гориз.
                     </button>
                     <button
                       type="button"
@@ -697,16 +830,16 @@ export function PhotoEditorModal({
                     </button>
                     <button
                       type="button"
-                      onClick={() => { setRatioW(9); setRatioH(16); }}
+                      onClick={() => { setRatioW(10); setRatioH(16); }}
                       className="flex-1 py-1 px-2 rounded-lg bg-white/5 hover:bg-white/10 text-[10px] font-semibold text-[#8491A5] hover:text-white"
                     >
-                      9:16 Верт.
+                      10:16 Верт.
                     </button>
                   </div>
 
                   <div className="space-y-1">
                     <div className="flex items-center justify-between text-xs text-[#8491A5]">
-                      <span>Ширина (X):</span>
+                      <span>Ширина кадру (X):</span>
                       <input
                         type="number"
                         min="1"
@@ -728,7 +861,7 @@ export function PhotoEditorModal({
 
                   <div className="space-y-1">
                     <div className="flex items-center justify-between text-xs text-[#8491A5]">
-                      <span>Висота (Y):</span>
+                      <span>Висота кадру (Y):</span>
                       <input
                         type="number"
                         min="1"
@@ -758,8 +891,8 @@ export function PhotoEditorModal({
               </span>
               <div className="grid grid-cols-3 gap-2">
                 {[
+                  { id: 'blur', label: '✨ Розмиття', desc: 'Авто-блюр (Топ)' },
                   { id: 'dark', label: 'Темний', desc: '#080D18' },
-                  { id: 'blur', label: 'Розмиття', desc: 'Авто-блюр' },
                   { id: 'graphite', label: 'Графіт', desc: '#151E2E' },
                 ].map((b) => (
                   <button

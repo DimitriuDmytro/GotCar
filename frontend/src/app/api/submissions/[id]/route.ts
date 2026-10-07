@@ -56,6 +56,55 @@ export async function GET(
 }
 
 
+export async function PATCH(
+  req: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const supabase = getSupabaseAdmin();
+    const body = await req.json();
+
+    const { data: updatedSub, error: updateError } = await supabase
+      .from('VehicleSubmissionRequest')
+      .update(body)
+      .eq('id', params.id)
+      .select('*')
+      .single();
+
+    if (updateError) throw updateError;
+
+    // If photos were updated and the submission already has an active listing, sync photos to ListingPhoto!
+    if (body.photos && updatedSub?.createdListingId) {
+      let photosArr: string[] = [];
+      if (typeof body.photos === 'string') {
+        try {
+          photosArr = JSON.parse(body.photos);
+        } catch {
+          photosArr = [];
+        }
+      } else if (Array.isArray(body.photos)) {
+        photosArr = body.photos;
+      }
+
+      if (photosArr.length > 0) {
+        await supabase.from('ListingPhoto').delete().eq('listingId', updatedSub.createdListingId);
+        const newListingPhotos = photosArr.map((url: string, index: number) => ({
+          id: 'photo_' + Math.random().toString(36).substring(2, 10),
+          listingId: updatedSub.createdListingId,
+          url,
+          isMain: index === 0,
+          order: index,
+        }));
+        await supabase.from('ListingPhoto').insert(newListingPhotos);
+      }
+    }
+
+    return NextResponse.json({ success: true, submission: updatedSub });
+  } catch (error: any) {
+    return NextResponse.json({ success: false, message: error.message }, { status: 500 });
+  }
+}
+
 export async function DELETE(
   req: NextRequest,
   { params }: { params: { id: string } }
@@ -74,3 +123,4 @@ export async function DELETE(
     return NextResponse.json({ success: false, message: error.message }, { status: 500 });
   }
 }
+

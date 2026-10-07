@@ -76,25 +76,29 @@ export async function POST(
     }
 
     if (!brandId && brandName) {
-      const bSlug = brandName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-      const bId = 'br_' + Math.random().toString(36).substring(2, 9);
-      const { data: newB } = await supabase
-        .from('Brand')
-        .insert({ id: bId, name: brandName, slug: bSlug || 'brand', isPopular: false })
-        .select('id')
-        .single();
-      brandId = newB?.id || bId;
+      try {
+        const bSlug = brandName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        const bId = 'br_' + Math.random().toString(36).substring(2, 9);
+        const { data: newB } = await supabase
+          .from('Brand')
+          .insert({ id: bId, name: brandName, slug: bSlug || 'brand', isPopular: false })
+          .select('id')
+          .single();
+        if (newB?.id) brandId = newB.id;
+      } catch {}
     }
 
-    if (!modelId && modelName) {
-      const mSlug = modelName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-      const mId = 'md_' + Math.random().toString(36).substring(2, 9);
-      const { data: newM } = await supabase
-        .from('Model')
-        .insert({ id: mId, brandId, name: modelName, slug: mSlug || 'model' })
-        .select('id')
-        .single();
-      modelId = newM?.id || mId;
+    if (!modelId && modelName && brandId) {
+      try {
+        const mSlug = modelName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        const mId = 'md_' + Math.random().toString(36).substring(2, 9);
+        const { data: newM } = await supabase
+          .from('Model')
+          .insert({ id: mId, brandId, name: modelName, slug: mSlug || 'model' })
+          .select('id')
+          .single();
+        if (newM?.id) modelId = newM.id;
+      } catch {}
     }
 
     // Parse specs & vinData

@@ -241,6 +241,8 @@ export const api = {
     return apiRequest(`/submissions${q ? `?${q}` : ''}`);
   },
   adminGetSubmissionById: (id: string) => apiRequest(`/submissions/${id}`),
+  adminUpdateSubmission: (id: string, data: any) =>
+    apiRequest(`/submissions/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   adminUpdateSubmissionStatus: (id: string, status: string, notes?: string) =>
     apiRequest(`/submissions/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status, adminNotes: notes }) }),
   adminConvertSubmission: (id: string) => apiRequest(`/submissions/${id}/convert-to-listing`, { method: 'POST' }),
