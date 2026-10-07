@@ -6,11 +6,15 @@ export const dynamic = 'force-dynamic';
 export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
   try {
     const supabase = getSupabaseAdmin();
-    const { data: listing, error } = await supabase
+    const idOrSlug = params.id;
+
+    let query = supabase
       .from('Listing')
-      .select('*, brand:Brand(*), model:Model(*), photos:ListingPhoto(*), videos:ListingVideo(*)')
-      .eq('id', params.id)
-      .maybeSingle();
+      .select('*, brand:Brand(*), model:Model(*), photos:ListingPhoto(*), videos:ListingVideo(*)');
+
+    query = query.or(`id.eq.${idOrSlug},slug.eq.${idOrSlug}`);
+
+    const { data: listing, error } = await query.maybeSingle();
 
     if (error || !listing) {
       return NextResponse.json({ success: false, message: 'Оголошення не знайдено.' }, { status: 404 });
@@ -26,17 +30,74 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   try {
     const supabase = getSupabaseAdmin();
     const body = await req.json();
-    body.updatedAt = new Date().toISOString();
 
-    const { data, error } = await supabase
+    const photosPayload = body.photos;
+    const videosPayload = body.videos;
+
+    // Remove relations and non-column fields before updating Listing
+    const updateData = { ...body };
+    delete updateData.photos;
+    delete updateData.videos;
+    delete updateData.brand;
+    delete updateData.model;
+    delete updateData.id;
+
+    updateData.updatedAt = new Date().toISOString();
+
+    const { data: listing, error: updateError } = await supabase
       .from('Listing')
-      .update(body)
-      .eq('id', params.id)
+      .update(updateData)
+      .or(`id.eq.${params.id},slug.eq.${params.id}`)
       .select()
       .single();
 
-    if (error) throw error;
-    return NextResponse.json({ success: true, listing: data });
+    if (updateError) throw updateError;
+
+    const realListingId = listing.id;
+
+    // Update photos if provided
+    if (photosPayload && Array.isArray(photosPayload)) {
+      await supabase.from('ListingPhoto').delete().eq('listingId', realListingId);
+
+      const photosToInsert = photosPayload.map((p: any, idx: number) => ({
+        id: 'photo_' + Math.random().toString(36).substring(2, 9) + idx,
+        listingId: realListingId,
+        url: typeof p === 'string' ? p : p.url,
+        order: typeof p === 'object' && p.order !== undefined ? p.order : idx,
+        isMain: typeof p === 'object' && p.isMain !== undefined ? p.isMain : idx === 0,
+        createdAt: new Date().toISOString(),
+      }));
+
+      if (photosToInsert.length > 0) {
+        await supabase.from('ListingPhoto').insert(photosToInsert);
+      }
+    }
+
+    // Update videos if provided
+    if (videosPayload && Array.isArray(videosPayload)) {
+      await supabase.from('ListingVideo').delete().eq('listingId', realListingId);
+
+      const videosToInsert = videosPayload.map((v: any, idx: number) => ({
+        id: 'vid_' + Math.random().toString(36).substring(2, 9) + idx,
+        listingId: realListingId,
+        url: typeof v === 'string' ? v : v.url,
+        order: idx,
+        createdAt: new Date().toISOString(),
+      }));
+
+      if (videosToInsert.length > 0) {
+        await supabase.from('ListingVideo').insert(videosToInsert);
+      }
+    }
+
+    // Return complete updated listing
+    const { data: fullListing } = await supabase
+      .from('Listing')
+      .select('*, brand:Brand(*), model:Model(*), photos:ListingPhoto(*), videos:ListingVideo(*)')
+      .eq('id', realListingId)
+      .single();
+
+    return NextResponse.json({ success: true, listing: fullListing || listing });
   } catch (error: any) {
     return NextResponse.json({ success: false, message: error.message }, { status: 500 });
   }
@@ -48,7 +109,7 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
     const { error } = await supabase
       .from('Listing')
       .delete()
-      .eq('id', params.id);
+      .or(`id.eq.${params.id},slug.eq.${params.id}`);
 
     if (error) throw error;
     return NextResponse.json({ success: true, message: 'Оголошення успішно видалено.' });
@@ -56,4 +117,3 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
     return NextResponse.json({ success: false, message: error.message }, { status: 500 });
   }
 }
-

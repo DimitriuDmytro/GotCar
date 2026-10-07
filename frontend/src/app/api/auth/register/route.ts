@@ -63,12 +63,6 @@ export async function POST(req: NextRequest) {
 
     if (userError) throw userError;
 
-    if (isAdminAccount) {
-      await supabase
-        .from('User')
-        .update({ role: 'USER' })
-        .neq('email', 'admin@gotcar.com.ua');
-    }
 
 
     // Create user profile
@@ -82,13 +76,13 @@ export async function POST(req: NextRequest) {
       updatedAt: now,
     });
 
-    const token = signToken({ id: userId, email: cleanEmail, role: 'USER' });
+    const token = signToken({ id: userId, email: cleanEmail, role });
 
     const userObj = {
       id: userId,
       email: cleanEmail,
       phone: cleanPhone,
-      role: 'USER',
+      role,
       profile: {
         firstName: data.firstName.trim(),
         lastName: data.lastName.trim(),

@@ -8,21 +8,29 @@ export async function GET(req: NextRequest) {
   try {
     const authHeader = req.headers.get('authorization');
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      return NextResponse.json({ success: true, favorites: [] });
+      return NextResponse.json({ success: true, items: [], favorites: [] });
     }
 
-    const decoded = verifyToken(authHeader.substring(7));
+    const token = authHeader.substring(7);
+    const decoded = verifyToken(token);
     if (!decoded) {
-      return NextResponse.json({ success: true, favorites: [] });
+      return NextResponse.json({ success: true, items: [], favorites: [] });
     }
 
     const supabase = getSupabaseAdmin();
     const { data } = await supabase
       .from('Favorite')
       .select('*, listing:Listing(*, brand:Brand(*), model:Model(*), photos:ListingPhoto(*))')
-      .eq('userId', decoded.id);
+      .eq('userId', decoded.id)
+      .order('createdAt', { ascending: false });
 
-    return NextResponse.json({ success: true, favorites: data || [] });
+    const items = (data || []).map((f: any) => f.listing).filter(Boolean);
+
+    return NextResponse.json({
+      success: true,
+      items,
+      favorites: items,
+    });
   } catch (error: any) {
     return NextResponse.json({ success: false, message: error.message }, { status: 500 });
   }

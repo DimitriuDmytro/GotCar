@@ -1210,8 +1210,7 @@ export default function CarDetailPage() {
                     );
                   }
 
-                  const isLocal = vUrl.startsWith('/uploads/');
-                  const fullUrl = isLocal ? `http://localhost:4000${vUrl}` : vUrl;
+                  const fullUrl = vUrl;
 
                   return (
                     <div

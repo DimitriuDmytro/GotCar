@@ -29,7 +29,7 @@ export default function AdminReportsPage() {
 
   const handleUpdateStatus = async (id: string, status: string) => {
     // We can call reports update API
-    await fetch(`http://localhost:4000/api/admin/reports/${id}/status`, {
+    await fetch(`/api/admin/reports/${id}/status`, {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',

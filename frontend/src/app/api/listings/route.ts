@@ -7,14 +7,24 @@ export async function GET(req: NextRequest) {
   try {
     const supabase = getSupabaseAdmin();
     const { searchParams } = new URL(req.url);
-    const brand = searchParams.get('brand');
-    const minPrice = searchParams.get('minPrice');
-    const maxPrice = searchParams.get('maxPrice');
-    const minYear = searchParams.get('minYear');
-    const maxYear = searchParams.get('maxYear');
+
+    // Filters matching catalog query params
+    const brandParam = searchParams.get('brand');
+    const modelParam = searchParams.get('model');
+    const minPrice = searchParams.get('priceFrom') || searchParams.get('minPrice');
+    const maxPrice = searchParams.get('priceTo') || searchParams.get('maxPrice');
+    const minYear = searchParams.get('yearFrom') || searchParams.get('minYear');
+    const maxYear = searchParams.get('yearTo') || searchParams.get('maxYear');
+    const mileageTo = searchParams.get('mileageTo') || searchParams.get('maxMileage');
     const bodyType = searchParams.get('bodyType');
+    const fuelType = searchParams.get('fuelType');
+    const gearbox = searchParams.get('gearbox') || searchParams.get('transmission');
+    const driveType = searchParams.get('driveType');
+    const city = searchParams.get('city');
+    const sort = searchParams.get('sort');
     const isHot = searchParams.get('isHot');
-    const isNewArrival = searchParams.get('isNewArrival');
+    const isNewArrival = searchParams.get('isNewArrival') || searchParams.get('isFeatured');
+
     const limit = Number(searchParams.get('limit')) || 24;
     const page = Number(searchParams.get('page')) || 1;
     const offset = (page - 1) * limit;
@@ -32,12 +42,52 @@ export async function GET(req: NextRequest) {
       query = query.eq('status', 'PUBLISHED');
     }
 
-    if (brand) query = query.eq('brand.slug', brand);
-    if (bodyType) query = query.eq('bodyType', bodyType);
+    // Resolve Brand filter (can be slug like 'bmw' or ID like 'brand_bmw')
+    if (brandParam) {
+      if (brandParam.startsWith('brand_')) {
+        query = query.eq('brandId', brandParam);
+      } else {
+        const { data: bRecord } = await supabase
+          .from('Brand')
+          .select('id')
+          .or(`slug.eq.${brandParam},name.ilike.${brandParam}`)
+          .maybeSingle();
+
+        if (bRecord) {
+          query = query.eq('brandId', bRecord.id);
+        }
+      }
+    }
+
+    // Resolve Model filter (can be slug like 'x6' or name)
+    if (modelParam) {
+      if (modelParam.startsWith('mod_')) {
+        query = query.eq('modelId', modelParam);
+      } else {
+        const { data: mRecord } = await supabase
+          .from('Model')
+          .select('id')
+          .or(`slug.eq.${modelParam},name.ilike.${modelParam}`)
+          .maybeSingle();
+
+        if (mRecord) {
+          query = query.eq('modelId', mRecord.id);
+        }
+      }
+    }
+
+    if (bodyType) query = query.ilike('bodyType', `%${bodyType}%`);
+    if (fuelType) query = query.ilike('fuelType', `%${fuelType}%`);
+    if (gearbox) query = query.ilike('gearbox', `%${gearbox}%`);
+    if (driveType) query = query.ilike('driveType', `%${driveType}%`);
+    if (city) query = query.ilike('city', `%${city}%`);
+
     if (minPrice) query = query.gte('priceUsd', Number(minPrice));
     if (maxPrice) query = query.lte('priceUsd', Number(maxPrice));
     if (minYear) query = query.gte('year', Number(minYear));
     if (maxYear) query = query.lte('year', Number(maxYear));
+    if (mileageTo) query = query.lte('mileage', Number(mileageTo));
+
     if (isHot === 'true') query = query.eq('isHot', true);
     if (isNewArrival === 'true') query = query.eq('isFeatured', true);
 
@@ -45,17 +95,40 @@ export async function GET(req: NextRequest) {
       query = query.or(`title.ilike.%${search}%,description.ilike.%${search}%,vin.ilike.%${search}%`);
     }
 
+    // Sorting
+    if (sort === 'price_asc') {
+      query = query.order('priceUsd', { ascending: true });
+    } else if (sort === 'price_desc') {
+      query = query.order('priceUsd', { ascending: false });
+    } else if (sort === 'year_desc') {
+      query = query.order('year', { ascending: false });
+    } else if (sort === 'year_asc') {
+      query = query.order('year', { ascending: true });
+    } else if (sort === 'mileage_asc') {
+      query = query.order('mileage', { ascending: true });
+    } else {
+      query = query.order('createdAt', { ascending: false });
+    }
+
     const { data: listings, count, error } = await query
-      .order('createdAt', { ascending: false })
       .range(offset, offset + limit - 1);
 
     if (error) throw error;
+
+    const total = count || 0;
+    const totalPages = Math.ceil(total / limit) || 1;
 
     return NextResponse.json({
       success: true,
       listings: listings || [],
       items: listings || [],
-      total: count || 0,
+      total,
+      pagination: {
+        total,
+        totalPages,
+        page,
+        limit,
+      },
       page,
       limit,
     });
@@ -72,7 +145,19 @@ export async function POST(req: NextRequest) {
     const id = 'lst_' + Math.random().toString(36).substring(2, 9) + Date.now().toString(36);
     const now = new Date().toISOString();
 
-    const title = body.title || `${body.brandName || body.brandId || ''} ${body.modelName || body.modelId || ''} ${body.year || ''}`.trim();
+    let brandName = body.brandName;
+    let modelName = body.modelName;
+
+    if (!brandName && body.brandId) {
+      const { data: b } = await supabase.from('Brand').select('name').eq('id', body.brandId).maybeSingle();
+      if (b) brandName = b.name;
+    }
+    if (!modelName && body.modelId) {
+      const { data: m } = await supabase.from('Model').select('name').eq('id', body.modelId).maybeSingle();
+      if (m) modelName = m.name;
+    }
+
+    const title = body.title || `${brandName || ''} ${modelName || ''} ${body.year || ''}`.trim() || 'Автомобіль';
     const randSuffix = Math.random().toString(36).substring(2, 7);
     const slug = `${title}-${randSuffix}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
@@ -98,37 +183,42 @@ export async function POST(req: NextRequest) {
       enginePower: Number(body.enginePower || body.enginePowerHp) || null,
       color: body.color || 'Чорний',
       city: body.city || 'Київ',
-      region: body.region || 'Київська обл.',
-      vin: String(body.vin || 'UNKNOWN').trim().toUpperCase(),
+      vin: body.vin ? String(body.vin).toUpperCase() : null,
       vinVerified: Boolean(body.vinVerified),
+      description: body.description || '',
       status: body.status || 'PUBLISHED',
       isHot: Boolean(body.isHot || body.isHotDeal),
       isFeatured: Boolean(body.isFeatured || body.isNewArrival),
-      description: body.description || null,
-      features: body.features || body.options ? (typeof (body.features || body.options) === 'string' ? (body.features || body.options) : JSON.stringify(body.features || body.options)) : null,
+      viewsCount: 0,
+      likesCount: 0,
       createdAt: now,
       updatedAt: now,
     };
 
-    const { data: created, error } = await supabase.from('Listing').insert(listingData).select().single();
-    if (error) throw error;
+    const { data: listing, error: listingError } = await supabase
+      .from('Listing')
+      .insert(listingData)
+      .select()
+      .single();
 
+    if (listingError) throw listingError;
 
-    // Handle photos if provided
+    // Photos
     if (body.photos && Array.isArray(body.photos) && body.photos.length > 0) {
-      const photosToInsert = body.photos.map((p: any, idx: number) => ({
+      const photosData = body.photos.map((p: any, idx: number) => ({
         id: 'photo_' + Math.random().toString(36).substring(2, 9) + idx,
         listingId: id,
         url: typeof p === 'string' ? p : p.url,
         order: idx,
         isMain: idx === 0,
+        createdAt: now,
       }));
-      await supabase.from('ListingPhoto').insert(photosToInsert);
+
+      await supabase.from('ListingPhoto').insert(photosData);
     }
 
-    return NextResponse.json({ success: true, listing: created });
+    return NextResponse.json({ success: true, listing });
   } catch (error: any) {
     return NextResponse.json({ success: false, message: error.message }, { status: 500 });
   }
 }
-
