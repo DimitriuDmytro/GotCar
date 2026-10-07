@@ -43,6 +43,9 @@ export async function POST(req: NextRequest) {
     const passwordHash = await bcrypt.hash(data.password, 10);
     const userId = 'usr_' + Math.random().toString(36).substring(2, 10) + Date.now().toString(36);
 
+    const isAdminAccount = cleanEmail === 'admin@gotcar.com.ua';
+    const role = isAdminAccount ? 'ADMIN' : 'USER';
+
     const now = new Date().toISOString();
     const { data: newUser, error: userError } = await supabase
       .from('User')
@@ -51,7 +54,7 @@ export async function POST(req: NextRequest) {
         email: cleanEmail,
         passwordHash,
         phone: cleanPhone,
-        role: 'USER',
+        role,
         status: 'ACTIVE',
         updatedAt: now,
       })
@@ -59,6 +62,14 @@ export async function POST(req: NextRequest) {
       .single();
 
     if (userError) throw userError;
+
+    if (isAdminAccount) {
+      await supabase
+        .from('User')
+        .update({ role: 'USER' })
+        .neq('email', 'admin@gotcar.com.ua');
+    }
+
 
     // Create user profile
     const profileId = 'prof_' + Math.random().toString(36).substring(2, 10);
