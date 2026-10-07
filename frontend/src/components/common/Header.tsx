@@ -92,6 +92,7 @@ export function Header() {
                 alt="GotCar Logo"
                 width={48}
                 height={48}
+                unoptimized
                 className="w-full h-full object-contain filter drop-shadow-[0_2px_12px_rgba(36,107,253,0.35)]"
                 priority
               />
@@ -273,7 +274,7 @@ export function Header() {
             <div className="flex items-center justify-between pb-4 border-b border-white/10">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 relative">
-                  <Image src="/logo.png" alt="Logo" width={32} height={32} className="object-contain" />
+                  <Image src="/logo.png" alt="Logo" width={32} height={32} unoptimized className="object-contain" />
                 </div>
                 <span className="font-black text-lg tracking-wider text-white">
                   GOT<span className="text-[#246BFD]">CAR</span>

@@ -57,6 +57,7 @@ export function Watermark({
                 alt="GotCar Watermark"
                 width={96}
                 height={96}
+                unoptimized
                 className="w-full h-full object-contain filter drop-shadow-[0_2px_12px_rgba(36,107,253,0.5)]"
               />
             </div>
@@ -77,6 +78,7 @@ export function Watermark({
             alt="GotCar"
             width={sizeStyles.logo}
             height={sizeStyles.logo}
+            unoptimized
             className="object-contain filter drop-shadow-[0_1px_6px_rgba(36,107,253,0.6)]"
           />
         </div>

@@ -34,6 +34,8 @@ build/
 !**/.env.example
 service-account*.json
 **/service-account*.json
+supabase/.temp/
+.vercel/
 telegram-bot
 telegram-bot/
 TelegramBot/node_modules/
@@ -67,3 +69,5 @@ desktop.ini
 
 cloudflared.exe
 *.exe
+.vercel
+.env*

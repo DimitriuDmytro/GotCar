@@ -41,6 +41,7 @@ export function Footer() {
                   alt="GotCar Logo"
                   width={48}
                   height={48}
+                  unoptimized
                   className="w-full h-full object-contain filter drop-shadow-[0_2px_10px_rgba(36,107,253,0.3)]"
                 />
               </div>

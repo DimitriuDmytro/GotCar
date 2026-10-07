@@ -7,10 +7,15 @@ const nextConfig = {
     ignoreBuildErrors: false,
   },
   images: {
+    unoptimized: true,
     remotePatterns: [
       {
         protocol: 'https',
         hostname: 'images.unsplash.com',
+      },
+      {
+        protocol: 'https',
+        hostname: '*.supabase.co',
       },
       {
         protocol: 'http',
@@ -19,16 +24,19 @@ const nextConfig = {
     ],
   },
   async rewrites() {
-    return [
-      {
-        source: '/uploads/:path*',
-        destination: 'http://localhost:4000/uploads/:path*',
-      },
-      {
-        source: '/api/:path*',
-        destination: 'http://localhost:4000/api/:path*',
-      },
-    ];
+    if (process.env.NODE_ENV === 'development') {
+      return [
+        {
+          source: '/uploads/:path*',
+          destination: 'http://localhost:4000/uploads/:path*',
+        },
+        {
+          source: '/api/:path*',
+          destination: 'http://localhost:4000/api/:path*',
+        },
+      ];
+    }
+    return [];
   },
 };
 

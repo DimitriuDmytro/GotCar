@@ -7,13 +7,14 @@
 ## 1. Створені ресурси та URL
 
 * **Репозиторій GitHub:** `https://github.com/DimitriuDmytro/GotCar`
-* **Vercel Preview URL:** *(буде додано після Preview-деплою у Фазі 4)*
-* **Vercel Production URL:** *(буде додано після Production-деплою у Фазі 4)*
+* **Vercel Deployment URL:** `https://website-ctc6d4ihb-got-car.vercel.app`
+* **Vercel Project Dashboard:** `https://vercel.com/got-car/website`
 * **Основний домен:** `https://gotcar.com.ua`
-* **Supabase Project:** *(буде додано у Фазі 3)*
+* **Supabase Project Ref:** `mmboevumxindfxfemjxj`
+* **Supabase Project URL:** `https://mmboevumxindfxfemjxj.supabase.co`
 * **Регіони:**
   * Vercel Functions: `fra1` (Frankfurt)
-  * Supabase: `eu-central-1` (Frankfurt)
+  * Supabase Database: `eu-central-1` (Frankfurt)
 
 ---
 
