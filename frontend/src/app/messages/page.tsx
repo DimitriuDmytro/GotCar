@@ -7,11 +7,9 @@ import {
   Send,
   MessageSquare,
   Car,
-  Check,
-  CheckCheck,
-  User,
   ShieldCheck,
-  Paperclip,
+  PlusCircle,
+  Loader2,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { getSocket } from '@/lib/socket';
@@ -35,6 +33,8 @@ function MessagesContent() {
   const [messages, setMessages] = useState<any[]>([]);
   const [inputText, setInputText] = useState('');
   const [isLoading, setIsLoading] = useState(true);
+  const [isSending, setIsSending] = useState(false);
+  const [isCreatingConv, setIsCreatingConv] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -58,7 +58,7 @@ function MessagesContent() {
             const found = res.conversations.find((c: any) => c.id === urlConvId);
             if (found) setActiveConv(found);
             else if (res.conversations.length > 0) setActiveConv(res.conversations[0]);
-          } else if (res.conversations.length > 0) {
+          } else if (res.conversations.length > 0 && !activeConv) {
             setActiveConv(res.conversations[0]);
           }
         }
@@ -71,14 +71,32 @@ function MessagesContent() {
     loadConversations();
   }, [user, urlConvId]);
 
-  // Load messages when activeConv changes
+  // Periodic polling for conversations list (e.g. unread counters, new dialogues)
+  useEffect(() => {
+    if (!user) return;
+    const interval = setInterval(async () => {
+      try {
+        const res = await api.getConversations();
+        if (res.success && res.conversations) {
+          setConversations(res.conversations);
+        }
+      } catch (err) {
+        // silent
+      }
+    }, 10000);
+    return () => clearInterval(interval);
+  }, [user]);
+
+  // Load messages and setup real-time / polling when activeConv changes
   useEffect(() => {
     if (!activeConv) return;
+
+    let isMounted = true;
 
     async function loadMessages() {
       try {
         const res = await api.getMessages(activeConv.id);
-        if (res.success && res.messages) {
+        if (isMounted && res.success && res.messages) {
           setMessages(res.messages);
         }
       } catch (err) {
@@ -87,83 +105,154 @@ function MessagesContent() {
     }
     loadMessages();
 
-    // Socket Setup
-    const token = localStorage.getItem('godcar_token') || undefined;
-    const socket = getSocket(token);
-    socketRef.current = socket;
+    // Setup Socket if available
+    try {
+      const token = typeof window !== 'undefined' ? (localStorage.getItem('godcar_token') || undefined) : undefined;
+      const socket = getSocket(token);
+      socketRef.current = socket;
 
-    socket.emit('conversation:join', activeConv.id);
-
-    const handleReceive = (msg: any) => {
-      if (msg.conversationId === activeConv.id) {
-        setMessages((prev) => {
-          if (prev.some((m) => m.id === msg.id)) return prev;
-          return [...prev, msg];
-        });
+      if (socket && socket.connected) {
+        socket.emit('conversation:join', activeConv.id);
       }
-    };
 
-    const handleTypingStart = (data: any) => {
-      if (data.conversationId === activeConv.id && data.userId !== user?.id) {
-        setIsTyping(true);
-      }
-    };
+      const handleReceive = (msg: any) => {
+        if (msg.conversationId === activeConv.id) {
+          setMessages((prev) => {
+            if (prev.some((m) => m.id === msg.id)) return prev;
+            return [...prev, msg];
+          });
+        }
+      };
 
-    const handleTypingStop = (data: any) => {
-      if (data.conversationId === activeConv.id) {
-        setIsTyping(false);
-      }
-    };
+      const handleTypingStart = (data: any) => {
+        if (data.conversationId === activeConv.id && data.userId !== user?.id) {
+          setIsTyping(true);
+        }
+      };
 
-    socket.on('message:receive', handleReceive);
-    socket.on('typing:start', handleTypingStart);
-    socket.on('typing:stop', handleTypingStop);
+      const handleTypingStop = (data: any) => {
+        if (data.conversationId === activeConv.id) {
+          setIsTyping(false);
+        }
+      };
+
+      socket.on('message:receive', handleReceive);
+      socket.on('typing:start', handleTypingStart);
+      socket.on('typing:stop', handleTypingStop);
+
+      return () => {
+        isMounted = false;
+        if (socket.connected) {
+          socket.emit('conversation:leave', activeConv.id);
+        }
+        socket.off('message:receive', handleReceive);
+        socket.off('typing:start', handleTypingStart);
+        socket.off('typing:stop', handleTypingStop);
+      };
+    } catch (e) {
+      // Socket not available, purely use REST + polling
+    }
 
     return () => {
-      socket.emit('conversation:leave', activeConv.id);
-      socket.off('message:receive', handleReceive);
-      socket.off('typing:start', handleTypingStart);
-      socket.off('typing:stop', handleTypingStop);
+      isMounted = false;
     };
-  }, [activeConv, user]);
+  }, [activeConv?.id, user]);
+
+  // Polling fallback for messages when socket is disconnected
+  useEffect(() => {
+    if (!activeConv?.id) return;
+
+    const interval = setInterval(async () => {
+      // If socket is not connected, poll messages
+      if (!socketRef.current?.connected) {
+        try {
+          const res = await api.getMessages(activeConv.id);
+          if (res.success && res.messages) {
+            setMessages((prev) => {
+              if (res.messages.length !== prev.length || (res.messages[res.messages.length - 1]?.id !== prev[prev.length - 1]?.id)) {
+                return res.messages;
+              }
+              return prev;
+            });
+          }
+        } catch (e) {
+          // silent error
+        }
+      }
+    }, 3500);
+
+    return () => clearInterval(interval);
+  }, [activeConv?.id]);
 
   // Scroll to bottom on message updates
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isTyping]);
 
+  const handleStartSupportChat = async () => {
+    if (isCreatingConv) return;
+    setIsCreatingConv(true);
+    try {
+      const res = await api.createConversation({ subject: 'Загальне звернення до підтримки GotCar' });
+      if (res.success && res.conversation) {
+        setConversations((prev) => {
+          const exists = prev.some((c) => c.id === res.conversation.id);
+          return exists ? prev : [res.conversation, ...prev];
+        });
+        setActiveConv(res.conversation);
+      }
+    } catch (err) {
+      console.error('Error creating conversation:', err);
+    } finally {
+      setIsCreatingConv(false);
+    }
+  };
+
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inputText.trim() || !activeConv) return;
+    if (!inputText.trim() || !activeConv || isSending) return;
 
     const textToSend = inputText.trim();
     setInputText('');
+    setIsSending(true);
 
-    if (socketRef.current) {
-      socketRef.current.emit('message:send', {
-        conversationId: activeConv.id,
-        text: textToSend,
-      });
-      socketRef.current.emit('typing:stop', { conversationId: activeConv.id });
-    } else {
-      // Fallback to REST
-      try {
-        const res = await api.sendMessage(activeConv.id, { text: textToSend });
-        if (res.success && res.message) {
-          setMessages((prev) => {
-            if (prev.some((m) => m.id === res.message.id)) return prev;
-            return [...prev, res.message];
-          });
-        }
-      } catch (err) {
-        console.error('Send error:', err);
+    try {
+      // 1. Emit via socket if connected
+      if (socketRef.current && socketRef.current.connected) {
+        socketRef.current.emit('message:send', {
+          conversationId: activeConv.id,
+          text: textToSend,
+        });
+        socketRef.current.emit('typing:stop', { conversationId: activeConv.id });
       }
+
+      // 2. Always persist message to Supabase via REST API
+      const res = await api.sendMessage(activeConv.id, { text: textToSend });
+      if (res.success && res.message) {
+        setMessages((prev) => {
+          if (prev.some((m) => m.id === res.message.id)) return prev;
+          return [...prev, res.message];
+        });
+
+        // Update last message in local conversation list
+        setConversations((prev) =>
+          prev.map((c) =>
+            c.id === activeConv.id
+              ? { ...c, lastMessageText: textToSend, lastMessageAt: new Date().toISOString() }
+              : c
+          )
+        );
+      }
+    } catch (err) {
+      console.error('Send message error:', err);
+    } finally {
+      setIsSending(false);
     }
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setInputText(e.target.value);
-    if (socketRef.current && activeConv) {
+    if (socketRef.current && socketRef.current.connected && activeConv) {
       socketRef.current.emit('typing:start', { conversationId: activeConv.id });
       setTimeout(() => {
         socketRef.current?.emit('typing:stop', { conversationId: activeConv.id });
@@ -196,17 +285,34 @@ function MessagesContent() {
       <div className="bg-[#151E2E] rounded-3xl border border-white/10 shadow-2xl overflow-hidden grid grid-cols-1 md:grid-cols-3 h-[680px]">
         {/* LEFT: Conversations List */}
         <div className="border-r border-white/10 flex flex-col bg-[#0D1522]">
-          <div className="p-4 border-b border-white/10 bg-[#121927]">
+          <div className="p-4 border-b border-white/10 bg-[#121927] flex items-center justify-between">
             <h2 className="font-extrabold text-base text-white flex items-center gap-2">
               <MessageSquare className="w-4 h-4 text-[#246BFD]" />
               <span>Повідомлення</span>
             </h2>
+            <button
+              onClick={handleStartSupportChat}
+              disabled={isCreatingConv}
+              title="Почати діалог з менеджером"
+              className="p-1.5 text-xs text-[#246BFD] hover:text-white bg-[#246BFD]/10 hover:bg-[#246BFD] rounded-lg transition-colors flex items-center gap-1 font-semibold"
+            >
+              {isCreatingConv ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <PlusCircle className="w-3.5 h-3.5" />}
+              <span className="hidden sm:inline">Новий</span>
+            </button>
           </div>
 
           <div className="flex-1 overflow-y-auto divide-y divide-white/5">
             {conversations.length === 0 ? (
-              <div className="p-6 text-center text-xs text-[#8491A5]">
-                Немає активних діалогів. Натисніть «Написати в чаті» на сторінці будь-якого авто.
+              <div className="p-6 text-center text-xs text-[#8491A5] space-y-3">
+                <p>Немає активних діалогів.</p>
+                <button
+                  onClick={handleStartSupportChat}
+                  disabled={isCreatingConv}
+                  className="w-full py-2.5 px-3 bg-[#246BFD] hover:bg-[#1D58D8] text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-[#246BFD]/20 flex items-center justify-center gap-1.5"
+                >
+                  {isCreatingConv ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <MessageSquare className="w-3.5 h-3.5" />}
+                  <span>Написати менеджеру</span>
+                </button>
               </div>
             ) : (
               conversations.map((conv) => {
@@ -220,7 +326,7 @@ function MessagesContent() {
                     }`}
                   >
                     <div className="w-10 h-10 rounded-xl bg-[#246BFD]/20 text-[#246BFD] flex items-center justify-center shrink-0 font-bold text-xs border border-[#246BFD]/30">
-                      {conv.user ? conv.user.email[0].toUpperCase() : 'G'}
+                      G
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between">
@@ -228,7 +334,7 @@ function MessagesContent() {
                           {conv.subject || 'Підтримка GotCar'}
                         </span>
                         <span className="text-[10px] text-[#8491A5]">
-                          {new Date(conv.lastMessageAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          {conv.lastMessageAt ? new Date(conv.lastMessageAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
                         </span>
                       </div>
                       <p className="text-xs text-[#8491A5] truncate mt-0.5">
@@ -277,38 +383,45 @@ function MessagesContent() {
 
               {/* Messages Thread */}
               <div className="flex-1 overflow-y-auto p-6 space-y-4 bg-[#0B111D]">
-                {messages.map((m) => {
-                  const isMine = m.senderId === user?.id;
-                  return (
-                    <div
-                      key={m.id}
-                      className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}
-                    >
-                      <div className="flex items-center gap-1.5 text-[10px] text-[#8491A5] mb-1 px-1">
-                        {isMine ? (
-                          <span className="font-bold text-white">Ви</span>
-                        ) : (
-                          <span className="font-bold text-sky-400 flex items-center gap-1">
-                            <ShieldCheck className="w-3 h-3 text-[#246BFD]" />
-                            <span>Менеджер GotCar</span>
-                          </span>
-                        )}
-                        <span>•</span>
-                        <span>{new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-                      </div>
-
+                {messages.length === 0 ? (
+                  <div className="text-center py-12 text-xs text-[#8491A5] space-y-1">
+                    <p className="font-semibold text-white/80">Почніть розмову</p>
+                    <p>Напишіть ваше запитання або побажання щодо автомобіля, і менеджер відповість вам найближчим часом.</p>
+                  </div>
+                ) : (
+                  messages.map((m) => {
+                    const isMine = m.senderId === user?.id;
+                    return (
                       <div
-                        className={`max-w-md p-3.5 rounded-2xl text-xs sm:text-sm font-medium leading-relaxed ${
-                          isMine
-                            ? 'bg-[#246BFD] text-white rounded-tr-none shadow-md shadow-[#246BFD]/20'
-                            : 'bg-[#151E2E] text-white rounded-tl-none border border-white/10'
-                        }`}
+                        key={m.id}
+                        className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}
                       >
-                        {m.text}
+                        <div className="flex items-center gap-1.5 text-[10px] text-[#8491A5] mb-1 px-1">
+                          {isMine ? (
+                            <span className="font-bold text-white">Ви</span>
+                          ) : (
+                            <span className="font-bold text-sky-400 flex items-center gap-1">
+                              <ShieldCheck className="w-3 h-3 text-[#246BFD]" />
+                              <span>Менеджер GotCar</span>
+                            </span>
+                          )}
+                          <span>•</span>
+                          <span>{new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                        </div>
+
+                        <div
+                          className={`max-w-md p-3.5 rounded-2xl text-xs sm:text-sm font-medium leading-relaxed ${
+                            isMine
+                              ? 'bg-[#246BFD] text-white rounded-tr-none shadow-md shadow-[#246BFD]/20'
+                              : 'bg-[#151E2E] text-white rounded-tl-none border border-white/10'
+                          }`}
+                        >
+                          {m.text}
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })
+                )}
 
                 {isTyping && (
                   <div className="text-xs text-[#8491A5] italic flex items-center gap-1">
@@ -326,21 +439,37 @@ function MessagesContent() {
                   value={inputText}
                   onChange={handleInputChange}
                   placeholder="Введіть повідомлення..."
-                  className="flex-1 bg-[#080D18] border border-white/10 rounded-2xl px-4 py-3 text-xs sm:text-sm text-white focus:outline-none focus:border-[#246BFD]"
+                  disabled={isSending}
+                  className="flex-1 bg-[#080D18] border border-white/10 rounded-2xl px-4 py-3 text-xs sm:text-sm text-white focus:outline-none focus:border-[#246BFD] disabled:opacity-50"
                 />
                 <button
                   type="submit"
-                  disabled={!inputText.trim()}
+                  disabled={!inputText.trim() || isSending}
                   className="p-3 bg-[#246BFD] hover:bg-[#1D58D8] text-white rounded-2xl transition-all shadow-md shadow-[#246BFD]/25 disabled:opacity-50"
                 >
-                  <Send className="w-4 h-4" />
+                  {isSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                 </button>
               </form>
             </>
           ) : (
-            <div className="flex-1 flex flex-col items-center justify-center text-[#8491A5] p-8 space-y-2 bg-[#151E2E]">
-              <MessageSquare className="w-10 h-10 text-[#8491A5]/40" />
-              <p className="text-sm font-medium">Оберіть діалог для початку спілкування</p>
+            <div className="flex-1 flex flex-col items-center justify-center text-[#8491A5] p-8 space-y-4 bg-[#151E2E] text-center">
+              <div className="w-16 h-16 rounded-2xl bg-[#246BFD]/10 text-[#246BFD] flex items-center justify-center border border-[#246BFD]/20">
+                <MessageSquare className="w-8 h-8" />
+              </div>
+              <div className="space-y-1">
+                <p className="text-base font-bold text-white">Оберіть діалог або почніть новий</p>
+                <p className="text-xs text-[#8491A5] max-w-sm">
+                  Менеджери GotCar на зв’язку та готові відповісти на будь-які ваші запитання щодо купівлі, підбору чи продажу авто.
+                </p>
+              </div>
+              <button
+                onClick={handleStartSupportChat}
+                disabled={isCreatingConv}
+                className="py-2.5 px-6 bg-[#246BFD] hover:bg-[#1D58D8] text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-[#246BFD]/25 flex items-center gap-2"
+              >
+                {isCreatingConv ? <Loader2 className="w-4 h-4 animate-spin" /> : <MessageSquare className="w-4 h-4" />}
+                <span>Написати менеджеру</span>
+              </button>
             </div>
           )}
         </div>

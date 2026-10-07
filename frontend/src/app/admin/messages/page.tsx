@@ -138,6 +138,37 @@ function AdminMessagesContent() {
     };
   }, [activeConv?.id]);
 
+  // Periodic polling for conversations list in admin
+  useEffect(() => {
+    const interval = setInterval(() => {
+      loadConversations();
+    }, 6000);
+    return () => clearInterval(interval);
+  }, []);
+
+  // Periodic polling for active conversation messages if socket is disconnected
+  useEffect(() => {
+    if (!activeConv?.id) return;
+    const interval = setInterval(async () => {
+      if (!socketRef.current?.connected) {
+        try {
+          const res = await api.getMessages(activeConv.id);
+          if (res.success && res.messages) {
+            setMessages((prev) => {
+              if (res.messages.length !== prev.length || (res.messages[res.messages.length - 1]?.id !== prev[prev.length - 1]?.id)) {
+                return res.messages;
+              }
+              return prev;
+            });
+          }
+        } catch (e) {
+          // silent error
+        }
+      }
+    }, 3500);
+    return () => clearInterval(interval);
+  }, [activeConv?.id]);
+
   // Scroll to bottom on new message
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -156,21 +187,31 @@ function AdminMessagesContent() {
         text: textToSend,
       });
       socketRef.current.emit('typing:stop', { conversationId: activeConv.id });
-    } else {
-      try {
-        const res = await api.sendMessage(activeConv.id, { text: textToSend });
-        if (res.success && res.message) {
-          setMessages((prev) => [...prev, res.message]);
-        }
-      } catch (err) {
-        console.error('Error sending message:', err);
+    }
+
+    try {
+      const res = await api.sendMessage(activeConv.id, { text: textToSend });
+      if (res.success && res.message) {
+        setMessages((prev) => {
+          if (prev.some((m) => m.id === res.message.id)) return prev;
+          return [...prev, res.message];
+        });
+        setConversations((prev) =>
+          prev.map((c) =>
+            c.id === activeConv.id
+              ? { ...c, lastMessageText: textToSend, lastMessageAt: new Date().toISOString() }
+              : c
+          )
+        );
       }
+    } catch (err) {
+      console.error('Error sending message:', err);
     }
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setInputText(e.target.value);
-    if (socketRef.current && activeConv) {
+    if (socketRef.current && socketRef.current.connected && activeConv) {
       socketRef.current.emit('typing:start', { conversationId: activeConv.id });
       setTimeout(() => {
         socketRef.current?.emit('typing:stop', { conversationId: activeConv.id });
