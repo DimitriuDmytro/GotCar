@@ -16,7 +16,7 @@ const inter = Inter({
   display: 'swap',
 });
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://gotcar.ua';
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://gotcar.com.ua';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

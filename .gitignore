@@ -7,6 +7,8 @@ yarn-error.log*
 pnpm-debug.log*
 
 # Next.js
+.next/
+**/.next/
 frontend/.next/
 frontend/out/
 
@@ -18,6 +20,8 @@ build/
 
 # Environment files (keep local secrets private)
 .env
+.env*.local
+**/.env*.local
 .env.local
 .env.development.local
 .env.test.local
@@ -26,7 +30,10 @@ build/
 */.env.local
 **/.env
 **/.env.*
-TelegramBot/.env
+!.env.example
+!**/.env.example
+service-account*.json
+**/service-account*.json
 telegram-bot
 telegram-bot/
 TelegramBot/node_modules/
