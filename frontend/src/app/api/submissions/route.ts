@@ -61,3 +61,39 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: false, message: error.message || 'Помилка надсилання заявки.' }, { status: 500 });
   }
 }
+
+export async function GET(req: NextRequest) {
+  try {
+    const supabase = getSupabaseAdmin();
+    const { searchParams } = new URL(req.url);
+    const status = searchParams.get('status');
+    const limit = Number(searchParams.get('limit')) || 100;
+    const page = Number(searchParams.get('page')) || 1;
+    const offset = (page - 1) * limit;
+
+    let query = supabase
+      .from('VehicleSubmissionRequest')
+      .select('*', { count: 'exact' });
+
+    if (status && status !== 'ALL') {
+      query = query.eq('status', status);
+    }
+
+    const { data: submissions, count, error } = await query
+      .order('createdAt', { ascending: false })
+      .range(offset, offset + limit - 1);
+
+    if (error) throw error;
+
+    return NextResponse.json({
+      success: true,
+      items: submissions || [],
+      total: count || 0,
+      page,
+      limit,
+    });
+  } catch (error: any) {
+    return NextResponse.json({ success: false, message: error.message }, { status: 500 });
+  }
+}
+

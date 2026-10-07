@@ -19,3 +19,35 @@ export async function GET() {
     return NextResponse.json({ success: false, message: error.message }, { status: 500 });
   }
 }
+
+export async function PUT(req: Request) {
+  try {
+    const supabase = getSupabaseAdmin();
+    const body = await req.json();
+    const now = new Date().toISOString();
+
+    const { data, error } = await supabase
+      .from('SiteSettings')
+      .upsert({
+        id: 'default',
+        heroTitle: body.heroTitle,
+        heroSubtitle: body.heroSubtitle,
+        metaTitle: body.metaTitle,
+        metaDescription: body.metaDescription,
+        currencyRateUsd: body.currencyRateUsd,
+        currencyRateEur: body.currencyRateEur,
+        maintenanceMode: Boolean(body.maintenanceMode),
+        announcementText: body.announcementText,
+        announcementActive: Boolean(body.announcementActive),
+        updatedAt: now,
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+    return NextResponse.json({ success: true, settings: data });
+  } catch (error: any) {
+    return NextResponse.json({ success: false, message: error.message }, { status: 500 });
+  }
+}
+
