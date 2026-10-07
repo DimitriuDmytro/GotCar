@@ -63,6 +63,7 @@ export async function POST(req: NextRequest) {
       sellerCity: sellerCity?.trim() || null,
       photos: photos ? JSON.stringify(photos) : null,
       status: 'PENDING',
+      updatedAt: new Date().toISOString(),
     }).select().single();
 
     if (error) throw error;

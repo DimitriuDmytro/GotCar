@@ -43,6 +43,7 @@ export async function POST(req: NextRequest) {
     const passwordHash = await bcrypt.hash(data.password, 10);
     const userId = 'usr_' + Math.random().toString(36).substring(2, 10) + Date.now().toString(36);
 
+    const now = new Date().toISOString();
     const { data: newUser, error: userError } = await supabase
       .from('User')
       .insert({
@@ -52,6 +53,7 @@ export async function POST(req: NextRequest) {
         phone: cleanPhone,
         role: 'USER',
         status: 'ACTIVE',
+        updatedAt: now,
       })
       .select()
       .single();
@@ -66,6 +68,7 @@ export async function POST(req: NextRequest) {
       firstName: data.firstName.trim(),
       lastName: data.lastName.trim(),
       city: data.city?.trim() || null,
+      updatedAt: now,
     });
 
     const token = signToken({ id: userId, email: cleanEmail, role: 'USER' });
