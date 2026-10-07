@@ -39,6 +39,10 @@ const allowedOrigins = [
   'https://godcar.ua',
   'https://gotcar.ua',
   'https://www.gotcar.ua',
+  'https://gotcar.com.ua',
+  'https://www.gotcar.com.ua',
+  'https://website-delta-two-sas2ihx2y4.vercel.app',
+  'https://website-got-car.vercel.app',
 ];
 
 // Socket.IO configuration
@@ -148,13 +152,16 @@ app.use('/api/analytics', analyticsRouter);
 app.use(errorHandler);
 
 const PORT = Number(process.env.PORT) || 4000;
-server.listen(PORT, () => {
-  console.log(`===============================================`);
-  console.log(`🚗 GotCar Backend API listening on port ${PORT}`);
-  console.log(`📡 Socket.IO server running`);
-  console.log(`📁 Uploads served safely from ${uploadsDir}`);
-  console.log(`🛡️ Rate limiting, Helmet CSP, and TOTP MFA active`);
-  console.log(`===============================================`);
-});
+if (!process.env.VERCEL) {
+  server.listen(PORT, () => {
+    console.log(`===============================================`);
+    console.log(`🚗 GotCar Backend API listening on port ${PORT}`);
+    console.log(`📡 Socket.IO server running`);
+    console.log(`📁 Uploads served safely from ${uploadsDir}`);
+    console.log(`🛡️ Rate limiting, Helmet CSP, and TOTP MFA active`);
+    console.log(`===============================================`);
+  });
+}
 
 export { app, server, io };
+export default app;
