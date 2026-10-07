@@ -65,7 +65,7 @@ function formatViewsText(n: number) {
 export default function CarDetailPage() {
   const params = useParams();
   const router = useRouter();
-  const id = params.id as string;
+  const id = (params?.id as string) || '';
   const { user, openAuthModal } = useAuth();
   const { toggleCompare, isInCompare } = useComparison();
   const { isFavorite: checkFavorite, toggleFavorite } = useFavorites();
@@ -86,7 +86,7 @@ export default function CarDetailPage() {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [lightboxZoom, setLightboxZoom] = useState(1);
 
-  const isFavorite = checkFavorite(car?.id || id);
+  const isFavorite = id ? checkFavorite(car?.id || id) : false;
 
   // VIN Check
   const [vinLoading, setVinLoading] = useState(false);
@@ -134,7 +134,7 @@ export default function CarDetailPage() {
         if (carRes.success && carRes.listing) {
           setCar(carRes.listing);
           if (typeof document !== 'undefined') {
-            document.title = `${formatVehicleTitle(carRes.listing, { includeYear: true })} — $${carRes.listing.priceUsd.toLocaleString()} | GotCar`;
+            document.title = `${formatVehicleTitle(carRes.listing, { includeYear: true })} — $${carRes.listing.priceUsd?.toLocaleString() || ''} | GotCar`;
           }
         }
         if (contactsRes.success && contactsRes.settings) {
@@ -341,42 +341,45 @@ export default function CarDetailPage() {
     return null;
   };
 
+  const brandStr = car ? (typeof car.brand === 'object' && car.brand?.name ? car.brand.name : String(car.brand || '')) : '';
+  const modelStr = car ? (typeof car.model === 'object' && car.model?.name ? car.model.name : String(car.model || '')) : '';
+
   const vehicleSchema = car
     ? {
         '@context': 'https://schema.org',
         '@type': 'Car',
-        name: `${car.brand} ${car.model} ${car.year}`,
+        name: formatVehicleTitle(car, { includeYear: true }),
         brand: {
           '@type': 'Brand',
-          name: car.brand,
+          name: brandStr,
         },
-        model: car.model,
-        vehicleModelDate: String(car.year),
+        model: modelStr,
+        vehicleModelDate: String(car.year || ''),
         mileageFromOdometer: {
           '@type': 'QuantitativeValue',
-          value: car.mileage,
+          value: car.mileage || 0,
           unitCode: 'KMT',
         },
-        fuelType: car.fuelType,
-        vehicleTransmission: car.gearbox,
-        driveWheelConfiguration: car.driveType,
-        bodyType: car.bodyType,
-        color: car.color,
+        fuelType: car.fuelType || '',
+        vehicleTransmission: car.gearbox || '',
+        driveWheelConfiguration: car.driveType || '',
+        bodyType: car.bodyType || '',
+        color: car.color || '',
         itemCondition: 'https://schema.org/UsedCondition',
         offers: {
           '@type': 'Offer',
-          price: car.priceUsd,
+          price: car.priceUsd || 0,
           priceCurrency: 'USD',
           availability:
             car.status === 'PUBLISHED'
               ? 'https://schema.org/InStock'
               : 'https://schema.org/SoldOut',
-          url: `https://gotcar.ua/cars/${car.id}`,
+          url: `https://gotcar.com.ua/cars/${car.id}`,
         },
-        image: car.photos?.map((p: any) => p.url) || [],
+        image: car.photos?.map((p: any) => (typeof p === 'string' ? p : p.url)) || [],
         description:
           car.description ||
-          `${car.brand} ${car.model} ${car.year} року в наявності на GotCar. Повна перевірка історії, підтверджений пробіг.`,
+          `${formatVehicleTitle(car, { includeYear: true })} в наявності на GotCar. Повна перевірка історії, підтверджений пробіг.`,
       }
     : null;
 
@@ -498,7 +501,7 @@ export default function CarDetailPage() {
             </div>
           </div>
           <a
-            href={`tel:${contacts.phone.replace(/\s+/g, '')}`}
+            href={contacts?.phone ? `tel:${String(contacts.phone).replace(/\s+/g, '')}` : '#'}
             className="px-6 py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black shrink-0 text-center shadow-lg shadow-rose-600/20 transition-all"
           >
             Замовити підбір схожого авто
@@ -528,7 +531,7 @@ export default function CarDetailPage() {
             </div>
           </div>
           <a
-            href={`tel:${contacts.phone.replace(/\s+/g, '')}`}
+            href={contacts?.phone ? `tel:${String(contacts.phone).replace(/\s+/g, '')}` : '#'}
             className="px-6 py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-black shrink-0 text-center shadow-lg shadow-amber-500/20 transition-all"
           >
             Стати в чергу / Підбір
@@ -635,22 +638,22 @@ export default function CarDetailPage() {
                   isSold ? 'text-slate-400 line-through' : 'text-[#246BFD]'
                 }`}
               >
-                ${car.priceUsd.toLocaleString()}
+                ${car.priceUsd ? car.priceUsd.toLocaleString() : 0}
               </span>
 
               {hasDiscount && !isSold && car.oldPriceUsd && (
                 <div className="flex items-center gap-2">
                   <span className="text-xl sm:text-2xl font-bold text-slate-400 line-through">
-                    ${car.oldPriceUsd.toLocaleString()}
+                    ${car.oldPriceUsd ? car.oldPriceUsd.toLocaleString() : ''}
                   </span>
                   <span className="bg-rose-100 text-rose-700 font-black text-xs px-2.5 py-1 rounded-lg">
-                    Економія -${discountUsd.toLocaleString()} (-{discountPercent}%)
+                    Економія -${discountUsd ? discountUsd.toLocaleString() : 0} (-{discountPercent}%)
                   </span>
                 </div>
               )}
 
               <span className="text-base font-semibold text-slate-500">
-                ≈ {car.priceUah.toLocaleString()} грн
+                ≈ {car.priceUah ? car.priceUah.toLocaleString() : 0} грн
               </span>
             </div>
 
@@ -800,7 +803,7 @@ export default function CarDetailPage() {
                 </div>
                 <div className="flex justify-between py-1.5 border-b border-slate-100">
                   <span className="text-slate-500">Місто</span>
-                  <span className="font-bold text-[#080D18]">{car.city}, {car.region}</span>
+                  <span className="font-bold text-[#080D18]">{car.city || 'Київ'}{car.region ? `, ${car.region}` : ''}</span>
                 </div>
                 <div className="flex justify-between py-1.5 border-b border-slate-100">
                   <span className="text-slate-500">Статус</span>
@@ -1258,7 +1261,7 @@ export default function CarDetailPage() {
           <div className="space-y-2.5">
             {/* Phone */}
             <a
-              href={`tel:${contacts.phone.replace(/\s+/g, '')}`}
+              href={contacts?.phone ? `tel:${String(contacts.phone).replace(/\s+/g, '')}` : '#'}
               onClick={() => handleContactClick('phone')}
               className="w-full flex items-center gap-3 p-3.5 rounded-2xl bg-[#151E2E] hover:bg-[#1E2A3F] border border-white/10 text-white font-semibold text-sm transition-all"
             >
@@ -1267,7 +1270,7 @@ export default function CarDetailPage() {
               </div>
               <div className="truncate">
                 <div className="text-[10px] text-[#8491A5]">Подзвонити напряму</div>
-                <div className="text-xs">{contacts.phone}</div>
+                <div className="text-xs">{contacts?.phone || '+380 99 491 42 88'}</div>
               </div>
             </a>
 

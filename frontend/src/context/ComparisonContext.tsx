@@ -33,7 +33,10 @@ export function ComparisonProvider({ children }: { children: React.ReactNode }) 
         const local = localStorage.getItem('godcar_compare');
         if (local) {
           try {
-            setCompareCars(JSON.parse(local));
+            const parsed = JSON.parse(local);
+            if (Array.isArray(parsed)) {
+              setCompareCars(parsed.filter((c: any) => c && typeof c === 'object' && c.id));
+            }
           } catch (e) {}
         }
       }
@@ -42,7 +45,8 @@ export function ComparisonProvider({ children }: { children: React.ReactNode }) 
   }, [user]);
 
   const toggleCompare = async (car: any): Promise<boolean> => {
-    const exists = compareCars.some((c) => c.id === car.id);
+    if (!car || !car.id) return false;
+    const exists = compareCars.some((c) => c && c.id === car.id);
 
     if (exists) {
       const filtered = compareCars.filter((c) => c.id !== car.id);
@@ -89,7 +93,8 @@ export function ComparisonProvider({ children }: { children: React.ReactNode }) 
   };
 
   const isInCompare = (carId: string) => {
-    return compareCars.some((c) => c.id === carId);
+    if (!carId) return false;
+    return compareCars.some((c) => c && c.id === carId);
   };
 
   return (

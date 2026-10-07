@@ -32,8 +32,9 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
       try {
         const stored = localStorage.getItem('godcar_favorites');
         if (stored) {
-          localItems = JSON.parse(stored);
-          if (Array.isArray(localItems) && isMounted) {
+          const parsed = JSON.parse(stored);
+          if (Array.isArray(parsed) && isMounted) {
+            localItems = parsed.filter((item: any) => item && typeof item === 'object' && item.id);
             setFavorites(localItems);
           }
         }
@@ -46,7 +47,7 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
         try {
           const res = await api.getFavorites();
           if (res.success && Array.isArray(res.items) && isMounted) {
-            const serverItems = res.items;
+            const serverItems = res.items.filter((item: any) => item && typeof item === 'object' && item.id);
 
             // Merge any local guest favorites into server if they don't exist yet
             if (localItems.length > 0) {
@@ -84,7 +85,7 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
   const isFavorite = useCallback(
     (carId: string): boolean => {
       if (!carId) return false;
-      return favorites.some((item) => item.id === carId || item.slug === carId);
+      return favorites.some((item) => item && typeof item === 'object' && (item.id === carId || item.slug === carId));
     },
     [favorites]
   );
@@ -92,7 +93,7 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
   const toggleFavorite = async (car: any): Promise<boolean> => {
     if (!car || !car.id) return false;
 
-    const alreadyFav = favorites.some((item) => item.id === car.id);
+    const alreadyFav = favorites.some((item) => item && typeof item === 'object' && item.id === car.id);
 
     let updated: any[];
     let newStatus: boolean;
