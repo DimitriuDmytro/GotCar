@@ -19,11 +19,31 @@ export async function POST(
       return NextResponse.json({ success: false, message: 'Заявку не знайдено.' }, { status: 404 });
     }
 
-    const listingId = 'lst_' + Math.random().toString(36).substring(2, 9) + Date.now().toString(36);
     const now = new Date().toISOString();
-
     const brandName = (sub.brand || '').trim();
     const modelName = (sub.model || '').trim();
+
+    // 1. Check if a listing already exists for this submission to avoid duplicates
+    let existingListingId: string | null = sub.createdListingId || null;
+    if (existingListingId) {
+      const { data: found } = await supabase
+        .from('Listing')
+        .select('*')
+        .eq('id', existingListingId)
+        .maybeSingle();
+      if (!found) existingListingId = null;
+    }
+
+    if (!existingListingId && sub.vin && sub.vin.trim() !== '' && sub.vin !== 'UNKNOWN') {
+      const { data: vinListing } = await supabase
+        .from('Listing')
+        .select('*')
+        .eq('vin', sub.vin.trim().toUpperCase())
+        .maybeSingle();
+      if (vinListing) {
+        existingListingId = vinListing.id;
+      }
+    }
 
     // Match or create Brand & Model
     let brandId: string = '';
@@ -85,14 +105,48 @@ export async function POST(
       vinData = sub.vinData;
     }
 
+    const priceUsd = Math.round(Number(sub.price) || 0);
+    const priceUah = Math.round(priceUsd * 41.5);
+
+    // If an existing listing was found, update it instead of creating a duplicate!
+    if (existingListingId) {
+      const updateData = {
+        title: `${brandName} ${modelName} ${sub.year}`.trim(),
+        brandId,
+        modelId,
+        year: Number(sub.year),
+        priceUsd,
+        priceUah,
+        mileage: Math.round(Number(sub.mileage) || 0),
+        status: 'PUBLISHED',
+        updatedAt: now,
+      };
+
+      const { data: updatedListing, error: updateError } = await supabase
+        .from('Listing')
+        .update(updateData)
+        .eq('id', existingListingId)
+        .select()
+        .single();
+
+      if (updateError) throw updateError;
+
+      // Link submission
+      await supabase
+        .from('VehicleSubmissionRequest')
+        .update({ status: 'PUBLISHED', createdListingId: existingListingId, updatedAt: now })
+        .eq('id', params.id);
+
+      return NextResponse.json({ success: true, listing: updatedListing, updatedExisting: true });
+    }
+
+    // Otherwise create brand new listing
+    const listingId = 'lst_' + Math.random().toString(36).substring(2, 9) + Date.now().toString(36);
     const randSuffix = Math.random().toString(36).substring(2, 7);
     const slug = `${brandName}-${modelName}-${sub.year}-${randSuffix}`
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '');
-
-    const priceUsd = Math.round(Number(sub.price) || 0);
-    const priceUah = Math.round(priceUsd * 41.5);
 
     const listingData = {
       id: listingId,
@@ -157,10 +211,10 @@ export async function POST(
       await supabase.from('ListingPhoto').insert(photoRows);
     }
 
-    // Mark submission as PUBLISHED
+    // Mark submission as PUBLISHED with createdListingId linked
     await supabase
       .from('VehicleSubmissionRequest')
-      .update({ status: 'PUBLISHED', updatedAt: now })
+      .update({ status: 'PUBLISHED', createdListingId: listingId, updatedAt: now })
       .eq('id', params.id);
 
     return NextResponse.json({ success: true, listing });

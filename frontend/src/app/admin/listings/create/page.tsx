@@ -41,19 +41,19 @@ function CreateListingForm() {
   const [modelId, setModelId] = useState(searchParams.get('modelId') || '');
   const [year, setYear] = useState(searchParams.get('year') || '2022');
   const [month, setMonth] = useState('');
-  const [bodyType, setBodyType] = useState('SUV');
-  const [color, setColor] = useState('Чорний');
+  const [bodyType, setBodyType] = useState(searchParams.get('bodyType') || 'SUV');
+  const [color, setColor] = useState(searchParams.get('color') || 'Чорний');
   const [city, setCity] = useState(searchParams.get('city') || 'Київ');
-  const [region, setRegion] = useState('Київська обл.');
+  const [region, setRegion] = useState(searchParams.get('region') || 'Київська обл.');
 
   // 2. Engine & Fuel System
-  const [fuelType, setFuelType] = useState('Бензин');
-  const [engineType, setEngineType] = useState('Рядний (I)');
-  const [engineVolume, setEngineVolume] = useState('3.0');
-  const [enginePower, setEnginePower] = useState('340');
-  const [enginePowerKw, setEnginePowerKw] = useState('250');
-  const [cylindersCount, setCylindersCount] = useState('6');
-  const [aspiration, setAspiration] = useState('Турбонаддув (Turbo)');
+  const [fuelType, setFuelType] = useState(searchParams.get('fuelType') || 'Бензин');
+  const [engineType, setEngineType] = useState(searchParams.get('engineType') || 'Рядний (I)');
+  const [engineVolume, setEngineVolume] = useState(searchParams.get('engineVolume') || '3.0');
+  const [enginePower, setEnginePower] = useState(searchParams.get('enginePower') || '340');
+  const [enginePowerKw, setEnginePowerKw] = useState(searchParams.get('enginePowerKw') || '250');
+  const [cylindersCount, setCylindersCount] = useState(searchParams.get('cylindersCount') || '6');
+  const [aspiration, setAspiration] = useState(searchParams.get('aspiration') || 'Турбонаддув (Turbo)');
   const [hybridType, setHybridType] = useState('Не гібрид');
   const [fuelConsumptionCity, setFuelConsumptionCity] = useState('');
   const [fuelConsumptionHighway, setFuelConsumptionHighway] = useState('');
@@ -61,22 +61,22 @@ function CreateListingForm() {
   const [ecoStandard, setEcoStandard] = useState('Євро-6');
 
   // 3. Transmission & Drivetrain
-  const [gearbox, setGearbox] = useState('Автомат');
+  const [gearbox, setGearbox] = useState(searchParams.get('gearbox') || 'Автомат');
   const [gearsCount, setGearsCount] = useState('8');
-  const [driveType, setDriveType] = useState('Повний (AWD/4WD)');
+  const [driveType, setDriveType] = useState(searchParams.get('driveType') || 'Повний (AWD/4WD)');
 
   // 4. Body & Interior
-  const [doorsCount, setDoorsCount] = useState('5');
-  const [seatsCount, setSeatsCount] = useState('5');
-  const [condition, setCondition] = useState('Ідеальний');
+  const [doorsCount, setDoorsCount] = useState(searchParams.get('doorsCount') || '5');
+  const [seatsCount, setSeatsCount] = useState(searchParams.get('seatsCount') || '5');
+  const [condition, setCondition] = useState(searchParams.get('condition') || 'Ідеальний');
 
   // 5. History & Origin
-  const [originCountry, setOriginCountry] = useState('Німеччина');
-  const [firstRegistrationCountry, setFirstRegistrationCountry] = useState('Україна');
-  const [ownersCount, setOwnersCount] = useState('1');
-  const [hasAccident, setHasAccident] = useState(false);
-  const [accidentDescription, setAccidentDescription] = useState('');
-  const [technicalCondition, setTechnicalCondition] = useState('Офіційне обслуговування');
+  const [originCountry, setOriginCountry] = useState(searchParams.get('originCountry') || 'Німеччина');
+  const [firstRegistrationCountry, setFirstRegistrationCountry] = useState(searchParams.get('firstRegistrationCountry') || 'Україна');
+  const [ownersCount, setOwnersCount] = useState(searchParams.get('ownersCount') || '1');
+  const [hasAccident, setHasAccident] = useState(searchParams.get('hasAccident') === 'true');
+  const [accidentDescription, setAccidentDescription] = useState(searchParams.get('accidentDescription') || '');
+  const [technicalCondition, setTechnicalCondition] = useState(searchParams.get('technicalCondition') || 'Офіційне обслуговування');
   const [isCustomsCleared, setIsCustomsCleared] = useState(true);
   const [hasServiceBook, setHasServiceBook] = useState(true);
 

@@ -272,29 +272,63 @@ function AdminSubmissionsContent() {
     }
   };
 
-  const handleConvertToListing = async (id: string) => {
+  const [isConvertingId, setIsConvertingId] = useState<string | null>(null);
+
+  const handleConvertToListing = async (id: string, existingListingId?: string | null) => {
+    // If the submission already has an active listing, jump straight to editing it!
+    if (existingListingId) {
+      router.push(`/admin/listings/${existingListingId}`);
+      return;
+    }
+
+    setIsConvertingId(id);
     try {
       const res = await api.adminConvertSubmission(id);
-      if (res.success && res.draft) {
-        const d = res.draft;
-        const q = new URLSearchParams({
-          submissionId: d.submissionId || id,
-          brandId: d.brandId || '',
-          brandName: d.brandName || '',
-          modelId: d.modelId || '',
-          modelName: d.modelName || '',
-          year: String(d.year || ''),
-          mileage: String(d.mileage || ''),
-          priceUsd: String(d.priceUsd || ''),
-          city: d.city || '',
-          vin: d.vin || '',
-          description: d.description || '',
-          photos: JSON.stringify(d.photos || []),
-        });
-        router.push(`/admin/listings/create?${q.toString()}`);
+      if (res.success) {
+        if (res.existingListingId) {
+          router.push(`/admin/listings/${res.existingListingId}`);
+          return;
+        }
+
+        if (res.draft) {
+          const d = res.draft;
+          const q = new URLSearchParams({
+            submissionId: d.submissionId || id,
+            brandId: d.brandId || '',
+            brandName: d.brandName || '',
+            modelId: d.modelId || '',
+            modelName: d.modelName || '',
+            year: String(d.year || ''),
+            mileage: String(d.mileage || ''),
+            priceUsd: String(d.priceUsd || ''),
+            city: d.city || '',
+            region: d.region || '',
+            vin: d.vin || '',
+            color: d.color || '',
+            bodyType: d.bodyType || '',
+            fuelType: d.fuelType || '',
+            engineType: d.engineType || '',
+            engineVolume: String(d.engineVolume || ''),
+            enginePower: String(d.enginePower || ''),
+            gearbox: d.gearbox || '',
+            driveType: d.driveType || '',
+            condition: d.condition || '',
+            originCountry: d.originCountry || '',
+            technicalCondition: d.technicalCondition || '',
+            hasAccident: String(Boolean(d.hasAccident)),
+            accidentDescription: d.accidentDescription || '',
+            description: d.description || '',
+            photos: JSON.stringify(d.photos || []),
+          });
+          router.push(`/admin/listings/create?${q.toString()}`);
+          return;
+        }
       }
+      alert(res?.message || 'Помилка підготовки форми для заявки.');
     } catch (e: any) {
       alert(e.message || 'Помилка конвертації заявки.');
+    } finally {
+      setIsConvertingId(null);
     }
   };
 
@@ -805,11 +839,12 @@ function AdminSubmissionsContent() {
 
                                 <button
                                   type="button"
-                                  onClick={() => handleConvertToListing(sub.id)}
-                                  className="p-2 rounded-xl bg-white/5 hover:bg-[#246BFD] text-[#8491A5] hover:text-white transition-colors"
+                                  disabled={isConvertingId === sub.id}
+                                  onClick={() => handleConvertToListing(sub.id, sub.createdListingId)}
+                                  className="p-2 rounded-xl bg-white/5 hover:bg-[#246BFD] text-[#8491A5] hover:text-white transition-colors disabled:opacity-50"
                                   title="Налаштувати оголошення на сайті"
                                 >
-                                  <Sparkles className="w-4 h-4" />
+                                  <Sparkles className={`w-4 h-4 ${isConvertingId === sub.id ? 'animate-spin text-[#246BFD]' : ''}`} />
                                 </button>
 
                                 {(sub.status === 'IN_PROGRESS' || sub.status === 'NEW') && (
@@ -1205,12 +1240,13 @@ function AdminSubmissionsContent() {
                           )}
 
                           <button
-                            onClick={() => handleConvertToListing(sub.id)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold transition-all border border-white/10"
-                            title="Відкрити форму редагування перед публікацією"
+                            disabled={isConvertingId === sub.id}
+                            onClick={() => handleConvertToListing(sub.id, sub.createdListingId)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold transition-all border border-white/10 disabled:opacity-50"
+                            title="Відкрити форму редагування оголошення"
                           >
-                            <Sparkles className="w-3 h-3 text-[#246BFD]" />
-                            <span>Налаштувати</span>
+                            <Sparkles className={`w-3 h-3 text-[#246BFD] ${isConvertingId === sub.id ? 'animate-spin' : ''}`} />
+                            <span>{isConvertingId === sub.id ? 'Завантаження...' : 'Налаштувати'}</span>
                           </button>
 
                           <button
@@ -1715,12 +1751,13 @@ function AdminSubmissionsContent() {
               <div className="flex items-center gap-2 w-full sm:w-auto">
                 <button
                   type="button"
-                  onClick={() => handleConvertToListing(selectedSubDetails.id)}
-                  className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-[#246BFD]/20 hover:bg-[#246BFD]/30 text-[#246BFD] border border-[#246BFD]/40 text-xs font-bold transition-all flex items-center justify-center gap-1.5"
+                  disabled={isConvertingId === selectedSubDetails.id}
+                  onClick={() => handleConvertToListing(selectedSubDetails.id, selectedSubDetails.createdListingId)}
+                  className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-[#246BFD]/20 hover:bg-[#246BFD]/30 text-[#246BFD] border border-[#246BFD]/40 text-xs font-bold transition-all flex items-center justify-center gap-1.5 disabled:opacity-50"
                   title="Відкрити форму зі всіма даними та фото для доналаштування"
                 >
-                  <Sparkles className="w-4 h-4" />
-                  <span>Налаштувати оголошення</span>
+                  <Sparkles className={`w-4 h-4 ${isConvertingId === selectedSubDetails.id ? 'animate-spin text-[#246BFD]' : ''}`} />
+                  <span>{isConvertingId === selectedSubDetails.id ? 'Завантаження...' : 'Налаштувати оголошення'}</span>
                 </button>
 
                 <button
