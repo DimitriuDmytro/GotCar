@@ -374,7 +374,9 @@ export function VehicleCard({ car }: VehicleCardProps) {
           <div className="mt-4 grid grid-cols-2 gap-2 text-xs text-slate-600 border-t border-slate-100 pt-3">
             <div className="flex items-center gap-1.5 truncate">
               <Gauge className="w-3.5 h-3.5 text-[#246BFD] shrink-0" />
-              <span className="truncate">{car.mileage.toLocaleString()} тис. км</span>
+              <span className="truncate">
+                {car.mileage >= 1000 ? `${Math.round(car.mileage / 1000)} тис. км` : `${car.mileage} км`}
+              </span>
             </div>
             <div className="flex items-center gap-1.5 truncate">
               <Fuel className="w-3.5 h-3.5 text-[#246BFD] shrink-0" />
