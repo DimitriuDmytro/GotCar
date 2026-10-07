@@ -69,14 +69,14 @@ export function VehicleCard({ car }: VehicleCardProps) {
   const displayTitle = formatVehicleTitle(car);
 
   const mainPhoto =
-    car.photos?.find((p) => p.isMain)?.url ||
-    car.photos?.[0]?.url ||
+    car.photos?.find((p: any) => p && typeof p === 'object' && p.isMain)?.url ||
+    (typeof car.photos?.[0] === 'string' ? car.photos[0] : car.photos?.[0]?.url) ||
     'https://images.unsplash.com/photo-1555215695-3004980ad54e?w=800';
 
   const isSold = car.status === 'SOLD';
   const isReserved = car.status === 'RESERVED';
-  const hasDiscount = Boolean(car.oldPriceUsd && car.oldPriceUsd > car.priceUsd);
-  const discountUsd = hasDiscount && car.oldPriceUsd ? car.oldPriceUsd - car.priceUsd : 0;
+  const hasDiscount = Boolean(car.oldPriceUsd && car.priceUsd && car.oldPriceUsd > car.priceUsd);
+  const discountUsd = hasDiscount && car.oldPriceUsd && car.priceUsd ? car.oldPriceUsd - car.priceUsd : 0;
   const discountPercent =
     hasDiscount && car.oldPriceUsd ? Math.round((discountUsd / car.oldPriceUsd) * 100) : 0;
 
@@ -290,14 +290,14 @@ export function VehicleCard({ car }: VehicleCardProps) {
                 isSold ? 'text-slate-500 line-through' : 'text-[#080D18]'
               }`}
             >
-              ${car.priceUsd.toLocaleString()}
+              ${car.priceUsd ? car.priceUsd.toLocaleString() : 0}
             </span>
 
             {/* Strikethrough Old Price & Discount Badge */}
             {hasDiscount && !isSold && car.oldPriceUsd && (
               <div className="flex items-center gap-1.5">
                 <span className="text-xs font-semibold text-slate-400 line-through">
-                  ${car.oldPriceUsd.toLocaleString()}
+                  ${car.oldPriceUsd ? car.oldPriceUsd.toLocaleString() : ''}
                 </span>
                 <span className="bg-rose-100 text-rose-700 text-[10px] font-black px-1.5 py-0.5 rounded-md">
                   -{discountPercent}%
@@ -306,7 +306,7 @@ export function VehicleCard({ car }: VehicleCardProps) {
             )}
 
             <span className="text-xs font-medium text-slate-500">
-              ≈ {car.priceUah.toLocaleString()} грн
+              ≈ {car.priceUah ? car.priceUah.toLocaleString() : 0} грн
             </span>
           </div>
 
@@ -315,7 +315,7 @@ export function VehicleCard({ car }: VehicleCardProps) {
             <div className="flex items-center gap-1.5 truncate">
               <Gauge className="w-3.5 h-3.5 text-[#246BFD] shrink-0" />
               <span className="truncate">
-                {car.mileage >= 1000 ? `${Math.round(car.mileage / 1000)} тис. км` : `${car.mileage} км`}
+                {car.mileage ? (car.mileage >= 1000 ? `${Math.round(car.mileage / 1000)} тис. км` : `${car.mileage} км`) : '0 км'}
               </span>
             </div>
             <div className="flex items-center gap-1.5 truncate">

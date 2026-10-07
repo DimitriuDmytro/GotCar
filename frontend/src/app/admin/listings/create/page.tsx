@@ -91,18 +91,27 @@ function CreateListingForm() {
   const [vinMessage, setVinMessage] = useState<string | null>(null);
 
   // 7. Equipment & Features (Multi-select)
-  const [selectedFeatures, setSelectedFeatures] = useState<string[]>([
-    'abs',
-    'esp',
-    'airbags',
-    'leather',
-    'heated_front_seats',
-    'carplay',
-    'android_auto',
-    'led_headlights',
-    'camera_360',
-    'parktronic',
-  ]);
+  const [selectedFeatures, setSelectedFeatures] = useState<string[]>(() => {
+    try {
+      const qf = searchParams.get('features');
+      if (qf) {
+        const parsed = JSON.parse(qf);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {}
+    return [
+      'abs',
+      'esp',
+      'airbags',
+      'leather',
+      'heated_front_seats',
+      'carplay',
+      'android_auto',
+      'led_headlights',
+      'camera_360',
+      'parktronic',
+    ];
+  });
 
   // 8. Price, Marketing & Media
   const [priceUsd, setPriceUsd] = useState(searchParams.get('priceUsd') || '');
@@ -249,8 +258,19 @@ function CreateListingForm() {
             matchedModel = matchedBrand.models?.find(
               (m: any) => m.name.toLowerCase() === paramModelName.toLowerCase()
             );
+            if (!matchedModel) {
+              matchedModel = matchedBrand.models?.find(
+                (m: any) =>
+                  m.name.toLowerCase().includes(paramModelName.toLowerCase()) ||
+                  paramModelName.toLowerCase().includes(m.name.toLowerCase())
+              );
+            }
           }
-          if (matchedModel) setModelId(matchedModel.id);
+          if (matchedModel) {
+            setModelId(matchedModel.id);
+          } else if (matchedBrand.models?.length > 0) {
+            setModelId(matchedBrand.models[0].id);
+          }
         } else if (!brandId && res.brands.length > 0) {
           setBrandId(res.brands[0].id);
         }

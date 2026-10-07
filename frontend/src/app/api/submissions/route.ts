@@ -50,6 +50,7 @@ export async function POST(req: NextRequest) {
       photos: body.photos ? (typeof body.photos === 'string' ? body.photos : JSON.stringify(body.photos)) : null,
       status: 'NEW',
       specs: body.specs ? (typeof body.specs === 'string' ? body.specs : JSON.stringify(body.specs)) : null,
+      features: body.features ? (typeof body.features === 'string' ? body.features : JSON.stringify(body.features)) : null,
       createdAt: now,
       updatedAt: now,
     }).select().single();

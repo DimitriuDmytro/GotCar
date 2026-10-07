@@ -287,6 +287,39 @@ function AdminSubmissionsContent() {
       return;
     }
 
+    const targetSubId = sub?.id || id;
+    if (targetSubId) {
+      setIsConvertingId(targetSubId);
+      try {
+        const convertRes = await api.adminConvertSubmission(targetSubId);
+        if (convertRes.success) {
+          if (convertRes.existingListingId) {
+            window.location.href = `/admin/listings/${convertRes.existingListingId}`;
+            return;
+          }
+          if (convertRes.draft) {
+            const d = convertRes.draft;
+            const q = new URLSearchParams();
+            Object.entries(d).forEach(([key, val]) => {
+              if (val !== undefined && val !== null) {
+                if (typeof val === 'object') {
+                  q.set(key, JSON.stringify(val));
+                } else {
+                  q.set(key, String(val));
+                }
+              }
+            });
+            window.location.href = `/admin/listings/create?${q.toString()}`;
+            return;
+          }
+        }
+      } catch (err) {
+        console.error('Error converting submission via API, falling back to client draft params:', err);
+      } finally {
+        setIsConvertingId(null);
+      }
+    }
+
     if (!sub && id) {
       setIsConvertingId(id);
       try {
@@ -334,6 +367,7 @@ function AdminSubmissionsContent() {
         accidentDescription: sp.accidentDescription || sub.accidentDescription || '',
         description: sub.description || '',
         photos: JSON.stringify(photos),
+        features: typeof sub.features === 'string' ? sub.features : JSON.stringify(sub.features || []),
       });
 
       window.location.href = `/admin/listings/create?${q.toString()}`;

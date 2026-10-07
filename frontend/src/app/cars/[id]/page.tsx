@@ -183,9 +183,13 @@ export default function CarDetailPage() {
   const discountPercent =
     hasDiscount && car.oldPriceUsd ? Math.round((discountUsd / car.oldPriceUsd) * 100) : 0;
 
-  const photos = car.photos?.length
-    ? car.photos.map((p: any) => p.url)
-    : ['https://images.unsplash.com/photo-1555215695-3004980ad54e?w=1200'];
+  const photos: string[] = car.photos?.length
+    ? car.photos.map((p: any) => (typeof p === 'string' ? p : p?.url)).filter((u: any): u is string => Boolean(u))
+    : [];
+  if (photos.length === 0) {
+    photos.push('https://images.unsplash.com/photo-1555215695-3004980ad54e?w=1200');
+  }
+  const currentPhoto = photos[activePhotoIdx] || photos[0] || 'https://images.unsplash.com/photo-1555215695-3004980ad54e?w=1200';
 
   const handleFavorite = async () => {
     if (car) {
@@ -693,7 +697,7 @@ export default function CarDetailPage() {
           <div className="bg-white p-4 rounded-3xl border border-slate-200/80 shadow-premium space-y-3">
             <div className="relative aspect-[16/10] rounded-2xl overflow-hidden bg-slate-950 group">
               <img
-                src={photos[activePhotoIdx]}
+                src={currentPhoto}
                 alt={formatVehicleTitle(car)}
                 className={`w-full h-full object-cover cursor-pointer ${
                   isSold ? 'grayscale-[35%]' : ''
@@ -1447,7 +1451,7 @@ export default function CarDetailPage() {
 
           <div className="relative flex-1 flex items-center justify-center overflow-hidden">
             <img
-              src={photos[activePhotoIdx]}
+              src={currentPhoto}
               alt=""
               style={{ transform: `scale(${lightboxZoom})` }}
               className="max-h-[82vh] max-w-[92vw] object-contain transition-transform duration-150"

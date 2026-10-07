@@ -32,11 +32,11 @@ export default function ComparePage() {
   }
 
   const fields = [
-    { label: 'Ціна USD', key: 'priceUsd', format: (v: number) => `$${v.toLocaleString()}` },
-    { label: 'Ціна UAH', key: 'priceUah', format: (v: number) => `≈ ${v.toLocaleString()} грн` },
+    { label: 'Ціна USD', key: 'priceUsd', format: (v: any) => v != null && !isNaN(Number(v)) ? `$${Number(v).toLocaleString()}` : '—' },
+    { label: 'Ціна UAH', key: 'priceUah', format: (v: any) => v != null && !isNaN(Number(v)) ? `≈ ${Number(v).toLocaleString()} грн` : '—' },
     { label: 'Рік випуску', key: 'year' },
-    { label: 'Пробіг', key: 'mileage', format: (v: number) => `${v.toLocaleString()} км` },
-    { label: 'Двигун', key: 'engineVolume', format: (v: any, c: any) => `${v} л (${c.enginePower ? `${c.enginePower} к.с.` : '—'}${c.enginePowerKw ? `, ${c.enginePowerKw} кВт` : ''})` },
+    { label: 'Пробіг', key: 'mileage', format: (v: any) => v != null && !isNaN(Number(v)) ? `${Number(v).toLocaleString()} км` : '—' },
+    { label: 'Двигун', key: 'engineVolume', format: (v: any, c: any) => `${v || '—'} л (${c?.enginePower ? `${c.enginePower} к.с.` : '—'}${c?.enginePowerKw ? `, ${c.enginePowerKw} кВт` : ''})` },
     { label: 'Паливо', key: 'fuelType' },
     { label: 'Коробка передач', key: 'gearbox' },
     { label: 'Привід', key: 'driveType' },
@@ -44,7 +44,7 @@ export default function ComparePage() {
     { label: 'Колір', key: 'color' },
     { label: 'Стан авто', key: 'condition', format: (v: any) => v || 'Відмінний' },
     { label: 'Митниця', key: 'isCustomsCleared', format: (v: any) => v ? 'Розмитнено' : 'Не розмитнено' },
-    { label: 'ДТП', key: 'hasAccident', format: (v: any, c: any) => v ? (c.accidentDescription || 'Були пошкодження') : 'Без ДТП' },
+    { label: 'ДТП', key: 'hasAccident', format: (v: any, c: any) => v ? (c?.accidentDescription || 'Були пошкодження') : 'Без ДТП' },
     { label: 'Місто', key: 'city' },
   ];
 
@@ -79,8 +79,8 @@ export default function ComparePage() {
               </th>
               {compareCars.map((car) => {
                 const photo =
-                  car.photos?.find((p: any) => p.isMain)?.url ||
-                  car.photos?.[0]?.url ||
+                  car.photos?.find((p: any) => p && typeof p === 'object' && p.isMain)?.url ||
+                  (typeof car.photos?.[0] === 'string' ? car.photos[0] : car.photos?.[0]?.url) ||
                   'https://images.unsplash.com/photo-1555215695-3004980ad54e?w=600';
                 return (
                   <th key={car.id} className="p-6 w-1/4 align-top">
