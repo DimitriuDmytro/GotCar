@@ -85,13 +85,45 @@ export async function GET(req: NextRequest) {
 
     if (error) throw error;
 
+    const formatted = (submissions || []).map((sub: any) => {
+      let parsedPhotos: string[] = [];
+      if (typeof sub.photos === 'string') {
+        try {
+          const parsed = JSON.parse(sub.photos);
+          parsedPhotos = Array.isArray(parsed) ? parsed : [parsed];
+        } catch {
+          parsedPhotos = [];
+        }
+      } else if (Array.isArray(sub.photos)) {
+        parsedPhotos = sub.photos;
+      }
+
+      let parsedSpecs: any = {};
+      if (typeof sub.specs === 'string') {
+        try {
+          parsedSpecs = JSON.parse(sub.specs);
+        } catch {
+          parsedSpecs = {};
+        }
+      } else if (sub.specs && typeof sub.specs === 'object') {
+        parsedSpecs = sub.specs;
+      }
+
+      return {
+        ...sub,
+        parsedPhotos,
+        parsedSpecs,
+      };
+    });
+
     return NextResponse.json({
       success: true,
-      items: submissions || [],
+      items: formatted,
       total: count || 0,
       page,
       limit,
     });
+
   } catch (error: any) {
     return NextResponse.json({ success: false, message: error.message }, { status: 500 });
   }

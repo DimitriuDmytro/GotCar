@@ -162,6 +162,21 @@ function AdminSubmissionsContent() {
     return '#60A5FA';
   };
 
+  const getSubPhotos = (sub: any): string[] => {
+    if (!sub) return [];
+    if (Array.isArray(sub.parsedPhotos) && sub.parsedPhotos.length > 0) return sub.parsedPhotos;
+    if (typeof sub.photos === 'string') {
+      try {
+        const p = JSON.parse(sub.photos);
+        return Array.isArray(p) ? p : [p];
+      } catch {
+        return [];
+      }
+    }
+    if (Array.isArray(sub.photos)) return sub.photos;
+    return [];
+  };
+
   useEffect(() => {
     if (urlStatus !== null && urlStatus !== undefined) {
       setStatusFilter(urlStatus);
@@ -175,7 +190,11 @@ function AdminSubmissionsContent() {
       const statusParam = viewMode === 'kanban' ? undefined : (statusFilter || undefined);
       const res = await api.adminGetSubmissions({ status: statusParam, limit: 100 });
       if (res.success) {
-        setSubmissions(res.items || []);
+        const formatted = (res.items || []).map((sub: any) => ({
+          ...sub,
+          parsedPhotos: getSubPhotos(sub),
+        }));
+        setSubmissions(formatted);
       }
     } catch (e) {
       console.error(e);
@@ -183,6 +202,7 @@ function AdminSubmissionsContent() {
       setIsLoading(false);
     }
   };
+
 
   useEffect(() => {
     loadSubmissions();
@@ -636,7 +656,7 @@ function AdminSubmissionsContent() {
                   ) : (
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
                       {stageSubmissions.map((sub) => {
-                        const photos = sub.parsedPhotos || [];
+                        const photos = getSubPhotos(sub);
                         const hasPhoto = photos.length > 0;
                         const carColor = getCarColor(sub);
                         const colorHex = getColorHex(carColor);
@@ -879,7 +899,7 @@ function AdminSubmissionsContent() {
                         </div>
                       ) : (
                         colSubmissions.map((sub) => {
-                          const photos = sub.parsedPhotos || [];
+                          const photos = getSubPhotos(sub);
                           const hasPhoto = photos.length > 0;
                           const carColor = getCarColor(sub);
                           const colorHex = getColorHex(carColor);
@@ -1064,27 +1084,33 @@ function AdminSubmissionsContent() {
                         </a>
                       </td>
                       <td className="p-4">
-                        {sub.parsedPhotos?.length > 0 ? (
-                          <div
-                            onClick={() => {
-                              setSelectedSubDetails(sub);
-                              setActiveModalPhotoIdx(0);
-                            }}
-                            className="w-14 h-10 rounded-lg overflow-hidden bg-[#080D18] cursor-pointer hover:ring-2 hover:ring-[#246BFD] transition-all relative shrink-0 group/tblthumb"
-                            title="Переглянути фото"
-                          >
-                            <img src={sub.parsedPhotos[0]} alt="" className="w-full h-full object-cover group-hover/tblthumb:scale-105 transition-transform" />
-                            {sub.parsedPhotos.length > 1 && (
-                              <span className="absolute bottom-0.5 right-0.5 px-1 rounded bg-black/80 text-[8px] font-bold text-white">
-                                +{sub.parsedPhotos.length - 1}
-                              </span>
-                            )}
-                          </div>
-                        ) : (
-                          <div className="w-14 h-10 rounded-lg bg-white/5 border border-dashed border-white/10 flex items-center justify-center text-[9px] text-[#8491A5]">
-                            —
-                          </div>
-                        )}
+                        {(() => {
+                          const photos = getSubPhotos(sub);
+                          if (photos.length > 0) {
+                            return (
+                              <div
+                                onClick={() => {
+                                  setSelectedSubDetails(sub);
+                                  setActiveModalPhotoIdx(0);
+                                }}
+                                className="w-14 h-10 rounded-lg overflow-hidden bg-[#080D18] cursor-pointer hover:ring-2 hover:ring-[#246BFD] transition-all relative shrink-0 group/tblthumb"
+                                title="Переглянути фото"
+                              >
+                                <img src={photos[0]} alt="" className="w-full h-full object-cover group-hover/tblthumb:scale-105 transition-transform" />
+                                {photos.length > 1 && (
+                                  <span className="absolute bottom-0.5 right-0.5 px-1 rounded bg-black/80 text-[8px] font-bold text-white">
+                                    +{photos.length - 1}
+                                  </span>
+                                )}
+                              </div>
+                            );
+                          }
+                          return (
+                            <div className="w-14 h-10 rounded-lg bg-white/5 border border-dashed border-white/10 flex items-center justify-center text-[9px] text-[#8491A5]">
+                              —
+                            </div>
+                          );
+                        })()}
                       </td>
                       <td className="p-4">
                         <span className="px-2 py-0.5 rounded-lg bg-white/5 text-white font-mono text-[10px]">
@@ -1310,76 +1336,84 @@ function AdminSubmissionsContent() {
             <div className="flex-1 overflow-y-auto p-6 space-y-6">
               {/* Photo Gallery Section */}
               <div>
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-xs font-bold uppercase tracking-wider text-[#8491A5] flex items-center gap-1.5">
-                    <ImageIcon className="w-4 h-4 text-[#246BFD]" />
-                    <span>Фотографії клієнта ({selectedSubDetails.parsedPhotos?.length || 0})</span>
-                  </span>
-                  {selectedSubDetails.parsedPhotos?.length > 0 && (
-                    <span className="text-[11px] text-[#8491A5]">
-                      Натисніть на кнопку редагування для обробки фото в GodCar Studio
-                    </span>
-                  )}
-                </div>
-
-                {selectedSubDetails.parsedPhotos?.length > 0 ? (
-                  <div className="space-y-3">
-                    {/* Big Active Preview */}
-                    <div className="relative aspect-[16/9] w-full rounded-2xl overflow-hidden bg-[#080D18] border border-white/10 group">
-                      <img
-                        src={selectedSubDetails.parsedPhotos[activeModalPhotoIdx] || selectedSubDetails.parsedPhotos[0]}
-                        alt=""
-                        className="w-full h-full object-contain"
-                      />
-
-                      {/* Studio Edit Button on the preview */}
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setEditingPhotoModal({
-                            sub: selectedSubDetails,
-                            photoUrl: selectedSubDetails.parsedPhotos[activeModalPhotoIdx] || selectedSubDetails.parsedPhotos[0],
-                            photoIdx: activeModalPhotoIdx,
-                          })
-                        }
-                        className="absolute top-3 right-3 px-3 py-2 rounded-xl bg-black/75 hover:bg-[#246BFD] backdrop-blur-md text-white text-xs font-bold border border-white/10 shadow-lg flex items-center gap-1.5 transition-all"
-                      >
-                        <Crop className="w-4 h-4 text-[#246BFD] group-hover:text-white" />
-                        <span>Редагувати в GodCar Studio</span>
-                      </button>
-
-                      <div className="absolute bottom-3 left-3 px-2.5 py-1 rounded-lg bg-black/70 backdrop-blur-md text-[11px] font-mono text-white/90 border border-white/10">
-                        Фото {activeModalPhotoIdx + 1} з {selectedSubDetails.parsedPhotos.length}
+                {(() => {
+                  const modalPhotos = getSubPhotos(selectedSubDetails);
+                  return (
+                    <>
+                      <div className="flex items-center justify-between mb-3">
+                        <span className="text-xs font-bold uppercase tracking-wider text-[#8491A5] flex items-center gap-1.5">
+                          <ImageIcon className="w-4 h-4 text-[#246BFD]" />
+                          <span>Фотографії клієнта ({modalPhotos.length})</span>
+                        </span>
+                        {modalPhotos.length > 0 && (
+                          <span className="text-[11px] text-[#8491A5]">
+                            Натисніть на кнопку редагування для обробки фото в GodCar Studio
+                          </span>
+                        )}
                       </div>
-                    </div>
 
-                    {/* Thumbnail strip */}
-                    {selectedSubDetails.parsedPhotos.length > 1 && (
-                      <div className="flex gap-2.5 overflow-x-auto pb-1">
-                        {selectedSubDetails.parsedPhotos.map((url: string, idx: number) => (
-                          <div
-                            key={idx}
-                            onClick={() => setActiveModalPhotoIdx(idx)}
-                            className={`w-20 h-14 rounded-xl overflow-hidden shrink-0 cursor-pointer border-2 transition-all relative ${
-                              activeModalPhotoIdx === idx
-                                ? 'border-[#246BFD] shadow-md shadow-[#246BFD]/30 scale-105'
-                                : 'border-white/10 opacity-70 hover:opacity-100'
-                            }`}
-                          >
-                            <img src={url} alt="" className="w-full h-full object-cover" />
+                      {modalPhotos.length > 0 ? (
+                        <div className="space-y-3">
+                          {/* Big Active Preview */}
+                          <div className="relative aspect-[16/9] w-full rounded-2xl overflow-hidden bg-[#080D18] border border-white/10 group">
+                            <img
+                              src={modalPhotos[activeModalPhotoIdx] || modalPhotos[0]}
+                              alt=""
+                              className="w-full h-full object-contain"
+                            />
+
+                            {/* Studio Edit Button on the preview */}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setEditingPhotoModal({
+                                  sub: selectedSubDetails,
+                                  photoUrl: modalPhotos[activeModalPhotoIdx] || modalPhotos[0],
+                                  photoIdx: activeModalPhotoIdx,
+                                })
+                              }
+                              className="absolute top-3 right-3 px-3 py-2 rounded-xl bg-black/75 hover:bg-[#246BFD] backdrop-blur-md text-white text-xs font-bold border border-white/10 shadow-lg flex items-center gap-1.5 transition-all"
+                            >
+                              <Crop className="w-4 h-4 text-[#246BFD] group-hover:text-white" />
+                              <span>Редагувати в GodCar Studio</span>
+                            </button>
+
+                            <div className="absolute bottom-3 left-3 px-2.5 py-1 rounded-lg bg-black/70 backdrop-blur-md text-[11px] font-mono text-white/90 border border-white/10">
+                              Фото {activeModalPhotoIdx + 1} з {modalPhotos.length}
+                            </div>
                           </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <div className="h-32 rounded-2xl border-2 border-dashed border-white/10 bg-[#080D18] flex flex-col items-center justify-center text-center p-4 text-[#8491A5]">
-                    <ImageIcon className="w-8 h-8 text-white/20 mb-2" />
-                    <span className="text-xs font-bold text-white/60">Клієнт не прикріпив фото до цієї заявки</span>
-                    <span className="text-[11px] text-white/40 mt-0.5">Ви зможете додати фото під час створення оголошення</span>
-                  </div>
-                )}
+
+                          {/* Thumbnail strip */}
+                          {modalPhotos.length > 1 && (
+                            <div className="flex gap-2.5 overflow-x-auto pb-1">
+                              {modalPhotos.map((url: string, idx: number) => (
+                                <div
+                                  key={idx}
+                                  onClick={() => setActiveModalPhotoIdx(idx)}
+                                  className={`w-20 h-14 rounded-xl overflow-hidden shrink-0 cursor-pointer border-2 transition-all relative ${
+                                    activeModalPhotoIdx === idx
+                                      ? 'border-[#246BFD] shadow-md shadow-[#246BFD]/30 scale-105'
+                                      : 'border-white/10 opacity-70 hover:opacity-100'
+                                  }`}
+                                >
+                                  <img src={url} alt="" className="w-full h-full object-cover" />
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="h-32 rounded-2xl border-2 border-dashed border-white/10 bg-[#080D18] flex flex-col items-center justify-center text-center p-4 text-[#8491A5]">
+                          <ImageIcon className="w-8 h-8 text-white/20 mb-2" />
+                          <span className="text-xs font-bold text-white/60">Клієнт не прикріпив фото до цієї заявки</span>
+                          <span className="text-[11px] text-white/40 mt-0.5">Ви зможете додати фото під час створення оголошення</span>
+                        </div>
+                      )}
+                    </>
+                  );
+                })()}
               </div>
+
 
               {/* Vehicle & Client Data Grid */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

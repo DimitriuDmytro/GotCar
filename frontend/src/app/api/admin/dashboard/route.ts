@@ -140,7 +140,23 @@ export async function GET(req: NextRequest) {
         totalViews: 0,
         totalMessages: totalMessages || 0,
       },
-      recentSubmissions: recentSubmissions || [],
+      recentSubmissions: (recentSubmissions || []).map((sub: any) => {
+        let parsedPhotos: string[] = [];
+        if (typeof sub.photos === 'string') {
+          try {
+            const p = JSON.parse(sub.photos);
+            parsedPhotos = Array.isArray(p) ? p : [p];
+          } catch {
+            parsedPhotos = [];
+          }
+        } else if (Array.isArray(sub.photos)) {
+          parsedPhotos = sub.photos;
+        }
+        return {
+          ...sub,
+          parsedPhotos,
+        };
+      }),
       recentAuditLogs: recentAuditLogs || [],
       chartData,
     });
