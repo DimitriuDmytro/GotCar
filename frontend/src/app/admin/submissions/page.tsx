@@ -112,6 +112,7 @@ function AdminSubmissionsContent() {
   const [isLoading, setIsLoading] = useState(true);
   const [isPublishingId, setIsPublishingId] = useState<string | null>(null);
   const [isDeletingId, setIsDeletingId] = useState<string | null>(null);
+  const [isConvertingId, setIsConvertingId] = useState<string | null>(null);
   const [successBanner, setSuccessBanner] = useState<{ message: string; listingId?: string } | null>(null);
 
   // Drag & drop state
@@ -272,7 +273,6 @@ function AdminSubmissionsContent() {
     }
   };
 
-  const [isConvertingId, setIsConvertingId] = useState<string | null>(null);
 
   const handleConvertToListing = async (subOrId: any, existingListingId?: string | null) => {
     let sub = typeof subOrId === 'object' && subOrId !== null ? subOrId : submissions.find((s) => s.id === subOrId);

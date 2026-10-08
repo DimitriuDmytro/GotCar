@@ -81,6 +81,7 @@ export default function CarDetailPage() {
     threads: 'https://www.threads.net/@gotcar.official',
   });
   const [isLoading, setIsLoading] = useState(true);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Gallery
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
@@ -268,7 +269,6 @@ export default function CarDetailPage() {
     } catch (e) {}
   };
 
-  const [isDeleting, setIsDeleting] = useState(false);
   const handleDeleteListing = async () => {
     if (!car) return;
     const confirmed = window.confirm(
