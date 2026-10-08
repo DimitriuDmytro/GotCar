@@ -45,10 +45,25 @@ const allowedOrigins = [
   'https://website-got-car.vercel.app',
 ];
 
+const isAllowedOrigin = (origin?: string): boolean => {
+  if (!origin) return true;
+  if (allowedOrigins.includes(origin)) return true;
+  if (process.env.NEXT_PUBLIC_SITE_URL && origin === process.env.NEXT_PUBLIC_SITE_URL) return true;
+  if (process.env.FRONTEND_URL && origin === process.env.FRONTEND_URL) return true;
+  if (origin.endsWith('.vercel.app')) return true;
+  return false;
+};
+
 // Socket.IO configuration
 const io = new Server(server, {
   cors: {
-    origin: allowedOrigins,
+    origin: (origin, callback) => {
+      if (isAllowedOrigin(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error('CORS policy: Not allowed by GotCar security rules'));
+      }
+    },
     methods: ['GET', 'POST'],
     credentials: true,
   },
@@ -88,7 +103,7 @@ app.use(
   cors({
     origin: (origin, callback) => {
       // Allow requests with no origin (like mobile apps, curl, or server-to-server)
-      if (!origin || allowedOrigins.includes(origin)) {
+      if (isAllowedOrigin(origin)) {
         callback(null, true);
       } else {
         callback(new Error('CORS policy: Not allowed by GotCar security rules'));
