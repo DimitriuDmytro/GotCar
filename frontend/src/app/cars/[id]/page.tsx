@@ -53,13 +53,14 @@ import { CAR_FEATURE_CATEGORIES } from '@/lib/carOptions';
 import { InstagramIcon } from '@/components/common/Icons';
 import { Watermark } from '@/components/common/Watermark';
 
-function formatViewsText(n: number) {
-  const mod10 = n % 10;
-  const mod100 = n % 100;
-  if (mod100 >= 11 && mod100 <= 19) return `${n} переглядів`;
-  if (mod10 === 1) return `${n} перегляд`;
-  if (mod10 >= 2 && mod10 <= 4) return `${n} перегляди`;
-  return `${n} переглядів`;
+function formatViewsText(n: number | string | undefined | null) {
+  const num = Number(n) || 0;
+  const mod10 = num % 10;
+  const mod100 = num % 100;
+  if (mod100 >= 11 && mod100 <= 19) return `${num} переглядів`;
+  if (mod10 === 1) return `${num} перегляд`;
+  if (mod10 >= 2 && mod10 <= 4) return `${num} перегляди`;
+  return `${num} переглядів`;
 }
 
 export default function CarDetailPage() {
@@ -291,7 +292,7 @@ export default function CarDetailPage() {
     }
   };
 
-  const compared = isInCompare(car.id);
+  const compared = car?.id ? isInCompare(car.id) : false;
 
   // Render badge helper
   const renderMarketingBadge = () => {
@@ -380,7 +381,7 @@ export default function CarDetailPage() {
               : 'https://schema.org/SoldOut',
           url: `https://gotcar.com.ua/cars/${car.id}`,
         },
-        image: car.photos?.map((p: any) => (typeof p === 'string' ? p : p.url)) || [],
+        image: car.photos?.map((p: any) => (typeof p === 'string' ? p : p?.url)).filter((u: any): u is string => Boolean(u)) || [],
         description:
           car.description ||
           `${formatVehicleTitle(car, { includeYear: true })} в наявності на GotCar. Повна перевірка історії, підтверджений пробіг.`,
@@ -563,7 +564,7 @@ export default function CarDetailPage() {
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="bg-white text-rose-600 text-[11px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-lg shadow-sm">
-                  Знижка прямо зараз: -${discountUsd.toLocaleString()} (-{discountPercent}%)
+                  Знижка прямо зараз: -${(discountUsd || 0).toLocaleString()} (-{discountPercent}%)
                 </span>
                 <span className="text-xs font-bold text-yellow-200">Гаряча ціна на авто</span>
               </div>
@@ -799,7 +800,7 @@ export default function CarDetailPage() {
                 </div>
                 <div className="flex justify-between py-1.5 border-b border-slate-100">
                   <span className="text-slate-500">Пробіг</span>
-                  <span className="font-bold text-[#080D18]">{car.mileage?.toLocaleString()} км</span>
+                  <span className="font-bold text-[#080D18]">{(car.mileage ?? 0).toLocaleString()} км</span>
                 </div>
                 <div className="flex justify-between py-1.5 border-b border-slate-100">
                   <span className="text-slate-500">Стан автомобіля</span>
@@ -1187,7 +1188,8 @@ export default function CarDetailPage() {
               </h2>
               <div className="space-y-4">
                 {car.videos.map((vid: any, vIdx: number) => {
-                  const vUrl = typeof vid === 'string' ? vid : vid.url;
+                  const vUrl = typeof vid === 'string' ? vid : vid?.url;
+                  if (!vUrl || typeof vUrl !== 'string') return null;
                   const ytMatch = vUrl.match(
                     /(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([\w-]{11})/
                   );
@@ -1280,7 +1282,7 @@ export default function CarDetailPage() {
 
             {/* Telegram */}
             <a
-              href={contacts.telegram}
+              href={contacts?.telegram || 'https://t.me/gotcarofficial'}
               target="_blank"
               rel="noreferrer"
               onClick={() => handleContactClick('telegram')}
@@ -1297,7 +1299,7 @@ export default function CarDetailPage() {
 
             {/* WhatsApp */}
             <a
-              href={contacts.whatsapp}
+              href={contacts?.whatsapp || 'https://wa.me/380994914288'}
               target="_blank"
               rel="noreferrer"
               onClick={() => handleContactClick('whatsapp')}
@@ -1314,7 +1316,7 @@ export default function CarDetailPage() {
 
             {/* Viber */}
             <a
-              href={contacts.viber}
+              href={contacts?.viber || 'viber://chat?number=%2B380994914288'}
               target="_blank"
               rel="noreferrer"
               onClick={() => handleContactClick('viber')}
@@ -1331,7 +1333,7 @@ export default function CarDetailPage() {
 
             {/* Instagram */}
             <a
-              href={contacts.instagram}
+              href={contacts?.instagram || 'https://www.instagram.com/gotcar.official'}
               target="_blank"
               rel="noreferrer"
               onClick={() => handleContactClick('instagram')}
@@ -1377,7 +1379,7 @@ export default function CarDetailPage() {
       </div>
 
       {/* SIMILAR CARS SECTION */}
-      {car.similarCars && car.similarCars.length > 0 && (
+      {car.similarCars && Array.isArray(car.similarCars) && car.similarCars.length > 0 && (
         <section className="pt-8 border-t border-slate-200">
           <div className="flex items-center justify-between mb-6">
             <div>
@@ -1390,8 +1392,8 @@ export default function CarDetailPage() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {car.similarCars.map((s: any) => (
-              <VehicleCard key={s.id} car={s} />
+            {car.similarCars.filter(Boolean).map((s: any) => (
+              <VehicleCard key={s.id || Math.random()} car={s} />
             ))}
           </div>
         </section>
