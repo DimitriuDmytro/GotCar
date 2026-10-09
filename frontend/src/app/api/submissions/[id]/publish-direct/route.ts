@@ -167,7 +167,7 @@ export async function POST(
       driveType: specs.driveType || vinData.specs?.driveType || 'Повний',
       color: specs.color || sub.color || 'Чорний',
       city: sub.city || 'Чернівці',
-      region: specs.region || sub.region || 'Чернівецька обл.',
+      region: (specs.region && specs.region.trim()) || (sub.region && sub.region.trim()) || 'Київська обл.',
       vin: String(sub.vin || 'UNKNOWN').trim().toUpperCase(),
       vinVerified: Boolean(sub.vinVerified),
       vinData: sub.vinData || null,

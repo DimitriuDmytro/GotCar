@@ -35,6 +35,9 @@ import {
   Compass,
   Layers,
   Trash2,
+  Star,
+  GripVertical,
+  ChevronsRight,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { PhotoEditorModal } from '@/components/common/PhotoEditorModal';
@@ -127,6 +130,36 @@ function AdminSubmissionsContent() {
   // Submission detail & Photo gallery modal
   const [selectedSubDetails, setSelectedSubDetails] = useState<any | null>(null);
   const [activeModalPhotoIdx, setActiveModalPhotoIdx] = useState<number>(0);
+
+  const handleReorderModalPhoto = async (fromIdx: number, toIdx: number) => {
+    if (!selectedSubDetails) return;
+    const currentPhotos = getSubPhotos(selectedSubDetails);
+    if (toIdx < 0 || toIdx >= currentPhotos.length || fromIdx === toIdx) return;
+
+    const updated = [...currentPhotos];
+    const [moved] = updated.splice(fromIdx, 1);
+    updated.splice(toIdx, 0, moved);
+
+    const updatedSub = {
+      ...selectedSubDetails,
+      photos: JSON.stringify(updated),
+    };
+    setSelectedSubDetails(updatedSub);
+    setActiveModalPhotoIdx(toIdx);
+    setSubmissions((prev) =>
+      prev.map((s) => (s.id === selectedSubDetails.id ? updatedSub : s))
+    );
+
+    try {
+      await fetch(`/api/submissions/${selectedSubDetails.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ photos: JSON.stringify(updated) }),
+      });
+    } catch (e) {
+      console.error('Failed to sync reordered photos:', e);
+    }
+  };
 
   // Photo Editor modal for submission photos
   const [editingPhotoModal, setEditingPhotoModal] = useState<{ sub: any; photoUrl: string; photoIdx: number } | null>(null);
@@ -348,8 +381,8 @@ function AdminSubmissionsContent() {
         year: String(sub.year || ''),
         mileage: String(sub.mileage || ''),
         priceUsd: String(sub.price || ''),
-        city: sub.city || '',
-        region: sub.region || sp.region || '',
+        city: sub.city || sp.city || 'Київ',
+        region: sub.region || sp.region || 'Київська обл.',
         vin: sub.vin || '',
         color: sp.color || sub.color || '',
         bodyType: sp.bodyType || sub.bodyType || '',
@@ -1469,9 +1502,52 @@ function AdminSubmissionsContent() {
                             </button>
 
                             <div className="absolute bottom-3 left-3 px-2.5 py-1 rounded-lg bg-black/70 backdrop-blur-md text-[11px] font-mono text-white/90 border border-white/10">
-                              Фото {activeModalPhotoIdx + 1} з {modalPhotos.length}
+                              Фото {activeModalPhotoIdx + 1} з {modalPhotos.length} {activeModalPhotoIdx === 0 && '★ (Головне)'}
                             </div>
                           </div>
+
+                          {/* Reordering toolbar for modal photos */}
+                          {modalPhotos.length > 1 && (
+                            <div className="flex items-center justify-between text-xs bg-[#080D18] p-2.5 rounded-xl border border-white/10">
+                              <span className="text-[11px] text-[#8491A5] flex items-center gap-1 font-medium">
+                                <GripVertical className="w-3.5 h-3.5 text-[#246BFD]" />
+                                <span>Порядок фото (№{activeModalPhotoIdx + 1} з {modalPhotos.length}):</span>
+                              </span>
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  disabled={activeModalPhotoIdx === 0}
+                                  onClick={() => handleReorderModalPhoto(activeModalPhotoIdx, activeModalPhotoIdx - 1)}
+                                  className="px-2.5 py-1 bg-white/10 hover:bg-white/20 disabled:opacity-30 rounded-lg text-white text-[11px] font-semibold flex items-center gap-1 transition-colors"
+                                  title="Перемістити фото вліво"
+                                >
+                                  <ChevronLeft className="w-3.5 h-3.5" />
+                                  <span>Вліво</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={activeModalPhotoIdx === modalPhotos.length - 1}
+                                  onClick={() => handleReorderModalPhoto(activeModalPhotoIdx, activeModalPhotoIdx + 1)}
+                                  className="px-2.5 py-1 bg-white/10 hover:bg-white/20 disabled:opacity-30 rounded-lg text-white text-[11px] font-semibold flex items-center gap-1 transition-colors"
+                                  title="Перемістити фото вправо"
+                                >
+                                  <span>Вправо</span>
+                                  <ChevronRight className="w-3.5 h-3.5" />
+                                </button>
+                                {activeModalPhotoIdx !== 0 && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleReorderModalPhoto(activeModalPhotoIdx, 0)}
+                                    className="px-2.5 py-1 bg-[#246BFD] hover:bg-[#1E5AD6] rounded-lg text-white text-[11px] font-bold flex items-center gap-1 transition-colors shadow-xs"
+                                    title="Зробити це фото першим (головною обкладинкою)"
+                                  >
+                                    <Star className="w-3 h-3 fill-white" />
+                                    <span>Зробити першим</span>
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          )}
 
                           {/* Thumbnail strip */}
                           {modalPhotos.length > 1 && (

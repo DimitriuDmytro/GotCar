@@ -1,3 +1,5 @@
+import { processFilesWithHeicSupport } from './imageUtils';
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL || '/api';
 
 function buildQuery(params: Record<string, any> = {}): string {
@@ -125,7 +127,8 @@ export const api = {
       });
     };
 
-    const processedFiles = await Promise.all(files.map((f) => compressImageClient(f)));
+    const heicConvertedFiles = await processFilesWithHeicSupport(files);
+    const processedFiles = await Promise.all(heicConvertedFiles.map((f) => compressImageClient(f)));
     const allUrls: string[] = [];
     const batchSize = 4;
 

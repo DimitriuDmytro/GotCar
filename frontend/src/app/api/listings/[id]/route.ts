@@ -232,6 +232,12 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
         sanitizedData[key] = value;
       }
     }
+    if ('region' in sanitizedData && (!sanitizedData.region || String(sanitizedData.region).trim() === '' || sanitizedData.region === 'null')) {
+      sanitizedData.region = 'Київська обл.';
+    }
+    if ('vin' in sanitizedData && (!sanitizedData.vin || String(sanitizedData.vin).trim() === '' || sanitizedData.vin === 'null')) {
+      sanitizedData.vin = 'UNKNOWN';
+    }
     sanitizedData.updatedAt = new Date().toISOString();
 
     const { data: listing, error: updateError } = await supabase

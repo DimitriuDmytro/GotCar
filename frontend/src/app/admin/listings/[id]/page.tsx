@@ -27,10 +27,16 @@ import {
   AlertTriangle,
   Layers,
   Compass,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  GripVertical,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { PhotoEditorModal } from '@/components/common/PhotoEditorModal';
 import { CAR_FEATURE_CATEGORIES } from '@/lib/carOptions';
+import { ACCEPTED_IMAGE_TYPES, processFilesWithHeicSupport } from '@/lib/imageUtils';
 
 export default function EditListingPage() {
   const router = useRouter();
@@ -309,12 +315,17 @@ export default function EditListingPage() {
     }
   };
 
+  const [uploadStatusMsg, setUploadStatusMsg] = useState<string>('');
+
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
       const files = Array.from(e.target.files);
       setIsUploading(true);
+      setUploadStatusMsg('Перевірка та конвертація (HEIC/iPhone)...');
       try {
-        const res = await api.uploadPhotos(files);
+        const processed = await processFilesWithHeicSupport(files);
+        setUploadStatusMsg('Завантаження фото на сервер...');
+        const res = await api.uploadPhotos(processed);
         if (res.success && res.urls) {
           setPhotoUrls((prev) => {
             const filtered = prev.filter((u) => !u.includes('unsplash.com'));
@@ -325,6 +336,8 @@ export default function EditListingPage() {
         alert(err.message || 'Помилка завантаження фотографій.');
       } finally {
         setIsUploading(false);
+        setUploadStatusMsg('');
+        e.target.value = '';
       }
     }
   };
@@ -343,6 +356,66 @@ export default function EditListingPage() {
     setPhotoUrls((prev) => prev.filter((_, i) => i !== idx));
     if (mainPhotoIdx === idx) setMainPhotoIdx(0);
     else if (mainPhotoIdx > idx) setMainPhotoIdx((prev) => prev - 1);
+  };
+
+  // Photo reordering logic
+  const handleMovePhoto = (fromIdx: number, toIdx: number) => {
+    if (toIdx < 0 || toIdx >= photoUrls.length || fromIdx === toIdx) return;
+    setPhotoUrls((prev) => {
+      const updated = [...prev];
+      const [moved] = updated.splice(fromIdx, 1);
+      updated.splice(toIdx, 0, moved);
+      return updated;
+    });
+
+    if (mainPhotoIdx === fromIdx) {
+      setMainPhotoIdx(toIdx);
+    } else if (fromIdx < mainPhotoIdx && toIdx >= mainPhotoIdx) {
+      setMainPhotoIdx((p) => p - 1);
+    } else if (fromIdx > mainPhotoIdx && toIdx <= mainPhotoIdx) {
+      setMainPhotoIdx((p) => p + 1);
+    }
+  };
+
+  const handleMakeMainPhoto = (idx: number) => {
+    handleMovePhoto(idx, 0);
+    setMainPhotoIdx(0);
+  };
+
+  const handleMakeLastPhoto = (idx: number) => {
+    handleMovePhoto(idx, photoUrls.length - 1);
+  };
+
+  const [draggedPhotoIdx, setDraggedPhotoIdx] = useState<number | null>(null);
+  const [dragOverPhotoIdx, setDragOverPhotoIdx] = useState<number | null>(null);
+
+  const handlePhotoDragStart = (e: React.DragEvent, idx: number) => {
+    setDraggedPhotoIdx(idx);
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', String(idx));
+  };
+
+  const handlePhotoDragOverItem = (e: React.DragEvent, targetIdx: number) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    if (dragOverPhotoIdx !== targetIdx) {
+      setDragOverPhotoIdx(targetIdx);
+    }
+  };
+
+  const handlePhotoDropOnItem = (e: React.DragEvent, targetIdx: number) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (draggedPhotoIdx !== null && draggedPhotoIdx !== targetIdx) {
+      handleMovePhoto(draggedPhotoIdx, targetIdx);
+    }
+    setDraggedPhotoIdx(null);
+    setDragOverPhotoIdx(null);
+  };
+
+  const handlePhotoDragEnd = () => {
+    setDraggedPhotoIdx(null);
+    setDragOverPhotoIdx(null);
   };
 
   const handleVideoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1436,15 +1509,17 @@ export default function EditListingPage() {
             <div className="mb-4">
               <label className="border-2 border-dashed border-white/10 hover:border-[#246BFD] rounded-2xl p-6 flex flex-col items-center justify-center cursor-pointer transition-colors bg-[#080D18]/50 group">
                 <UploadCloud className="w-8 h-8 text-[#246BFD] mb-2 group-hover:scale-110 transition-transform" />
-                <span className="text-xs font-bold text-white">
-                  {isUploading ? 'Завантаження фото...' : 'Завантажити фотографії з пристрою'}
+                <span className="text-xs font-bold text-white text-center">
+                  {uploadStatusMsg || (isUploading ? 'Завантаження фото...' : 'Завантажити фотографії з пристрою')}
                 </span>
-                <span className="text-[11px] text-[#8491A5] mt-1">Формати: JPG, PNG, WEBP</span>
+                <span className="text-[11px] text-[#8491A5] mt-1 text-center">
+                  Формати: JPG, PNG, WEBP та HEIC / HEIF з iPhone
+                </span>
                 <input
                   type="file"
                   multiple
                   disabled={isUploading}
-                  accept="image/jpeg,image/png,image/webp"
+                  accept={ACCEPTED_IMAGE_TYPES}
                   onChange={handleFileUpload}
                   className="hidden"
                 />
@@ -1468,43 +1543,127 @@ export default function EditListingPage() {
               </button>
             </div>
 
+            {photoUrls.length > 0 && (
+              <div className="mb-3 flex items-center justify-between text-xs text-[#8491A5] bg-[#080D18] p-2.5 rounded-xl border border-white/10">
+                <span className="flex items-center gap-1.5 font-medium">
+                  <GripVertical className="w-4 h-4 text-[#246BFD]" />
+                  <span>Перетягуйте фото мишкою або керуйте порядком кнопками ⬅️ ➡️</span>
+                </span>
+                <span className="text-[11px] font-bold text-[#246BFD]">
+                  #1 — це головне фото в каталозі
+                </span>
+              </div>
+            )}
+
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {photoUrls.map((url, idx) => (
-                <div
-                  key={idx}
-                  className={`relative aspect-[16/10] rounded-xl overflow-hidden border-2 bg-slate-900 group ${
-                    idx === mainPhotoIdx ? 'border-[#246BFD]' : 'border-white/10'
-                  }`}
-                >
-                  <img src={url} alt="" className="w-full h-full object-cover" />
-                  <button
-                    type="button"
-                    onClick={() => setMainPhotoIdx(idx)}
-                    className={`absolute top-2 left-2 p-1.5 rounded-lg text-xs font-bold flex items-center gap-1 ${
-                      idx === mainPhotoIdx ? 'bg-[#246BFD] text-white' : 'bg-black/60 text-white hover:bg-black'
+              {photoUrls.map((url, idx) => {
+                const isMain = idx === 0 || idx === mainPhotoIdx;
+                const isDragged = draggedPhotoIdx === idx;
+                const isOver = dragOverPhotoIdx === idx;
+
+                return (
+                  <div
+                    key={idx}
+                    draggable
+                    onDragStart={(e) => handlePhotoDragStart(e, idx)}
+                    onDragOver={(e) => handlePhotoDragOverItem(e, idx)}
+                    onDrop={(e) => handlePhotoDropOnItem(e, idx)}
+                    onDragEnd={handlePhotoDragEnd}
+                    className={`relative aspect-[16/11] rounded-2xl overflow-hidden border-2 bg-slate-900 group transition-all select-none ${
+                      isMain
+                        ? 'border-[#246BFD] ring-2 ring-[#246BFD]/30 shadow-lg'
+                        : isOver
+                        ? 'border-[#246BFD] scale-105'
+                        : isDragged
+                        ? 'opacity-40 border-dashed border-white/30'
+                        : 'border-white/10 hover:border-white/30'
                     }`}
                   >
-                    <Star className="w-3.5 h-3.5 fill-current" />
-                    {idx === mainPhotoIdx && <span className="text-[10px]">Головне</span>}
-                  </button>
-                  <div className="absolute top-2 right-2 flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setEditingPhotoIdx(idx)}
-                      className="p-1.5 rounded-lg bg-black/60 hover:bg-[#246BFD] text-white flex items-center gap-1 text-[11px] font-semibold"
-                    >
-                      <Crop className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleRemovePhoto(idx)}
-                      className="p-1.5 rounded-lg bg-black/60 hover:bg-rose-600 text-white"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    <img src={url} alt="" className="w-full h-full object-cover pointer-events-none" />
+
+                    {/* Top bar */}
+                    <div className="absolute top-2 inset-x-2 flex items-center justify-between pointer-events-none">
+                      <span
+                        className={`px-2 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider pointer-events-auto flex items-center gap-1 shadow-sm ${
+                          isMain
+                            ? 'bg-[#246BFD] text-white'
+                            : 'bg-black/75 backdrop-blur-md text-white/90'
+                        }`}
+                      >
+                        {isMain && <Star className="w-3 h-3 fill-white" />}
+                        <span>{isMain ? 'Головне' : `#${idx + 1}`}</span>
+                      </span>
+
+                      <div className="flex items-center gap-1 pointer-events-auto">
+                        <button
+                          type="button"
+                          onClick={() => setEditingPhotoIdx(idx)}
+                          className="p-1.5 rounded-lg bg-black/70 hover:bg-[#246BFD] text-white flex items-center gap-1 transition-colors backdrop-blur-md"
+                          title="Редагувати / Smart Blur / Кадрувати"
+                        >
+                          <Crop className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleRemovePhoto(idx)}
+                          className="p-1.5 rounded-lg bg-black/70 hover:bg-rose-600 text-white transition-colors backdrop-blur-md"
+                          title="Видалити фото"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Bottom controls */}
+                    <div className="absolute bottom-2 inset-x-2 flex items-center justify-between bg-black/80 backdrop-blur-md p-1 rounded-xl text-white">
+                      <div className="flex items-center gap-0.5">
+                        <button
+                          type="button"
+                          disabled={idx === 0}
+                          onClick={() => handleMovePhoto(idx, idx - 1)}
+                          className="p-1 rounded-md hover:bg-white/20 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
+                          title="Перемістити лівіше (раніше)"
+                        >
+                          <ChevronLeft className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={idx === photoUrls.length - 1}
+                          onClick={() => handleMovePhoto(idx, idx + 1)}
+                          className="p-1 rounded-md hover:bg-white/20 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
+                          title="Перемістити правіше (пізніше)"
+                        >
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+
+                      <div className="flex items-center gap-0.5">
+                        {!isMain && (
+                          <button
+                            type="button"
+                            onClick={() => handleMakeMainPhoto(idx)}
+                            className="px-2 py-0.5 rounded-md bg-[#246BFD] hover:bg-[#1E5AD6] text-white text-[10px] font-bold flex items-center gap-1 transition-colors"
+                            title="Зробити це фото першим (головним)"
+                          >
+                            <Star className="w-3 h-3 fill-current" />
+                            <span>Першим</span>
+                          </button>
+                        )}
+                        {idx < photoUrls.length - 1 && (
+                          <button
+                            type="button"
+                            onClick={() => handleMakeLastPhoto(idx)}
+                            className="p-1 rounded-md hover:bg-white/20 text-white/70 hover:text-white transition-colors"
+                            title="Перемістити в самий кінець (останнім)"
+                          >
+                            <ChevronsRight className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
             {editingPhotoIdx !== null && photoUrls[editingPhotoIdx] && (

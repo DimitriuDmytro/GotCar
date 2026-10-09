@@ -21,12 +21,20 @@ import {
   AlertTriangle,
   Info,
   Crop,
+  Star,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  GripVertical,
+  Trash2,
 } from 'lucide-react';
 import { InstagramIcon } from '@/components/common/Icons';
 import { api } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { CAR_FEATURE_CATEGORIES } from '@/lib/carOptions';
 import { PhotoEditorModal } from '@/components/common/PhotoEditorModal';
+import { ACCEPTED_IMAGE_TYPES, processFilesWithHeicSupport } from '@/lib/imageUtils';
 
 export default function SellPage() {
   const { user } = useAuth();
@@ -203,12 +211,17 @@ export default function SellPage() {
     }
   };
 
-  // Upload photos
+  // Upload photos with HEIC support
+  const [photoUploadStatus, setPhotoUploadStatus] = useState<string>('');
+
   const uploadFiles = async (files: File[]) => {
     if (!files || files.length === 0) return;
     setIsUploadingPhotos(true);
+    setPhotoUploadStatus('Перевірка та конвертація фотографій (включаючи HEIC/iPhone)...');
     try {
-      const uploadRes = await api.uploadPhotos(files);
+      const processedFiles = await processFilesWithHeicSupport(files);
+      setPhotoUploadStatus('Завантаження фотографій на сервер...');
+      const uploadRes = await api.uploadPhotos(processedFiles);
       if (uploadRes.success && uploadRes.urls) {
         setPhotosList((prev) => [...prev, ...uploadRes.urls]);
       }
@@ -216,6 +229,7 @@ export default function SellPage() {
       alert(err.message || 'Помилка завантаження фотографій.');
     } finally {
       setIsUploadingPhotos(false);
+      setPhotoUploadStatus('');
     }
   };
 
@@ -236,6 +250,57 @@ export default function SellPage() {
 
   const handleRemovePhoto = (index: number) => {
     setPhotosList((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  // Reorder photos handlers (drag & drop and quick buttons)
+  const handleMovePhoto = (fromIdx: number, toIdx: number) => {
+    if (toIdx < 0 || toIdx >= photosList.length || fromIdx === toIdx) return;
+    setPhotosList((prev) => {
+      const updated = [...prev];
+      const [moved] = updated.splice(fromIdx, 1);
+      updated.splice(toIdx, 0, moved);
+      return updated;
+    });
+  };
+
+  const handleMakeMainPhoto = (idx: number) => {
+    handleMovePhoto(idx, 0);
+  };
+
+  const handleMakeLastPhoto = (idx: number) => {
+    handleMovePhoto(idx, photosList.length - 1);
+  };
+
+  const [draggedPhotoIdx, setDraggedPhotoIdx] = useState<number | null>(null);
+  const [dragOverPhotoIdx, setDragOverPhotoIdx] = useState<number | null>(null);
+
+  const handlePhotoDragStart = (e: React.DragEvent, idx: number) => {
+    setDraggedPhotoIdx(idx);
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', String(idx));
+  };
+
+  const handlePhotoDragOverItem = (e: React.DragEvent, targetIdx: number) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    if (dragOverPhotoIdx !== targetIdx) {
+      setDragOverPhotoIdx(targetIdx);
+    }
+  };
+
+  const handlePhotoDropOnItem = (e: React.DragEvent, targetIdx: number) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (draggedPhotoIdx !== null && draggedPhotoIdx !== targetIdx) {
+      handleMovePhoto(draggedPhotoIdx, targetIdx);
+    }
+    setDraggedPhotoIdx(null);
+    setDragOverPhotoIdx(null);
+  };
+
+  const handlePhotoDragEnd = () => {
+    setDraggedPhotoIdx(null);
+    setDragOverPhotoIdx(null);
   };
 
   // Submit complete vehicle submission
@@ -1364,53 +1429,146 @@ export default function SellPage() {
                 }`}
               >
                 <UploadCloud className="w-9 h-9 text-[#246BFD] mb-2" />
-                <span className="text-xs sm:text-sm font-bold text-slate-800">
-                  {isUploadingPhotos ? 'Завантаження фотографій на сервер...' : 'Оберіть фотографії або перетягніть сюди'}
+                <span className="text-xs sm:text-sm font-bold text-slate-800 text-center">
+                  {photoUploadStatus || (isUploadingPhotos ? 'Завантаження фотографій на сервер...' : 'Оберіть фотографії або перетягніть сюди')}
                 </span>
-                <span className="text-[11px] text-slate-400 mt-1">
-                  Підтримуються JPG, PNG, WEBP високої якості (до 20 фото)
+                <span className="text-[11px] text-slate-400 mt-1 text-center">
+                  Підтримуються JPG, PNG, WEBP та HEIC / HEIF з iPhone (до 20 фото)
                 </span>
                 <input
                   type="file"
                   multiple
                   disabled={isUploadingPhotos}
-                  accept="image/jpeg,image/png,image/webp"
+                  accept={ACCEPTED_IMAGE_TYPES}
                   onChange={handlePhotoUploadSim}
                   className="hidden"
                 />
               </label>
 
               {photosList.length > 0 && (
-                <div className="flex gap-2.5 mt-3 overflow-x-auto pb-1">
-                  {photosList.map((url, idx) => (
-                    <div
-                      key={idx}
-                      className="relative w-24 h-20 rounded-xl overflow-hidden shrink-0 border border-slate-200 group shadow-xs"
-                    >
-                      <img src={url} alt="" className="w-full h-full object-cover" />
-                      <button
-                        type="button"
-                        onClick={() => setEditingPhotoIdx(idx)}
-                        className="absolute top-1 left-1 p-1 rounded-full bg-black/75 hover:bg-[#246BFD] text-white transition-colors z-10"
-                        title="Редагувати / Кадрувати фото"
-                      >
-                        <Crop className="w-3 h-3" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleRemovePhoto(idx)}
-                        className="absolute top-1 right-1 p-1 rounded-full bg-black/75 hover:bg-rose-600 text-white transition-colors z-10"
-                        title="Видалити фото"
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                      {idx === 0 && (
-                        <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-[#246BFD] text-white text-[8px] font-bold">
-                          Головне
-                        </span>
-                      )}
-                    </div>
-                  ))}
+                <div className="mt-4 space-y-3">
+                  <div className="flex items-center justify-between text-xs text-slate-500 bg-slate-50 p-2.5 rounded-xl border border-slate-200/80">
+                    <span className="flex items-center gap-1.5 font-medium">
+                      <GripVertical className="w-4 h-4 text-[#246BFD]" />
+                      <span>Перетягуйте фото мишкою або змінюйте порядок кнопками ⬅️ ➡️</span>
+                    </span>
+                    <span className="text-[11px] font-bold text-[#246BFD]">
+                      #1 — це головне фото обкладинки
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                    {photosList.map((url, idx) => {
+                      const isMain = idx === 0;
+                      const isDragged = draggedPhotoIdx === idx;
+                      const isOver = dragOverPhotoIdx === idx;
+
+                      return (
+                        <div
+                          key={idx}
+                          draggable
+                          onDragStart={(e) => handlePhotoDragStart(e, idx)}
+                          onDragOver={(e) => handlePhotoDragOverItem(e, idx)}
+                          onDrop={(e) => handlePhotoDropOnItem(e, idx)}
+                          onDragEnd={handlePhotoDragEnd}
+                          className={`relative aspect-[4/3] rounded-2xl overflow-hidden border-2 bg-slate-100 group transition-all shadow-xs ${
+                            isMain
+                              ? 'border-[#246BFD] ring-2 ring-[#246BFD]/20 shadow-md'
+                              : isOver
+                              ? 'border-[#246BFD] scale-105'
+                              : isDragged
+                              ? 'opacity-40 border-dashed border-slate-400'
+                              : 'border-slate-200 hover:border-slate-300'
+                          }`}
+                        >
+                          <img src={url} alt={`Фото ${idx + 1}`} className="w-full h-full object-cover select-none" />
+
+                          {/* Top Badges & Actions */}
+                          <div className="absolute top-2 inset-x-2 flex items-center justify-between pointer-events-none">
+                            <span
+                              className={`px-2 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider shadow-sm pointer-events-auto flex items-center gap-1 ${
+                                isMain
+                                  ? 'bg-[#246BFD] text-white'
+                                  : 'bg-black/70 backdrop-blur-md text-white'
+                              }`}
+                            >
+                              {isMain ? <Star className="w-3 h-3 fill-white" /> : null}
+                              <span>{isMain ? 'Головне' : `#${idx + 1}`}</span>
+                            </span>
+
+                            <div className="flex items-center gap-1 pointer-events-auto">
+                              <button
+                                type="button"
+                                onClick={() => setEditingPhotoIdx(idx)}
+                                className="p-1.5 rounded-lg bg-black/70 hover:bg-[#246BFD] text-white transition-colors backdrop-blur-md"
+                                title="Редагувати / Smart Blur / Кадрувати"
+                              >
+                                <Crop className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleRemovePhoto(idx)}
+                                className="p-1.5 rounded-lg bg-black/70 hover:bg-rose-600 text-white transition-colors backdrop-blur-md"
+                                title="Видалити фото"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* Bottom Reordering Controls */}
+                          <div className="absolute bottom-2 inset-x-2 flex items-center justify-between bg-black/75 backdrop-blur-md p-1 rounded-xl text-white opacity-95 group-hover:opacity-100 transition-opacity">
+                            <div className="flex items-center gap-0.5">
+                              <button
+                                type="button"
+                                disabled={idx === 0}
+                                onClick={() => handleMovePhoto(idx, idx - 1)}
+                                className="p-1 rounded-md hover:bg-white/20 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
+                                title="Пересунути вліво (раніше)"
+                              >
+                                <ChevronLeft className="w-4 h-4" />
+                              </button>
+
+                              <button
+                                type="button"
+                                disabled={idx === photosList.length - 1}
+                                onClick={() => handleMovePhoto(idx, idx + 1)}
+                                className="p-1 rounded-md hover:bg-white/20 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
+                                title="Пересунути вправо (пізніше)"
+                              >
+                                <ChevronRight className="w-4 h-4" />
+                              </button>
+                            </div>
+
+                            <div className="flex items-center gap-0.5">
+                              {!isMain && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleMakeMainPhoto(idx)}
+                                  className="px-2 py-0.5 rounded-md bg-[#246BFD] hover:bg-[#1E5AD6] text-white text-[10px] font-bold flex items-center gap-1 transition-colors"
+                                  title="Зробити це фото першим (головним)"
+                                >
+                                  <Star className="w-3 h-3 fill-current" />
+                                  <span>Першим</span>
+                                </button>
+                              )}
+
+                              {idx < photosList.length - 1 && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleMakeLastPhoto(idx)}
+                                  className="p-1 rounded-md hover:bg-white/20 text-white/80 hover:text-white transition-colors"
+                                  title="Перемістити в самий кінець (останнім)"
+                                >
+                                  <ChevronsRight className="w-4 h-4" />
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
 
