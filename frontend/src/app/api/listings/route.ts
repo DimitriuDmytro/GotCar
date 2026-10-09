@@ -309,6 +309,56 @@ export async function POST(req: NextRequest) {
       await supabase.from('ListingPhoto').insert(photosData);
     }
 
+    // Auto-sync into VehicleSubmissionRequest so it immediately appears in CRM "4. Опубліковано"
+    try {
+      if (body.submissionId) {
+        await supabase
+          .from('VehicleSubmissionRequest')
+          .update({
+            status: 'PUBLISHED',
+            createdListingId: id,
+            updatedAt: now,
+          })
+          .eq('id', body.submissionId);
+      } else {
+        const photoUrls = Array.isArray(body.photos)
+          ? body.photos.map((p: any) => (typeof p === 'string' ? p : p.url)).filter(Boolean)
+          : [];
+
+        const adminSubId = 'sub_' + Math.random().toString(36).substring(2, 9) + Date.now().toString(36);
+        await supabase.from('VehicleSubmissionRequest').insert({
+          id: adminSubId,
+          brand: brandName || 'Автомобіль',
+          model: modelName || '',
+          year: Number(body.year) || 2020,
+          mileage: Number(body.mileage) || 0,
+          price: priceUsd,
+          city: cleanCity,
+          vin: cleanVin,
+          vinVerified: Boolean(body.vinVerified),
+          name: body.sellerName || 'Адміністратор GotCar',
+          phone: body.sellerPhone || body.phone || '+380 99 491 42 88',
+          contactMethod: 'PHONE',
+          status: 'PUBLISHED',
+          createdListingId: id,
+          description: body.description || '',
+          photos: JSON.stringify(photoUrls),
+          specs: JSON.stringify({
+            bodyType: body.bodyType,
+            gearbox: body.gearbox || body.transmission,
+            engineVolume: body.engineVolume,
+            color: body.color,
+            region: cleanRegion,
+          }),
+          adminNotes: body.adminNotes || 'Створено в адмін-панелі',
+          createdAt: now,
+          updatedAt: now,
+        });
+      }
+    } catch (syncErr) {
+      console.warn('Auto-sync submission warning:', syncErr);
+    }
+
     return NextResponse.json({ success: true, listing });
   } catch (error: any) {
     return NextResponse.json({ success: false, message: error.message }, { status: 500 });
