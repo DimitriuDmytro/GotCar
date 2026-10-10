@@ -925,12 +925,13 @@ function CreateListingForm() {
                 className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white"
               >
                 <option value="">Не вказано / Оберіть</option>
+                <option value="Немає">Немає (Без наддуву / Електро)</option>
+                <option value="Атмосферний">Атмосферний</option>
                 <option value="Турбонаддув (Turbo)">Турбонаддув (Turbo)</option>
                 <option value="Бітурбо (Bi-Turbo)">Бітурбо (Bi-Turbo)</option>
                 <option value="Твін-турбо (Twin-Turbo)">Твін-турбо (Twin-Turbo)</option>
-                <option value="Атмосферний">Атмосферний</option>
                 <option value="Компресор (Supercharged)">Компресор (Supercharged)</option>
-                {aspiration && !['Турбонаддув (Turbo)', 'Бітурбо (Bi-Turbo)', 'Твін-турбо (Twin-Turbo)', 'Атмосферний', 'Компресор (Supercharged)'].includes(aspiration) && (
+                {aspiration && !['Немає', 'Немає (Без наддуву / Електро)', 'Турбонаддув (Turbo)', 'Бітурбо (Bi-Turbo)', 'Твін-турбо (Twin-Turbo)', 'Атмосферний', 'Компресор (Supercharged)'].includes(aspiration) && (
                   <option value={aspiration}>{aspiration}</option>
                 )}
               </select>

@@ -53,6 +53,7 @@ export function normalizeFuelType(raw?: string | null): string {
 export function normalizeAspiration(raw?: string | null): string {
   if (!raw) return '';
   const s = raw.trim().toLowerCase();
+  if (s.includes('немає') || s.includes('none') || s.includes('без наддуву') || s.includes('відсутн') || s.includes('електро') || s.includes('electric')) return 'Немає';
   if (s.includes('бітурбо') || s.includes('bi-turbo') || s.includes('biturbo')) return 'Бітурбо (Bi-Turbo)';
   if (s.includes('твін-турбо') || s.includes('twin-turbo') || s.includes('twinturbo')) return 'Твін-турбо (Twin-Turbo)';
   if (s.includes('компресор') || s.includes('supercharge')) return 'Компресор (Supercharged)';

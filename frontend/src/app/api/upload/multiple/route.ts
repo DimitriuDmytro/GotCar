@@ -37,9 +37,35 @@ export async function POST(req: NextRequest) {
       const file = files[i];
       if (typeof file === 'string' || !file.arrayBuffer) continue;
 
-      const buffer = Buffer.from(await file.arrayBuffer());
+      let buffer = Buffer.from(await file.arrayBuffer());
       const rawExt = file.name ? file.name.split('.').pop() || 'jpg' : 'jpg';
-      const ext = rawExt.toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+      let ext = rawExt.toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+      let contentType = file.type || 'image/jpeg';
+
+      // Automatic server-side conversion from HEIC / HEIF to JPEG
+      const isHeic =
+        ext === 'heic' ||
+        ext === 'heif' ||
+        contentType.toLowerCase().includes('heic') ||
+        contentType.toLowerCase().includes('heif') ||
+        (buffer.length > 12 && buffer.toString('ascii', 4, 12).includes('ftyp'));
+
+      if (isHeic) {
+        try {
+          const convert = require('heic-convert');
+          const convertedBuffer = await convert({
+            buffer,
+            format: 'JPEG',
+            quality: 0.88,
+          });
+          buffer = Buffer.from(convertedBuffer);
+          ext = 'jpg';
+          contentType = 'image/jpeg';
+        } catch (convErr: any) {
+          console.warn('Server HEIC to JPEG conversion error:', convErr?.message || convErr);
+        }
+      }
+
       const filename = `car_${Date.now()}_${Math.random().toString(36).substring(2, 9)}_${i}.${ext}`;
       const storagePath = `cars/${filename}`;
 
@@ -47,14 +73,14 @@ export async function POST(req: NextRequest) {
         const { error: uploadError } = await supabase.storage
           .from('uploads')
           .upload(storagePath, buffer, {
-            contentType: file.type || 'image/jpeg',
+            contentType,
             upsert: true,
           });
 
         if (uploadError) {
           console.warn('Supabase storage upload error, fallback to data-uri:', uploadError.message);
           // Graceful fallback to data URI so client submission never breaks
-          urls.push(`data:${file.type || 'image/jpeg'};base64,${buffer.toString('base64')}`);
+          urls.push(`data:${contentType};base64,${buffer.toString('base64')}`);
         } else {
           const { data: publicUrlData } = supabase.storage
             .from('uploads')
@@ -63,7 +89,7 @@ export async function POST(req: NextRequest) {
         }
       } catch (uploadCatch) {
         console.warn('Upload catch, fallback to data-uri:', uploadCatch);
-        urls.push(`data:${file.type || 'image/jpeg'};base64,${buffer.toString('base64')}`);
+        urls.push(`data:${contentType};base64,${buffer.toString('base64')}`);
       }
     }
 

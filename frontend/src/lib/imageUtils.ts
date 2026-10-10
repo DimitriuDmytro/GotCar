@@ -33,12 +33,21 @@ export async function convertHeicToJpeg(file: File): Promise<File> {
 
   try {
     const heic2anyModule = await import('heic2any');
-    const heic2any = heic2anyModule.default || heic2anyModule;
+    const heic2any =
+      (heic2anyModule as any)?.default?.default ||
+      (heic2anyModule as any)?.default ||
+      heic2anyModule;
+
+    if (typeof heic2any !== 'function') {
+      console.warn('heic2any is not available as a function on client, server will convert.');
+      return file;
+    }
 
     const convertedBlobOrBlobs = await heic2any({
       blob: file,
       toType: 'image/jpeg',
-      quality: 0.92,
+      quality: 0.88,
+      multiple: false,
     });
 
     const blob = Array.isArray(convertedBlobOrBlobs)
@@ -53,7 +62,7 @@ export async function convertHeicToJpeg(file: File): Promise<File> {
       lastModified: Date.now(),
     });
   } catch (err) {
-    console.warn('HEIC to JPEG conversion encountered an issue:', err);
+    console.warn('Client HEIC to JPEG conversion notice (server will convert):', err);
     return file;
   }
 }

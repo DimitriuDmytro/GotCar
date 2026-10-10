@@ -130,32 +130,73 @@ export const api = {
     const heicConvertedFiles = await processFilesWithHeicSupport(files);
     const processedFiles = await Promise.all(heicConvertedFiles.map((f) => compressImageClient(f)));
     const allUrls: string[] = [];
-    const batchSize = 4;
+    const batchSize = 2; // Keep small to stay well under Vercel 4.5MB request limit
 
     for (let i = 0; i < processedFiles.length; i += batchSize) {
       const batch = processedFiles.slice(i, i + batchSize);
       const formData = new FormData();
       batch.forEach((f) => formData.append('photos', f));
 
-      const response = await fetch(`${API_URL}/upload/multiple`, {
-        method: 'POST',
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: formData,
-      });
+      try {
+        const response = await fetch(`${API_URL}/upload/multiple`, {
+          method: 'POST',
+          headers: {
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: formData,
+        });
 
-      const data = await response.json().catch(() => ({
-        success: false,
-        message: 'Помилка обробки файлів.',
-      }));
+        const data = await response.json().catch(() => ({
+          success: false,
+          message: 'Помилка обробки файлів.',
+        }));
 
-      if (!response.ok || !data.success) {
-        throw new Error(data.message || 'Помилка завантаження фотографій.');
-      }
+        if (!response.ok || !data.success) {
+          // If batch failed, try uploading each file individually
+          if (batch.length > 1) {
+            for (const singleFile of batch) {
+              const singleForm = new FormData();
+              singleForm.append('photos', singleFile);
+              const singleResp = await fetch(`${API_URL}/upload/multiple`, {
+                method: 'POST',
+                headers: {
+                  ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                },
+                body: singleForm,
+              });
+              const singleData = await singleResp.json().catch(() => ({ success: false }));
+              if (singleResp.ok && singleData.success && Array.isArray(singleData.urls)) {
+                allUrls.push(...singleData.urls);
+              }
+            }
+            continue;
+          }
+          throw new Error(data.message || 'Помилка завантаження фотографій.');
+        }
 
-      if (Array.isArray(data.urls)) {
-        allUrls.push(...data.urls);
+        if (Array.isArray(data.urls)) {
+          allUrls.push(...data.urls);
+        }
+      } catch (err: any) {
+        if (batch.length > 1) {
+          for (const singleFile of batch) {
+            const singleForm = new FormData();
+            singleForm.append('photos', singleFile);
+            const singleResp = await fetch(`${API_URL}/upload/multiple`, {
+              method: 'POST',
+              headers: {
+                ...(token ? { Authorization: `Bearer ${token}` } : {}),
+              },
+              body: singleForm,
+            });
+            const singleData = await singleResp.json().catch(() => ({ success: false }));
+            if (singleResp.ok && singleData.success && Array.isArray(singleData.urls)) {
+              allUrls.push(...singleData.urls);
+            }
+          }
+        } else {
+          throw err;
+        }
       }
     }
 

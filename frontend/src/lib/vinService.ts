@@ -571,9 +571,9 @@ export class VinCheckService {
     // Aspiration detection
     let aspiration: string | null = null;
     if (vpicData['Turbo'] === 'Yes') {
-      aspiration = 'Турбо';
-    } else if (vpicData['Electrification Level'] && vpicData['Electrification Level'] !== 'None') {
-      aspiration = 'Електро';
+      aspiration = 'Турбонаддув (Turbo)';
+    } else if (fuelType === 'Електро' || (vpicData['Electrification Level'] && vpicData['Electrification Level'] !== 'None' && fuelType !== 'Гібрид')) {
+      aspiration = 'Немає';
     } else if (matchedListing?.aspiration) {
       aspiration = matchedListing.aspiration;
     }

@@ -199,6 +199,8 @@ export default function SellPage() {
         if (s.transmission) setGearbox(s.transmission);
         if (s.plantCountry) setOriginCountry(s.plantCountry);
         if (s.color) setColor(s.color);
+        if (s.aspiration) setAspiration(s.aspiration);
+        else if (s.fuelType === 'Електро') setAspiration('Немає');
 
         setVinSuccessInfo(res.message || 'VIN-код успішно перевірено та характеристики підставлено у форму.');
       } else {
@@ -1034,10 +1036,11 @@ export default function SellPage() {
                     onChange={(e) => setAspiration(e.target.value)}
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 focus:outline-none focus:border-[#246BFD]"
                   >
+                    <option value="Немає">Немає (Без наддуву / Електро)</option>
+                    <option value="Атмосферний">Атмосферний</option>
                     <option value="Турбонаддув (Turbo)">Турбонаддув (Turbo)</option>
                     <option value="Бітурбо (Bi-Turbo)">Бітурбо (Bi-Turbo)</option>
                     <option value="Твін-турбо (Twin-Turbo)">Твін-турбо (Twin-Turbo)</option>
-                    <option value="Атмосферний">Атмосферний</option>
                     <option value="Компресор (Supercharged)">Компресор (Supercharged)</option>
                   </select>
                 </div>
