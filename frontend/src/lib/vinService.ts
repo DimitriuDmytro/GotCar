@@ -255,50 +255,112 @@ function decodeModelYear(tenthChar: string): number | null {
   return yearMap[tenthChar.toUpperCase()] || null;
 }
 
-function translateFuelType(raw?: string): string | null {
+export function translateFuelType(raw?: string): string | null {
   if (!raw) return null;
-  const l = raw.toLowerCase();
-  if (l.includes('diesel')) return 'Дизель';
-  if (l.includes('electric') || l.includes('bev')) return 'Електро';
+  const l = raw.toLowerCase().trim();
+  if (l.includes('diesel') || l.includes('дизель')) return 'Дизель';
+  if (l.includes('electric') || l.includes('bev') || l.includes('електро') || l === 'ev') return 'Електро';
   if (l.includes('plug-in') || l.includes('phev')) return 'Plug-in Hybrid';
-  if (l.includes('hybrid') || l.includes('hev')) return 'Гібрид';
-  if (l.includes('gas') || l.includes('lpg') || l.includes('cng')) return 'Газ / Бензин';
+  if (l.includes('hybrid') || l.includes('hev') || l.includes('гібрид')) return 'Гібрид';
   if (l.includes('gasoline') || l.includes('petrol') || l.includes('бензин')) return 'Бензин';
-  return raw;
+  if (l.includes('lpg') || l.includes('cng') || l.includes('propane') || l.includes('газ / бензин') || l.includes('газ/бензин') || l === 'gas') return 'Газ / Бензин';
+  return null;
 }
 
-function translateDriveType(raw?: string): string | null {
+export function translateDriveType(raw?: string): string | null {
   if (!raw) return null;
-  const l = raw.toLowerCase();
-  if (l.includes('all-wheel') || l.includes('awd') || l.includes('4wd') || l.includes('4x4') || l.includes('xdrive') || l.includes('4matic') || l.includes('quattro')) return 'Повний (AWD/4WD)';
-  if (l.includes('front') || l.includes('fwd')) return 'Передній (FWD)';
-  if (l.includes('rear') || l.includes('rwd')) return 'Задній (RWD)';
-  return raw;
+  const l = raw.toLowerCase().trim();
+  if (l.includes('all-wheel') || l.includes('awd') || l.includes('4wd') || l.includes('4x4') || l.includes('xdrive') || l.includes('4matic') || l.includes('quattro') || l.includes('повний')) {
+    return 'Повний (AWD/4WD)';
+  }
+  if (l.includes('front') || l.includes('fwd') || l.includes('4x2') || l.includes('передн')) {
+    return 'Передній (FWD)';
+  }
+  if (l.includes('rear') || l.includes('rwd') || l.includes('задн')) {
+    return 'Задній (RWD)';
+  }
+  return null;
 }
 
-function translateTransmission(raw?: string): string | null {
+export function translateTransmission(raw?: string): string | null {
   if (!raw) return null;
-  const l = raw.toLowerCase();
-  if (l.includes('manual') || l.includes('механ')) return 'Механічна';
-  if (l.includes('dual') || l.includes('clutch') || l.includes('dct') || l.includes('dsg') || l.includes('робот')) return 'Роботизована';
-  if (l.includes('cvt') || l.includes('variable') || l.includes('варіат')) return 'Варіатор (CVT)';
-  if (l.includes('auto') || l.includes('automatic') || l.includes('автомат')) return 'Автоматична';
-  return raw;
+  const l = raw.toLowerCase().trim();
+  if (l.includes('manual') || l.includes('механ')) return 'Механіка';
+  if (l.includes('dual') || l.includes('clutch') || l.includes('dct') || l.includes('dsg') || l.includes('робот') || l.includes('automated manual')) return 'Робот';
+  if (l.includes('cvt') || l.includes('variable') || l.includes('варіат')) return 'Варіатор';
+  if (l.includes('auto') || l.includes('automatic') || l.includes('автомат')) return 'Автомат';
+  return null;
 }
 
-function translateBodyType(raw?: string): string | null {
+export function translateBodyType(raw?: string): string | null {
   if (!raw) return null;
-  const l = raw.toLowerCase();
-  if (l.includes('sport utility') || l.includes('suv') || l.includes('crossover') || l.includes('multipurpose')) return 'Позашляховик / Кросовер';
-  if (l.includes('sedan') || l.includes('saloon')) return 'Седан';
-  if (l.includes('coupe')) return 'Купе';
-  if (l.includes('hatchback')) return 'Хетчбек';
-  if (l.includes('wagon') || l.includes('estate') || l.includes('touring') || l.includes('avant')) return 'Універсал';
-  if (l.includes('convertible') || l.includes('cabrio')) return 'Кабріолет';
-  if (l.includes('pickup') || l.includes('truck')) return 'Пікап';
-  if (l.includes('minivan') || l.includes('van')) return 'Мінівен';
-  if (l.includes('liftback')) return 'Ліфтбек';
-  return raw;
+  const l = raw.toLowerCase().trim();
+  if (l.includes('sport utility') || l.includes('suv') || l.includes('crossover') || l.includes('позашляховик') || l.includes('кросовер') || l.includes('multipurpose passenger')) return 'SUV';
+  if (l.includes('sedan') || l.includes('saloon') || l.includes('седан')) return 'Sedan';
+  if (l.includes('coupe') || l.includes('купе')) return 'Coupe';
+  if (l.includes('hatchback') || l.includes('хетчбек')) return 'Hatchback';
+  if (l.includes('wagon') || l.includes('estate') || l.includes('touring') || l.includes('avant') || l.includes('універсал')) return 'Wagon';
+  if (l.includes('convertible') || l.includes('cabrio') || l.includes('кабріолет') || l.includes('roadster')) return 'Convertible';
+  if (l.includes('pickup') || l.includes('truck') || l.includes('пікап')) return 'Pickup';
+  if (l.includes('minivan') || l.includes('van') || l.includes('мінівен')) return 'Minivan';
+  if (l.includes('liftback') || l.includes('ліфтбек') || l.includes('sportback')) return 'Liftback';
+  return null;
+}
+
+export function translateCountryName(raw?: string): string | null {
+  if (!raw) return null;
+  const l = raw.toLowerCase().trim();
+  if (l.includes('united states') || l.includes('usa') || l === 'us' || l.includes('сша')) return 'США 🇺🇸';
+  if (l.includes('germany') || l.includes('deutschland') || l.includes('німеччин')) return 'Німеччина 🇩🇪';
+  if (l.includes('japan') || l.includes('япон')) return 'Японія 🇯🇵';
+  if (l.includes('canada') || l.includes('канад')) return 'Канада 🇨🇦';
+  if (l.includes('mexico') || l.includes('мексик')) return 'Мексика 🇲🇽';
+  if (l.includes('korea') || l.includes('коре')) return 'Південна Корея 🇰🇷';
+  if (l.includes('united kingdom') || l.includes('great britain') || l.includes('england') || l.includes('британі')) return 'Велика Британія 🇬🇧';
+  if (l.includes('sweden') || l.includes('швеці')) return 'Швеція 🇸🇪';
+  if (l.includes('france') || l.includes('франці')) return 'Франція 🇫🇷';
+  if (l.includes('spain') || l.includes('іспані')) return 'Іспанія 🇪🇸';
+  if (l.includes('italy') || l.includes('італі')) return 'Італія 🇮🇹';
+  if (l.includes('czech') || l.includes('чехі')) return 'Чехія 🇨🇿';
+  if (l.includes('slovakia') || l.includes('словаччин')) return 'Словаччина 🇸🇰';
+  if (l.includes('china') || l.includes('китай')) return 'Китай 🇨🇳';
+  if (l.includes('poland') || l.includes('польщ')) return 'Польща 🇵🇱';
+  if (l.includes('hungary') || l.includes('угорщин')) return 'Угорщина 🇭🇺';
+  if (l.includes('austria') || l.includes('австрі')) return 'Австрія 🇦🇹';
+  if (l.includes('belgium') || l.includes('бельгі')) return 'Бельгія 🇧🇪';
+  if (l.includes('netherlands') || l.includes('нідерланд')) return 'Нідерланди 🇳🇱';
+  if (l.includes('turkey') || l.includes('туреччин')) return 'Туреччина 🇹🇷';
+  if (l.includes('ukraine') || l.includes('україн')) return 'Україна 🇺🇦';
+  return null;
+}
+
+export function decodeIsoCountryFromVin(vin: string): string | null {
+  if (!vin || vin.length < 2) return null;
+  const first = vin[0].toUpperCase();
+  const firstTwo = vin.slice(0, 2).toUpperCase();
+
+  // North America
+  if (first === '1' || first === '4' || first === '5') return 'США 🇺🇸';
+  if (first === '2') return 'Канада 🇨🇦';
+  if (first === '3') return 'Мексика 🇲🇽';
+
+  // Asia
+  if (first === 'J') return 'Японія 🇯🇵';
+  if (first === 'K') return 'Південна Корея 🇰🇷';
+  if (first === 'L') return 'Китай 🇨🇳';
+
+  // Europe
+  if (first === 'W') return 'Німеччина 🇩🇪';
+  if (firstTwo.startsWith('TM') || firstTwo.startsWith('TJ')) return 'Чехія 🇨🇿';
+  if (firstTwo.startsWith('U5') || firstTwo.startsWith('U6')) return 'Словаччина 🇸🇰';
+  if (firstTwo.startsWith('VF') || firstTwo.startsWith('VR')) return 'Франція 🇫🇷';
+  if (firstTwo.startsWith('VS') || firstTwo.startsWith('VV')) return 'Іспанія 🇪🇸';
+  if (first === 'Z') return 'Італія 🇮🇹';
+  if (firstTwo.startsWith('SA') || firstTwo.startsWith('SB') || firstTwo.startsWith('SC') || firstTwo.startsWith('SD') || firstTwo.startsWith('SE') || firstTwo.startsWith('SF') || firstTwo.startsWith('SG') || firstTwo.startsWith('SH') || firstTwo.startsWith('SJ') || firstTwo.startsWith('SK') || firstTwo.startsWith('SL') || firstTwo.startsWith('SM')) return 'Велика Британія 🇬🇧';
+  if (firstTwo.startsWith('YS') || firstTwo.startsWith('YT') || firstTwo.startsWith('YU') || firstTwo.startsWith('YV') || firstTwo.startsWith('YW')) return 'Швеція 🇸🇪';
+  if (firstTwo.startsWith('Y6') || firstTwo.startsWith('Y7') || firstTwo.startsWith('Y8')) return 'Україна 🇺🇦';
+
+  return null;
 }
 
 function formatDisplacement(raw?: string): string | null {
@@ -485,13 +547,20 @@ export class VinCheckService {
       ? Number(vpicData['Engine Number of Cylinders'])
       : (matchedListing?.cylindersCount || null);
 
-    const hp = vpicData['Engine Brake (hp) From']
-      ? Number(vpicData['Engine Brake (hp) From'])
+    const hpRaw = vpicData['Engine Brake (hp) From'] || vpicData['Engine HP'] || vpicData['Displacement (HP)'];
+    const hp = hpRaw && !isNaN(Number(hpRaw)) && Number(hpRaw) > 30
+      ? Math.round(Number(hpRaw))
       : (matchedListing?.enginePower || null);
 
-    const kw = vpicData['Engine Power (kW)']
-      ? Number(vpicData['Engine Power (kW)'])
+    const kwRaw = vpicData['Engine Power (kW)'];
+    const kw = kwRaw && !isNaN(Number(kwRaw)) && Number(kwRaw) > 20
+      ? Math.round(Number(kwRaw))
       : (hp ? Math.round(hp * 0.7355) : null);
+
+    const speedsRaw = vpicData['Transmission Speeds'];
+    const gearsCount = speedsRaw && !isNaN(Number(speedsRaw)) && Number(speedsRaw) > 0 && Number(speedsRaw) <= 12
+      ? Number(speedsRaw)
+      : (matchedListing?.gearsCount || null);
 
     const fuelType = translateFuelType(vpicData['Fuel Type - Primary'] || matchedListing?.fuelType);
     const driveType = translateDriveType(vpicData['Drive Type'] || matchedListing?.driveType);
@@ -532,7 +601,11 @@ export class VinCheckService {
         ? 'REGISTRY'
         : 'NOT_AVAILABLE';
 
-    const plantCountry = wmiMatch?.country || vpicData['Plant Country'] || null;
+    const plantCountry =
+      wmiMatch?.country ||
+      translateCountryName(vpicData['Plant Country']) ||
+      decodeIsoCountryFromVin(cleanVin) ||
+      null;
     const plantCity = vpicData['Plant City'] || null;
     const manufacturer = wmiMatch?.manufacturer || vpicData['Manufacturer Name'] || (make ? `${make} Group` : null);
 
@@ -812,6 +885,7 @@ export class VinCheckService {
         driveType: driveType || '',
         bodyType: bodyType || '',
         transmission: transmission || '',
+        gearsCount: gearsCount || null,
         doors,
         plantCountry: plantCountry || '',
         plantCity: plantCity || '',

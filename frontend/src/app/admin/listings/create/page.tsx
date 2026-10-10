@@ -34,6 +34,14 @@ import { api } from '@/lib/api';
 import { PhotoEditorModal } from '@/components/common/PhotoEditorModal';
 import { CAR_FEATURE_CATEGORIES } from '@/lib/carOptions';
 import { ACCEPTED_IMAGE_TYPES, processFilesWithHeicSupport } from '@/lib/imageUtils';
+import {
+  normalizeBodyType,
+  normalizeGearbox,
+  normalizeDriveType,
+  normalizeFuelType,
+  normalizeAspiration,
+  normalizeCondition,
+} from '@/lib/carNormalizers';
 
 function CreateListingForm() {
   const router = useRouter();
@@ -45,44 +53,44 @@ function CreateListingForm() {
   // 1. Basic Information
   const [brandId, setBrandId] = useState(searchParams.get('brandId') || '');
   const [modelId, setModelId] = useState(searchParams.get('modelId') || '');
-  const [year, setYear] = useState(searchParams.get('year') || '2022');
+  const [year, setYear] = useState(searchParams.get('year') || '');
   const [month, setMonth] = useState('');
-  const [bodyType, setBodyType] = useState(searchParams.get('bodyType') || 'SUV');
-  const [color, setColor] = useState(searchParams.get('color') || 'Чорний');
+  const [bodyType, setBodyType] = useState(normalizeBodyType(searchParams.get('bodyType')) || '');
+  const [color, setColor] = useState(searchParams.get('color') || '');
   const [city, setCity] = useState(searchParams.get('city') || 'Київ');
   const [region, setRegion] = useState(searchParams.get('region') || 'Київська обл.');
 
   // 2. Engine & Fuel System
-  const [fuelType, setFuelType] = useState(searchParams.get('fuelType') || 'Бензин');
-  const [engineType, setEngineType] = useState(searchParams.get('engineType') || 'Рядний (I)');
-  const [engineVolume, setEngineVolume] = useState(searchParams.get('engineVolume') || '3.0');
-  const [enginePower, setEnginePower] = useState(searchParams.get('enginePower') || '340');
-  const [enginePowerKw, setEnginePowerKw] = useState(searchParams.get('enginePowerKw') || '250');
-  const [cylindersCount, setCylindersCount] = useState(searchParams.get('cylindersCount') || '6');
-  const [aspiration, setAspiration] = useState(searchParams.get('aspiration') || 'Турбонаддув (Turbo)');
-  const [hybridType, setHybridType] = useState('Не гібрид');
+  const [fuelType, setFuelType] = useState(normalizeFuelType(searchParams.get('fuelType')) || '');
+  const [engineType, setEngineType] = useState(searchParams.get('engineType') || '');
+  const [engineVolume, setEngineVolume] = useState(searchParams.get('engineVolume') || '');
+  const [enginePower, setEnginePower] = useState(searchParams.get('enginePower') || '');
+  const [enginePowerKw, setEnginePowerKw] = useState(searchParams.get('enginePowerKw') || '');
+  const [cylindersCount, setCylindersCount] = useState(searchParams.get('cylindersCount') || '');
+  const [aspiration, setAspiration] = useState(normalizeAspiration(searchParams.get('aspiration')) || '');
+  const [hybridType, setHybridType] = useState(searchParams.get('hybridType') || '');
   const [fuelConsumptionCity, setFuelConsumptionCity] = useState('');
   const [fuelConsumptionHighway, setFuelConsumptionHighway] = useState('');
   const [fuelConsumptionCombined, setFuelConsumptionCombined] = useState('');
-  const [ecoStandard, setEcoStandard] = useState('Євро-6');
+  const [ecoStandard, setEcoStandard] = useState(searchParams.get('ecoStandard') || '');
 
   // 3. Transmission & Drivetrain
-  const [gearbox, setGearbox] = useState(searchParams.get('gearbox') || 'Автомат');
-  const [gearsCount, setGearsCount] = useState('8');
-  const [driveType, setDriveType] = useState(searchParams.get('driveType') || 'Повний (AWD/4WD)');
+  const [gearbox, setGearbox] = useState(normalizeGearbox(searchParams.get('gearbox')) || '');
+  const [gearsCount, setGearsCount] = useState(searchParams.get('gearsCount') || '');
+  const [driveType, setDriveType] = useState(normalizeDriveType(searchParams.get('driveType')) || '');
 
   // 4. Body & Interior
-  const [doorsCount, setDoorsCount] = useState(searchParams.get('doorsCount') || '5');
-  const [seatsCount, setSeatsCount] = useState(searchParams.get('seatsCount') || '5');
-  const [condition, setCondition] = useState(searchParams.get('condition') || 'Ідеальний');
+  const [doorsCount, setDoorsCount] = useState(searchParams.get('doorsCount') || '');
+  const [seatsCount, setSeatsCount] = useState(searchParams.get('seatsCount') || '');
+  const [condition, setCondition] = useState(normalizeCondition(searchParams.get('condition')) || '');
 
   // 5. History & Origin
-  const [originCountry, setOriginCountry] = useState(searchParams.get('originCountry') || 'Німеччина');
-  const [firstRegistrationCountry, setFirstRegistrationCountry] = useState(searchParams.get('firstRegistrationCountry') || 'Україна');
+  const [originCountry, setOriginCountry] = useState(searchParams.get('originCountry') || '');
+  const [firstRegistrationCountry, setFirstRegistrationCountry] = useState(searchParams.get('firstRegistrationCountry') || '');
   const [ownersCount, setOwnersCount] = useState(searchParams.get('ownersCount') || '1');
   const [hasAccident, setHasAccident] = useState(searchParams.get('hasAccident') === 'true');
   const [accidentDescription, setAccidentDescription] = useState(searchParams.get('accidentDescription') || '');
-  const [technicalCondition, setTechnicalCondition] = useState(searchParams.get('technicalCondition') || 'Офіційне обслуговування');
+  const [technicalCondition, setTechnicalCondition] = useState(searchParams.get('technicalCondition') || '');
   const [isCustomsCleared, setIsCustomsCleared] = useState(true);
   const [hasServiceBook, setHasServiceBook] = useState(true);
 
@@ -335,11 +343,12 @@ function CreateListingForm() {
         if (s.enginePower) setEnginePower(String(s.enginePower));
         if (s.enginePowerKw) setEnginePowerKw(String(s.enginePowerKw));
         if (s.cylinders) setCylindersCount(String(s.cylinders));
-        if (s.fuelType) setFuelType(s.fuelType);
-        if (s.driveType) setDriveType(s.driveType);
-        if (s.bodyType) setBodyType(s.bodyType);
+        if (s.fuelType) setFuelType(normalizeFuelType(s.fuelType));
+        if (s.driveType) setDriveType(normalizeDriveType(s.driveType));
+        if (s.bodyType) setBodyType(normalizeBodyType(s.bodyType));
         if (s.doors) setDoorsCount(String(s.doors));
-        if (s.transmission) setGearbox(s.transmission);
+        if (s.transmission) setGearbox(normalizeGearbox(s.transmission));
+        if (s.gearsCount) setGearsCount(String(s.gearsCount));
         if (s.plantCountry) setOriginCountry(s.plantCountry);
         if (s.color) setColor(s.color);
 
@@ -685,6 +694,9 @@ function CreateListingForm() {
                     {b.name}
                   </option>
                 ))}
+                {brandId && !brands.some((b) => b.id === brandId) && (
+                  <option value={brandId}>{brandId}</option>
+                )}
               </select>
             </div>
 
@@ -693,7 +705,7 @@ function CreateListingForm() {
               <select
                 value={modelId}
                 onChange={(e) => setModelId(e.target.value)}
-                disabled={!brandId}
+                disabled={!brandId && !modelId}
                 className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-[#246BFD] disabled:opacity-40"
               >
                 <option value="">Оберіть модель</option>
@@ -702,6 +714,9 @@ function CreateListingForm() {
                     {m.name}
                   </option>
                 ))}
+                {modelId && !availableModels.some((m: any) => m.id === modelId) && (
+                  <option value={modelId}>{modelId}</option>
+                )}
               </select>
             </div>
 
@@ -738,6 +753,7 @@ function CreateListingForm() {
                 onChange={(e) => setBodyType(e.target.value)}
                 className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white"
               >
+                <option value="">Не вказано / Оберіть</option>
                 <option value="SUV">SUV (Кросовер / Позашляховик)</option>
                 <option value="Sedan">Седан</option>
                 <option value="Coupe">Купе</option>
@@ -747,6 +763,9 @@ function CreateListingForm() {
                 <option value="Liftback">Ліфтбек</option>
                 <option value="Minivan">Мінівен</option>
                 <option value="Pickup">Пікап</option>
+                {bodyType && !['SUV', 'Sedan', 'Coupe', 'Hatchback', 'Wagon', 'Convertible', 'Liftback', 'Minivan', 'Pickup'].includes(bodyType) && (
+                  <option value={bodyType}>{bodyType}</option>
+                )}
               </select>
             </div>
 
@@ -756,7 +775,7 @@ function CreateListingForm() {
                 type="text"
                 value={color}
                 onChange={(e) => setColor(e.target.value)}
-                placeholder="напр. Чорний металік"
+                placeholder="напр. Чорний"
                 className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white"
               />
             </div>
@@ -767,6 +786,7 @@ function CreateListingForm() {
                 type="text"
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
+                placeholder="напр. Київ"
                 className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white"
               />
             </div>
@@ -777,6 +797,7 @@ function CreateListingForm() {
                 type="text"
                 value={region}
                 onChange={(e) => setRegion(e.target.value)}
+                placeholder="напр. Київська обл."
                 className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white"
               />
             </div>
@@ -810,12 +831,16 @@ function CreateListingForm() {
                 onChange={(e) => setFuelType(e.target.value)}
                 className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white"
               >
+                <option value="">Не вказано / Оберіть</option>
                 <option value="Бензин">Бензин</option>
                 <option value="Дизель">Дизель</option>
                 <option value="Гібрид">Гібрид</option>
                 <option value="Plug-in Hybrid">Plug-in Hybrid</option>
                 <option value="Електро">Електро</option>
                 <option value="Газ / Бензин">Газ / Бензин</option>
+                {fuelType && !['Бензин', 'Дизель', 'Гібрид', 'Plug-in Hybrid', 'Електро', 'Газ / Бензин'].includes(fuelType) && (
+                  <option value={fuelType}>{fuelType}</option>
+                )}
               </select>
             </div>
 
@@ -826,11 +851,15 @@ function CreateListingForm() {
                 onChange={(e) => setEngineType(e.target.value)}
                 className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white"
               >
+                <option value="">Не вказано / Оберіть</option>
                 <option value="Рядний (I)">Рядний (I)</option>
                 <option value="V-подібний (V)">V-подібний (V)</option>
                 <option value="Опозитний (Boxer)">Опозитний (Boxer)</option>
                 <option value="W-подібний (W)">W-подібний (W)</option>
                 <option value="Електромотор">Електромотор</option>
+                {engineType && !['Рядний (I)', 'V-подібний (V)', 'Опозитний (Boxer)', 'W-подібний (W)', 'Електромотор'].includes(engineType) && (
+                  <option value={engineType}>{engineType}</option>
+                )}
               </select>
             </div>
 
@@ -840,7 +869,7 @@ function CreateListingForm() {
                 type="text"
                 value={engineVolume}
                 onChange={(e) => setEngineVolume(e.target.value)}
-                placeholder="напр. 3.0"
+                placeholder="напр. 2.0"
                 className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white"
               />
             </div>
@@ -851,7 +880,7 @@ function CreateListingForm() {
                 type="number"
                 value={enginePower}
                 onChange={(e) => setEnginePower(e.target.value)}
-                placeholder="напр. 340"
+                placeholder="к.с."
                 className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white"
               />
             </div>
@@ -862,7 +891,7 @@ function CreateListingForm() {
                 type="number"
                 value={enginePowerKw}
                 onChange={(e) => setEnginePowerKw(e.target.value)}
-                placeholder="напр. 250"
+                placeholder="кВт"
                 className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white"
               />
             </div>
@@ -882,6 +911,9 @@ function CreateListingForm() {
                 <option value="8">8 циліндрів</option>
                 <option value="10">10 циліндрів</option>
                 <option value="12">12 циліндрів</option>
+                {cylindersCount && !['3', '4', '5', '6', '8', '10', '12'].includes(String(cylindersCount)) && (
+                  <option value={cylindersCount}>{cylindersCount} циліндрів</option>
+                )}
               </select>
             </div>
 
@@ -892,11 +924,15 @@ function CreateListingForm() {
                 onChange={(e) => setAspiration(e.target.value)}
                 className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white"
               >
+                <option value="">Не вказано / Оберіть</option>
                 <option value="Турбонаддув (Turbo)">Турбонаддув (Turbo)</option>
                 <option value="Бітурбо (Bi-Turbo)">Бітурбо (Bi-Turbo)</option>
                 <option value="Твін-турбо (Twin-Turbo)">Твін-турбо (Twin-Turbo)</option>
                 <option value="Атмосферний">Атмосферний</option>
                 <option value="Компресор (Supercharged)">Компресор (Supercharged)</option>
+                {aspiration && !['Турбонаддув (Turbo)', 'Бітурбо (Bi-Turbo)', 'Твін-турбо (Twin-Turbo)', 'Атмосферний', 'Компресор (Supercharged)'].includes(aspiration) && (
+                  <option value={aspiration}>{aspiration}</option>
+                )}
               </select>
             </div>
 
@@ -907,10 +943,14 @@ function CreateListingForm() {
                 onChange={(e) => setHybridType(e.target.value)}
                 className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white"
               >
+                <option value="">Не вказано / Оберіть</option>
                 <option value="Не гібрид">Не гібрид</option>
                 <option value="MHEV (Мʼякий гібрид)">MHEV (Мʼякий гібрид)</option>
                 <option value="HEV (Класичний гібрид)">HEV (Класичний гібрид)</option>
                 <option value="PHEV (Plug-in гібрид)">PHEV (Plug-in гібрид)</option>
+                {hybridType && !['Не гібрид', 'MHEV (Мʼякий гібрид)', 'HEV (Класичний гібрид)', 'PHEV (Plug-in гібрид)'].includes(hybridType) && (
+                  <option value={hybridType}>{hybridType}</option>
+                )}
               </select>
             </div>
 
@@ -957,9 +997,13 @@ function CreateListingForm() {
                 onChange={(e) => setEcoStandard(e.target.value)}
                 className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white"
               >
+                <option value="">Не вказано / Оберіть</option>
                 <option value="Євро-6">Євро-6</option>
                 <option value="Євро-5">Євро-5</option>
                 <option value="Євро-4">Євро-4</option>
+                {ecoStandard && !['Євро-6', 'Євро-5', 'Євро-4'].includes(ecoStandard) && (
+                  <option value={ecoStandard}>{ecoStandard}</option>
+                )}
               </select>
             </div>
           </div>
@@ -981,10 +1025,14 @@ function CreateListingForm() {
                 onChange={(e) => setGearbox(e.target.value)}
                 className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white"
               >
+                <option value="">Не вказано / Оберіть</option>
                 <option value="Автомат">Автоматична</option>
                 <option value="Механіка">Механічна</option>
                 <option value="Робот">Роботизована (DSG/DCT)</option>
                 <option value="Варіатор">Варіатор (CVT)</option>
+                {gearbox && !['Автомат', 'Механіка', 'Робот', 'Варіатор'].includes(gearbox) && (
+                  <option value={gearbox}>{gearbox}</option>
+                )}
               </select>
             </div>
 
@@ -996,12 +1044,17 @@ function CreateListingForm() {
                 className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white"
               >
                 <option value="">Не вказано</option>
+                <option value="1">1 передача (Direct/EV)</option>
+                <option value="4">4 передачі</option>
                 <option value="5">5 передач</option>
                 <option value="6">6 передач</option>
                 <option value="7">7 передач</option>
                 <option value="8">8 передач</option>
                 <option value="9">9 передач</option>
                 <option value="10">10 передач</option>
+                {gearsCount && !['1', '4', '5', '6', '7', '8', '9', '10'].includes(String(gearsCount)) && (
+                  <option value={gearsCount}>{gearsCount} передач</option>
+                )}
               </select>
             </div>
 
@@ -1012,9 +1065,13 @@ function CreateListingForm() {
                 onChange={(e) => setDriveType(e.target.value)}
                 className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white"
               >
-                <option value="Повний (AWD/4WD)">Повний (AWD/4WD)</option>
+                <option value="">Не вказано / Оберіть</option>
                 <option value="Передній (FWD)">Передній (FWD)</option>
+                <option value="Повний (AWD/4WD)">Повний (AWD/4WD)</option>
                 <option value="Задній (RWD)">Задній (RWD)</option>
+                {driveType && !['Передній (FWD)', 'Повний (AWD/4WD)', 'Задній (RWD)'].includes(driveType) && (
+                  <option value={driveType}>{driveType}</option>
+                )}
               </select>
             </div>
           </div>
@@ -1036,10 +1093,14 @@ function CreateListingForm() {
                 onChange={(e) => setDoorsCount(e.target.value)}
                 className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white"
               >
+                <option value="">Не вказано</option>
                 <option value="2">2 двері</option>
                 <option value="3">3 двері</option>
                 <option value="4">4 двері</option>
                 <option value="5">5 дверей</option>
+                {doorsCount && !['2', '3', '4', '5'].includes(String(doorsCount)) && (
+                  <option value={doorsCount}>{doorsCount} дверей</option>
+                )}
               </select>
             </div>
 
@@ -1050,11 +1111,15 @@ function CreateListingForm() {
                 onChange={(e) => setSeatsCount(e.target.value)}
                 className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white"
               >
+                <option value="">Не вказано</option>
                 <option value="2">2 місця</option>
                 <option value="4">4 місця</option>
                 <option value="5">5 місць</option>
                 <option value="7">7 місць</option>
                 <option value="8">8 місць</option>
+                {seatsCount && !['2', '4', '5', '7', '8'].includes(String(seatsCount)) && (
+                  <option value={seatsCount}>{seatsCount} місць</option>
+                )}
               </select>
             </div>
 
@@ -1065,10 +1130,14 @@ function CreateListingForm() {
                 onChange={(e) => setCondition(e.target.value)}
                 className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white"
               >
+                <option value="">Не вказано / Оберіть</option>
                 <option value="Ідеальний">Ідеальний (колекційний / без слідів)</option>
                 <option value="Відмінний">Відмінний (доглянутий стан)</option>
                 <option value="Хороший">Хороший (робочий стан)</option>
                 <option value="Потребує ремонту">Потребує ремонту</option>
+                {condition && !['Ідеальний', 'Відмінний', 'Хороший', 'Потребує ремонту'].includes(condition) && (
+                  <option value={condition}>{condition}</option>
+                )}
               </select>
             </div>
           </div>

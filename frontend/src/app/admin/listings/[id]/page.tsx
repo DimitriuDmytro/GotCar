@@ -38,6 +38,15 @@ import { PhotoEditorModal } from '@/components/common/PhotoEditorModal';
 import { CAR_FEATURE_CATEGORIES } from '@/lib/carOptions';
 import { ACCEPTED_IMAGE_TYPES, processFilesWithHeicSupport } from '@/lib/imageUtils';
 
+import {
+  normalizeBodyType,
+  normalizeGearbox,
+  normalizeDriveType,
+  normalizeFuelType,
+  normalizeAspiration,
+  normalizeCondition,
+} from '@/lib/carNormalizers';
+
 export default function EditListingPage() {
   const router = useRouter();
   const params = useParams();
@@ -54,44 +63,46 @@ export default function EditListingPage() {
   const [title, setTitle] = useState('');
   const [brandId, setBrandId] = useState('');
   const [modelId, setModelId] = useState('');
-  const [year, setYear] = useState('2022');
+  const [listingBrandName, setListingBrandName] = useState('');
+  const [listingModelName, setListingModelName] = useState('');
+  const [year, setYear] = useState('');
   const [month, setMonth] = useState('');
-  const [bodyType, setBodyType] = useState('SUV');
-  const [color, setColor] = useState('Чорний');
-  const [city, setCity] = useState('Київ');
-  const [region, setRegion] = useState('Київська обл.');
+  const [bodyType, setBodyType] = useState('');
+  const [color, setColor] = useState('');
+  const [city, setCity] = useState('');
+  const [region, setRegion] = useState('');
 
   // 2. Engine & Fuel System
-  const [fuelType, setFuelType] = useState('Бензин');
-  const [engineType, setEngineType] = useState('Рядний (I)');
-  const [engineVolume, setEngineVolume] = useState('3.0');
-  const [enginePower, setEnginePower] = useState('340');
-  const [enginePowerKw, setEnginePowerKw] = useState('250');
-  const [cylindersCount, setCylindersCount] = useState('6');
-  const [aspiration, setAspiration] = useState('Турбонаддув (Turbo)');
-  const [hybridType, setHybridType] = useState('Не гібрид');
+  const [fuelType, setFuelType] = useState('');
+  const [engineType, setEngineType] = useState('');
+  const [engineVolume, setEngineVolume] = useState('');
+  const [enginePower, setEnginePower] = useState('');
+  const [enginePowerKw, setEnginePowerKw] = useState('');
+  const [cylindersCount, setCylindersCount] = useState('');
+  const [aspiration, setAspiration] = useState('');
+  const [hybridType, setHybridType] = useState('');
   const [fuelConsumptionCity, setFuelConsumptionCity] = useState('');
   const [fuelConsumptionHighway, setFuelConsumptionHighway] = useState('');
   const [fuelConsumptionCombined, setFuelConsumptionCombined] = useState('');
-  const [ecoStandard, setEcoStandard] = useState('Євро-6');
+  const [ecoStandard, setEcoStandard] = useState('');
 
   // 3. Transmission & Drivetrain
-  const [gearbox, setGearbox] = useState('Автомат');
-  const [gearsCount, setGearsCount] = useState('8');
-  const [driveType, setDriveType] = useState('Повний (AWD/4WD)');
+  const [gearbox, setGearbox] = useState('');
+  const [gearsCount, setGearsCount] = useState('');
+  const [driveType, setDriveType] = useState('');
 
   // 4. Body & Interior
-  const [doorsCount, setDoorsCount] = useState('5');
-  const [seatsCount, setSeatsCount] = useState('5');
-  const [condition, setCondition] = useState('Ідеальний');
+  const [doorsCount, setDoorsCount] = useState('');
+  const [seatsCount, setSeatsCount] = useState('');
+  const [condition, setCondition] = useState('');
 
   // 5. History & Origin
-  const [originCountry, setOriginCountry] = useState('Німеччина');
-  const [firstRegistrationCountry, setFirstRegistrationCountry] = useState('Україна');
+  const [originCountry, setOriginCountry] = useState('');
+  const [firstRegistrationCountry, setFirstRegistrationCountry] = useState('');
   const [ownersCount, setOwnersCount] = useState('1');
   const [hasAccident, setHasAccident] = useState(false);
   const [accidentDescription, setAccidentDescription] = useState('');
-  const [technicalCondition, setTechnicalCondition] = useState('Офіційне обслуговування');
+  const [technicalCondition, setTechnicalCondition] = useState('');
   const [isCustomsCleared, setIsCustomsCleared] = useState(true);
   const [hasServiceBook, setHasServiceBook] = useState(true);
 
@@ -147,54 +158,72 @@ export default function EditListingPage() {
           api.getListing(id),
         ]);
 
-        if (brandsRes.success && brandsRes.brands) {
-          setBrands(brandsRes.brands);
-        }
+        const loadedBrands = (brandsRes.success && brandsRes.brands) ? brandsRes.brands : [];
+        setBrands(loadedBrands);
 
         if (listingRes.success && listingRes.listing) {
           const l = listingRes.listing;
           setTitle(l.title || '');
-          setBrandId(l.brandId || '');
-          setModelId(l.modelId || '');
-          setYear(String(l.year || '2022'));
+
+          // Resolve brand & model cleanly
+          let resolvedBrandId = l.brandId || l.brand?.id || '';
+          const bName = l.brand?.name || '';
+          setListingBrandName(bName);
+          if (!resolvedBrandId && bName) {
+            const foundB = loadedBrands.find((b: any) => b.name.toLowerCase() === bName.toLowerCase());
+            if (foundB) resolvedBrandId = foundB.id;
+          }
+          setBrandId(resolvedBrandId);
+
+          let resolvedModelId = l.modelId || l.model?.id || '';
+          const mName = l.model?.name || '';
+          setListingModelName(mName);
+          if (!resolvedModelId && mName && resolvedBrandId) {
+            const currentBrandObj = loadedBrands.find((b: any) => b.id === resolvedBrandId);
+            const foundM = currentBrandObj?.models?.find((m: any) => m.name.toLowerCase() === mName.toLowerCase());
+            if (foundM) resolvedModelId = foundM.id;
+          }
+          setModelId(resolvedModelId);
+
+          setYear(l.year ? String(l.year) : '');
           setMonth(l.month ? String(l.month) : '');
-          setPriceUsd(String(l.priceUsd || ''));
+          setPriceUsd(l.priceUsd ? String(l.priceUsd) : '');
           setIsPriceNegotiable(l.isPriceNegotiable !== undefined ? Boolean(l.isPriceNegotiable) : true);
-          setMileage(String(l.mileage || ''));
-          setBodyType(l.bodyType || 'SUV');
-          setColor(l.color || 'Чорний');
-          setCity(l.city || 'Київ');
-          setRegion(l.region || 'Київська обл.');
+          setMileage(l.mileage !== undefined && l.mileage !== null ? String(l.mileage) : '');
+          setBodyType(normalizeBodyType(l.bodyType));
+          setColor(l.color || '');
+          setCity(l.city || '');
+          setRegion(l.region || '');
 
           // Engine
-          setFuelType(l.fuelType || 'Бензин');
-          setEngineType(l.engineType || 'Рядний (I)');
-          setEngineVolume(l.engineVolume || '3.0');
+          setFuelType(normalizeFuelType(l.fuelType));
+          setEngineType(l.engineType || '');
+          setEngineVolume(l.engineVolume || '');
           setEnginePower(l.enginePower ? String(l.enginePower) : '');
           setEnginePowerKw(l.enginePowerKw ? String(l.enginePowerKw) : '');
           setCylindersCount(l.cylindersCount ? String(l.cylindersCount) : '');
-          setAspiration(l.aspiration || 'Турбонаддув (Turbo)');
-          setHybridType(l.hybridType || 'Не гібрид');
+          setAspiration(normalizeAspiration(l.aspiration));
+          setHybridType(l.hybridType || '');
           setFuelConsumptionCity(l.fuelConsumptionCity ? String(l.fuelConsumptionCity) : '');
           setFuelConsumptionHighway(l.fuelConsumptionHighway ? String(l.fuelConsumptionHighway) : '');
           setFuelConsumptionCombined(l.fuelConsumptionCombined ? String(l.fuelConsumptionCombined) : '');
-          setEcoStandard(l.ecoStandard || 'Євро-6');
+          setEcoStandard(l.ecoStandard || '');
 
           // Transmission & Body
-          setGearbox(l.gearbox || 'Автомат');
-          setGearsCount(l.gearsCount ? String(l.gearsCount) : '8');
-          setDriveType(l.driveType || 'Повний (AWD/4WD)');
-          setDoorsCount(l.doorsCount ? String(l.doorsCount) : '5');
-          setSeatsCount(l.seatsCount ? String(l.seatsCount) : '5');
-          setCondition(l.condition || 'Відмінний');
+          setGearbox(normalizeGearbox(l.gearbox));
+          setGearsCount(l.gearsCount ? String(l.gearsCount) : '');
+          setDriveType(normalizeDriveType(l.driveType));
+          setDoorsCount(l.doorsCount ? String(l.doorsCount) : '');
+          setSeatsCount(l.seatsCount ? String(l.seatsCount) : '');
+          setCondition(normalizeCondition(l.condition));
 
           // History
-          setOriginCountry(l.originCountry || 'Німеччина');
-          setFirstRegistrationCountry(l.firstRegistrationCountry || 'Україна');
+          setOriginCountry(l.originCountry || '');
+          setFirstRegistrationCountry(l.firstRegistrationCountry || '');
           setOwnersCount(l.ownersCount ? String(l.ownersCount) : '1');
           setHasAccident(Boolean(l.hasAccident));
           setAccidentDescription(l.accidentDescription || '');
-          setTechnicalCondition(l.technicalCondition || 'Офіційне обслуговування');
+          setTechnicalCondition(l.technicalCondition || '');
           setIsCustomsCleared(l.isCustomsCleared !== undefined ? Boolean(l.isCustomsCleared) : true);
           setHasServiceBook(l.hasServiceBook !== undefined ? Boolean(l.hasServiceBook) : true);
 
@@ -283,8 +312,8 @@ export default function EditListingPage() {
 
     try {
       const res = await api.checkVin(cleanVin, {
-        brand: activeBrand?.name,
-        model: activeModel?.name,
+        brand: activeBrand?.name || listingBrandName,
+        model: activeModel?.name || listingModelName,
         year: Number(year) || undefined,
       });
 
@@ -301,12 +330,34 @@ export default function EditListingPage() {
         if (s.enginePower) setEnginePower(String(s.enginePower));
         if (s.enginePowerKw) setEnginePowerKw(String(s.enginePowerKw));
         if (s.cylinders) setCylindersCount(String(s.cylinders));
-        if (s.fuelType) setFuelType(s.fuelType);
-        if (s.driveType) setDriveType(s.driveType);
-        if (s.bodyType) setBodyType(s.bodyType);
+        if (s.fuelType) setFuelType(normalizeFuelType(s.fuelType));
+        if (s.driveType) setDriveType(normalizeDriveType(s.driveType));
+        if (s.bodyType) setBodyType(normalizeBodyType(s.bodyType));
         if (s.doors) setDoorsCount(String(s.doors));
-        if (s.transmission) setGearbox(s.transmission);
+        if (s.transmission) setGearbox(normalizeGearbox(s.transmission));
+        if (s.gearsCount) setGearsCount(String(s.gearsCount));
         if (s.plantCountry) setOriginCountry(s.plantCountry);
+        if (s.color) setColor(s.color);
+
+        // Auto-match Brand & Model
+        if (s.make) {
+          const normMake = s.make.toLowerCase().replace(/[^a-z0-9а-яіїєґ]/gi, '');
+          const matchedB = brands.find((b) => {
+            const bNorm = b.name.toLowerCase().replace(/[^a-z0-9а-яіїєґ]/gi, '');
+            return bNorm === normMake || bNorm.includes(normMake) || normMake.includes(bNorm);
+          });
+          if (matchedB) {
+            setBrandId(matchedB.id);
+            if (s.model) {
+              const normModel = s.model.toLowerCase().replace(/[^a-z0-9а-яіїєґ]/gi, '');
+              const matchedM = matchedB.models?.find((m: any) => {
+                const mNorm = m.name.toLowerCase().replace(/[^a-z0-9а-яіїєґ]/gi, '');
+                return mNorm === normModel || mNorm.includes(normModel) || normModel.includes(mNorm);
+              });
+              if (matchedM) setModelId(matchedM.id);
+            }
+          }
+        }
       }
     } catch (err: any) {
       setError(err.message || 'Помилка перевірки VIN.');
@@ -661,8 +712,9 @@ export default function EditListingPage() {
               <select
                 value={brandId}
                 onChange={(e) => {
-                  setBrandId(e.target.value);
-                  const b = brands.find((x) => x.id === e.target.value);
+                  const newB = e.target.value;
+                  setBrandId(newB);
+                  const b = brands.find((x) => x.id === newB);
                   if (b && b.models?.length > 0) setModelId(b.models[0].id);
                   else setModelId('');
                 }}
@@ -674,6 +726,9 @@ export default function EditListingPage() {
                     {b.name}
                   </option>
                 ))}
+                {brandId && !brands.some((b) => b.id === brandId) && (
+                  <option value={brandId}>{listingBrandName || brandId}</option>
+                )}
               </select>
             </div>
 
@@ -682,7 +737,7 @@ export default function EditListingPage() {
               <select
                 value={modelId}
                 onChange={(e) => setModelId(e.target.value)}
-                disabled={!brandId}
+                disabled={!brandId && !modelId}
                 className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-[#246BFD] disabled:opacity-40"
               >
                 <option value="">Оберіть модель</option>
@@ -691,6 +746,9 @@ export default function EditListingPage() {
                     {m.name}
                   </option>
                 ))}
+                {modelId && !availableModels.some((m: any) => m.id === modelId) && (
+                  <option value={modelId}>{listingModelName || modelId}</option>
+                )}
               </select>
             </div>
 
@@ -700,6 +758,7 @@ export default function EditListingPage() {
                 type="number"
                 value={year}
                 onChange={(e) => setYear(e.target.value)}
+                placeholder="напр. 2020"
                 className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-[#246BFD]"
               />
             </div>
@@ -727,6 +786,7 @@ export default function EditListingPage() {
                 onChange={(e) => setBodyType(e.target.value)}
                 className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white"
               >
+                <option value="">Не вказано / Оберіть</option>
                 <option value="SUV">SUV (Кросовер / Позашляховик)</option>
                 <option value="Sedan">Седан</option>
                 <option value="Coupe">Купе</option>
@@ -736,6 +796,9 @@ export default function EditListingPage() {
                 <option value="Liftback">Ліфтбек</option>
                 <option value="Minivan">Мінівен</option>
                 <option value="Pickup">Пікап</option>
+                {bodyType && !['SUV', 'Sedan', 'Coupe', 'Hatchback', 'Wagon', 'Convertible', 'Liftback', 'Minivan', 'Pickup'].includes(bodyType) && (
+                  <option value={bodyType}>{bodyType}</option>
+                )}
               </select>
             </div>
 
@@ -745,6 +808,7 @@ export default function EditListingPage() {
                 type="text"
                 value={color}
                 onChange={(e) => setColor(e.target.value)}
+                placeholder="напр. Чорний"
                 className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white"
               />
             </div>
@@ -755,6 +819,7 @@ export default function EditListingPage() {
                 type="text"
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
+                placeholder="напр. Київ"
                 className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white"
               />
             </div>
@@ -765,6 +830,7 @@ export default function EditListingPage() {
                 type="text"
                 value={region}
                 onChange={(e) => setRegion(e.target.value)}
+                placeholder="напр. Київська обл."
                 className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white"
               />
             </div>
@@ -795,12 +861,16 @@ export default function EditListingPage() {
                 onChange={(e) => setFuelType(e.target.value)}
                 className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white"
               >
+                <option value="">Не вказано / Оберіть</option>
                 <option value="Бензин">Бензин</option>
                 <option value="Дизель">Дизель</option>
                 <option value="Гібрид">Гібрид</option>
                 <option value="Plug-in Hybrid">Plug-in Hybrid</option>
                 <option value="Електро">Електро</option>
                 <option value="Газ / Бензин">Газ / Бензин</option>
+                {fuelType && !['Бензин', 'Дизель', 'Гібрид', 'Plug-in Hybrid', 'Електро', 'Газ / Бензин'].includes(fuelType) && (
+                  <option value={fuelType}>{fuelType}</option>
+                )}
               </select>
             </div>
 
@@ -811,11 +881,15 @@ export default function EditListingPage() {
                 onChange={(e) => setEngineType(e.target.value)}
                 className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white"
               >
+                <option value="">Не вказано / Оберіть</option>
                 <option value="Рядний (I)">Рядний (I)</option>
                 <option value="V-подібний (V)">V-подібний (V)</option>
                 <option value="Опозитний (Boxer)">Опозитний (Boxer)</option>
                 <option value="W-подібний (W)">W-подібний (W)</option>
                 <option value="Електромотор">Електромотор</option>
+                {engineType && !['Рядний (I)', 'V-подібний (V)', 'Опозитний (Boxer)', 'W-подібний (W)', 'Електромотор'].includes(engineType) && (
+                  <option value={engineType}>{engineType}</option>
+                )}
               </select>
             </div>
 
@@ -825,6 +899,7 @@ export default function EditListingPage() {
                 type="text"
                 value={engineVolume}
                 onChange={(e) => setEngineVolume(e.target.value)}
+                placeholder="напр. 2.0"
                 className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white"
               />
             </div>
@@ -835,6 +910,7 @@ export default function EditListingPage() {
                 type="number"
                 value={enginePower}
                 onChange={(e) => setEnginePower(e.target.value)}
+                placeholder="к.с."
                 className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white"
               />
             </div>
@@ -845,6 +921,7 @@ export default function EditListingPage() {
                 type="number"
                 value={enginePowerKw}
                 onChange={(e) => setEnginePowerKw(e.target.value)}
+                placeholder="кВт"
                 className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white"
               />
             </div>
@@ -864,6 +941,9 @@ export default function EditListingPage() {
                 <option value="8">8 циліндрів</option>
                 <option value="10">10 циліндрів</option>
                 <option value="12">12 циліндрів</option>
+                {cylindersCount && !['3', '4', '5', '6', '8', '10', '12'].includes(String(cylindersCount)) && (
+                  <option value={cylindersCount}>{cylindersCount} циліндрів</option>
+                )}
               </select>
             </div>
 
@@ -874,11 +954,15 @@ export default function EditListingPage() {
                 onChange={(e) => setAspiration(e.target.value)}
                 className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white"
               >
+                <option value="">Не вказано / Оберіть</option>
                 <option value="Турбонаддув (Turbo)">Турбонаддув (Turbo)</option>
                 <option value="Бітурбо (Bi-Turbo)">Бітурбо (Bi-Turbo)</option>
                 <option value="Твін-турбо (Twin-Turbo)">Твін-турбо (Twin-Turbo)</option>
                 <option value="Атмосферний">Атмосферний</option>
                 <option value="Компресор (Supercharged)">Компресор (Supercharged)</option>
+                {aspiration && !['Турбонаддув (Turbo)', 'Бітурбо (Bi-Turbo)', 'Твін-турбо (Twin-Turbo)', 'Атмосферний', 'Компресор (Supercharged)'].includes(aspiration) && (
+                  <option value={aspiration}>{aspiration}</option>
+                )}
               </select>
             </div>
 
@@ -889,10 +973,14 @@ export default function EditListingPage() {
                 onChange={(e) => setHybridType(e.target.value)}
                 className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white"
               >
+                <option value="">Не вказано / Оберіть</option>
                 <option value="Не гібрид">Не гібрид</option>
                 <option value="MHEV (Мʼякий гібрид)">MHEV (Мʼякий гібрид)</option>
                 <option value="HEV (Класичний гібрид)">HEV (Класичний гібрид)</option>
                 <option value="PHEV (Plug-in гібрид)">PHEV (Plug-in гібрид)</option>
+                {hybridType && !['Не гібрид', 'MHEV (Мʼякий гібрид)', 'HEV (Класичний гібрид)', 'PHEV (Plug-in гібрид)'].includes(hybridType) && (
+                  <option value={hybridType}>{hybridType}</option>
+                )}
               </select>
             </div>
 
@@ -939,9 +1027,13 @@ export default function EditListingPage() {
                 onChange={(e) => setEcoStandard(e.target.value)}
                 className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white"
               >
+                <option value="">Не вказано / Оберіть</option>
                 <option value="Євро-6">Євро-6</option>
                 <option value="Євро-5">Євро-5</option>
                 <option value="Євро-4">Євро-4</option>
+                {ecoStandard && !['Євро-6', 'Євро-5', 'Євро-4'].includes(ecoStandard) && (
+                  <option value={ecoStandard}>{ecoStandard}</option>
+                )}
               </select>
             </div>
           </div>
@@ -961,10 +1053,14 @@ export default function EditListingPage() {
                 onChange={(e) => setGearbox(e.target.value)}
                 className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white"
               >
+                <option value="">Не вказано / Оберіть</option>
                 <option value="Автомат">Автоматична</option>
                 <option value="Механіка">Механічна</option>
                 <option value="Робот">Роботизована (DSG/DCT)</option>
                 <option value="Варіатор">Варіатор (CVT)</option>
+                {gearbox && !['Автомат', 'Механіка', 'Робот', 'Варіатор'].includes(gearbox) && (
+                  <option value={gearbox}>{gearbox}</option>
+                )}
               </select>
             </div>
 
@@ -976,12 +1072,17 @@ export default function EditListingPage() {
                 className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white"
               >
                 <option value="">Не вказано</option>
+                <option value="1">1 передача (Direct/EV)</option>
+                <option value="4">4 передачі</option>
                 <option value="5">5 передач</option>
                 <option value="6">6 передач</option>
                 <option value="7">7 передач</option>
                 <option value="8">8 передач</option>
                 <option value="9">9 передач</option>
                 <option value="10">10 передач</option>
+                {gearsCount && !['1', '4', '5', '6', '7', '8', '9', '10'].includes(String(gearsCount)) && (
+                  <option value={gearsCount}>{gearsCount} передач</option>
+                )}
               </select>
             </div>
 
@@ -992,9 +1093,13 @@ export default function EditListingPage() {
                 onChange={(e) => setDriveType(e.target.value)}
                 className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white"
               >
-                <option value="Повний (AWD/4WD)">Повний (AWD/4WD)</option>
+                <option value="">Не вказано / Оберіть</option>
                 <option value="Передній (FWD)">Передній (FWD)</option>
+                <option value="Повний (AWD/4WD)">Повний (AWD/4WD)</option>
                 <option value="Задній (RWD)">Задній (RWD)</option>
+                {driveType && !['Передній (FWD)', 'Повний (AWD/4WD)', 'Задній (RWD)'].includes(driveType) && (
+                  <option value={driveType}>{driveType}</option>
+                )}
               </select>
             </div>
           </div>
@@ -1014,10 +1119,14 @@ export default function EditListingPage() {
                 onChange={(e) => setDoorsCount(e.target.value)}
                 className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white"
               >
+                <option value="">Не вказано</option>
                 <option value="2">2 двері</option>
                 <option value="3">3 двері</option>
                 <option value="4">4 двері</option>
                 <option value="5">5 дверей</option>
+                {doorsCount && !['2', '3', '4', '5'].includes(String(doorsCount)) && (
+                  <option value={doorsCount}>{doorsCount} дверей</option>
+                )}
               </select>
             </div>
 
@@ -1028,11 +1137,15 @@ export default function EditListingPage() {
                 onChange={(e) => setSeatsCount(e.target.value)}
                 className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white"
               >
+                <option value="">Не вказано</option>
                 <option value="2">2 місця</option>
                 <option value="4">4 місця</option>
                 <option value="5">5 місць</option>
                 <option value="7">7 місць</option>
                 <option value="8">8 місць</option>
+                {seatsCount && !['2', '4', '5', '7', '8'].includes(String(seatsCount)) && (
+                  <option value={seatsCount}>{seatsCount} місць</option>
+                )}
               </select>
             </div>
 
@@ -1043,10 +1156,14 @@ export default function EditListingPage() {
                 onChange={(e) => setCondition(e.target.value)}
                 className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white"
               >
+                <option value="">Не вказано / Оберіть</option>
                 <option value="Ідеальний">Ідеальний (без слідів)</option>
                 <option value="Відмінний">Відмінний</option>
                 <option value="Хороший">Хороший</option>
                 <option value="Потребує ремонту">Потребує ремонту</option>
+                {condition && !['Ідеальний', 'Відмінний', 'Хороший', 'Потребує ремонту'].includes(condition) && (
+                  <option value={condition}>{condition}</option>
+                )}
               </select>
             </div>
           </div>
