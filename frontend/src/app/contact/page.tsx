@@ -20,7 +20,7 @@ export default function ContactPage() {
     phone: '+380 99 491 42 88',
     whatsapp: 'https://wa.me/380994914288',
     viber: 'viber://chat?number=%2B380994914288',
-    telegram: 'https://t.me/gotcarofficial',
+    telegram: 'https://t.me/gotcarmanager',
     instagram: 'https://www.instagram.com/gotcar.official',
     threads: 'https://www.threads.net/@gotcar.official',
     email: 'gotcarofficial@gmail.com',
@@ -76,7 +76,7 @@ export default function ContactPage() {
           </div>
           <div>
             <h3 className="font-bold text-[#080D18] text-lg">Telegram</h3>
-            <p className="text-xs text-slate-500 mt-1">Миттєві консультації, додаткові фото та відео</p>
+            <p className="text-xs text-slate-500 mt-1">Особисті повідомлення менеджеру @gotcarmanager</p>
           </div>
           <a
             href={contacts.telegram}

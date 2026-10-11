@@ -76,7 +76,7 @@ export default function CarDetailPage() {
     phone: '+380 99 491 42 88',
     whatsapp: 'https://wa.me/380994914288',
     viber: 'viber://chat?number=%2B380994914288',
-    telegram: 'https://t.me/gotcarofficial',
+    telegram: 'https://t.me/gotcarmanager',
     instagram: 'https://www.instagram.com/gotcar.official',
     threads: 'https://www.threads.net/@gotcar.official',
   });
@@ -1282,7 +1282,7 @@ export default function CarDetailPage() {
 
             {/* Telegram */}
             <a
-              href={contacts?.telegram || 'https://t.me/gotcarofficial'}
+              href={contacts?.telegram || 'https://t.me/gotcarmanager'}
               target="_blank"
               rel="noreferrer"
               onClick={() => handleContactClick('telegram')}
@@ -1293,7 +1293,7 @@ export default function CarDetailPage() {
               </div>
               <div>
                 <div className="text-[10px] text-[#8491A5]">Написати в месенджер</div>
-                <div className="text-xs">Telegram</div>
+                <div className="text-xs">Telegram (@gotcarmanager)</div>
               </div>
             </a>
 
@@ -1349,11 +1349,32 @@ export default function CarDetailPage() {
             </a>
           </div>
 
-          {/* Internal Live Chat Button */}
-          <div className="pt-2">
+          {/* Action CTA Buttons */}
+          <div className="pt-2 space-y-2.5">
+            {/* Direct Telegram to Manager Button */}
+            <a
+              href={
+                isSold
+                  ? `https://t.me/gotcarmanager?text=${encodeURIComponent(
+                      `Доброго дня! Побачив на GotCar авто ${car?.brand?.name || ''} ${car?.model?.name || ''} (${car?.year || ''}), яке вже продано. Чи можете підібрати схожий варіант? Посилання: https://gotcar.com.ua/cars/${car?.id}`
+                    )}`
+                  : `https://t.me/gotcarmanager?text=${encodeURIComponent(
+                      `Доброго дня! Мене цікавить автомобіль ${car?.brand?.name || ''} ${car?.model?.name || ''} (${car?.year || ''}) за $${car?.price?.toLocaleString('uk-UA') || ''}. Посилання: https://gotcar.com.ua/cars/${car?.id}`
+                    )}`
+              }
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => handleContactClick('telegram_manager')}
+              className="w-full flex items-center justify-center gap-2.5 bg-[#229ED9] hover:bg-[#1E8EC4] text-white py-3.5 px-4 rounded-2xl font-bold text-sm shadow-lg shadow-[#229ED9]/30 transition-all transform hover:-translate-y-0.5 group cursor-pointer"
+            >
+              <Send className="w-4 h-4 text-white group-hover:translate-x-0.5 transition-transform" />
+              <span>{isSold ? 'Замовити підбір в Telegram' : 'Написати в особисті в Telegram'}</span>
+            </a>
+
+            {/* Internal Live Chat Button */}
             <button
               onClick={handleStartChat}
-              className="w-full flex items-center justify-center gap-2 bg-[#246BFD] hover:bg-[#1D58D8] text-white py-3.5 rounded-2xl font-bold text-sm shadow-lg shadow-[#246BFD]/30 transition-all transform hover:-translate-y-0.5"
+              className="w-full flex items-center justify-center gap-2 bg-[#246BFD] hover:bg-[#1D58D8] text-white py-3.5 px-4 rounded-2xl font-bold text-sm shadow-lg shadow-[#246BFD]/30 transition-all transform hover:-translate-y-0.5 cursor-pointer"
             >
               <MessageSquare className="w-4 h-4" />
               <span>{isSold ? 'Замовити підбір у чаті' : 'Написати в чаті GotCar'}</span>

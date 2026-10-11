@@ -129,8 +129,19 @@ export function ContactModal({ isOpen, onClose, carTitle, contacts }: ContactMod
           </a>
         </div>
 
-        {/* Live Chat Internal */}
-        <div className="mt-4 pt-4 border-t border-white/10">
+        {/* Actions */}
+        <div className="mt-4 pt-4 border-t border-white/10 space-y-2.5">
+          <a
+            href="https://t.me/gotcarmanager"
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={onClose}
+            className="w-full flex items-center justify-center gap-2 bg-[#229ED9] hover:bg-[#1E8EC4] text-white py-3 rounded-2xl font-bold text-sm transition-all shadow-lg shadow-[#229ED9]/25"
+          >
+            <Send className="w-4 h-4" />
+            <span>Написати в особисті в Telegram (@gotcarmanager)</span>
+          </a>
+
           <Link
             href="/messages"
             onClick={onClose}
