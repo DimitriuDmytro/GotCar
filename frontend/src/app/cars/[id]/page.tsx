@@ -82,6 +82,7 @@ export default function CarDetailPage() {
   });
   const [isLoading, setIsLoading] = useState(true);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isVerifyingVin, setIsVerifyingVin] = useState(false);
 
   // Gallery
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
@@ -268,8 +269,6 @@ export default function CarDetailPage() {
       }, 2000);
     } catch (e) {}
   };
-
-  const [isVerifyingVin, setIsVerifyingVin] = useState(false);
 
   const handleToggleVinVerify = async () => {
     if (!car) return;
