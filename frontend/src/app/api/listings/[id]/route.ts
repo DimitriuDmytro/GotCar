@@ -40,6 +40,89 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       return NextResponse.json({ success: false, message: 'Оголошення не знайдено.' }, { status: 404 });
     }
 
+    // Auto-backfill missing core specs/features from linked submission if available
+    const needsBackfill =
+      !listing.engineType ||
+      !listing.aspiration ||
+      listing.cylindersCount === null ||
+      !listing.features ||
+      listing.features === '[]' ||
+      !listing.originCountry ||
+      !listing.condition;
+
+    if (needsBackfill) {
+      try {
+        let subQuery = supabase
+          .from('VehicleSubmissionRequest')
+          .select('*')
+          .or(`createdListingId.eq.${listing.id}${listing.vin && listing.vin !== 'UNKNOWN' ? `,vin.eq.${listing.vin}` : ''}`)
+          .order('createdAt', { ascending: false })
+          .limit(1);
+
+        const { data: matchedSubs } = await subQuery;
+        const matchedSub = matchedSubs?.[0];
+
+        if (matchedSub) {
+          let sp: any = {};
+          if (typeof matchedSub.specs === 'string') {
+            try { sp = JSON.parse(matchedSub.specs); } catch {}
+          } else if (matchedSub.specs && typeof matchedSub.specs === 'object') {
+            sp = matchedSub.specs;
+          }
+
+          const patchUpdates: Record<string, any> = {};
+
+          const backfillKeys: Array<{ key: string; val: any }> = [
+            { key: 'month', val: sp.month ? Number(sp.month) : null },
+            { key: 'engineType', val: sp.engineType },
+            { key: 'enginePowerKw', val: sp.enginePowerKw ? Number(sp.enginePowerKw) : null },
+            { key: 'cylindersCount', val: sp.cylindersCount ? Number(sp.cylindersCount) : null },
+            { key: 'aspiration', val: sp.aspiration },
+            { key: 'hybridType', val: sp.hybridType },
+            { key: 'fuelConsumptionCity', val: sp.fuelConsumptionCity ? Number(sp.fuelConsumptionCity) : null },
+            { key: 'fuelConsumptionHighway', val: sp.fuelConsumptionHighway ? Number(sp.fuelConsumptionHighway) : null },
+            { key: 'fuelConsumptionCombined', val: sp.fuelConsumptionCombined ? Number(sp.fuelConsumptionCombined) : null },
+            { key: 'ecoStandard', val: sp.ecoStandard },
+            { key: 'gearsCount', val: sp.gearsCount ? Number(sp.gearsCount) : null },
+            { key: 'doorsCount', val: sp.doorsCount ? Number(sp.doorsCount) : null },
+            { key: 'seatsCount', val: sp.seatsCount ? Number(sp.seatsCount) : null },
+            { key: 'condition', val: sp.condition },
+            { key: 'originCountry', val: sp.originCountry },
+            { key: 'firstRegistrationCountry', val: sp.firstRegistrationCountry },
+            { key: 'ownersCount', val: sp.ownersCount ? Number(sp.ownersCount) : null },
+            { key: 'technicalCondition', val: sp.technicalCondition },
+            { key: 'accidentDescription', val: sp.accidentDescription },
+          ];
+
+          for (const item of backfillKeys) {
+            if (
+              (listing[item.key] === null || listing[item.key] === undefined || listing[item.key] === '') &&
+              item.val !== undefined &&
+              item.val !== null &&
+              item.val !== ''
+            ) {
+              listing[item.key] = item.val;
+              patchUpdates[item.key] = item.val;
+            }
+          }
+
+          if ((!listing.features || listing.features === '[]') && matchedSub.features) {
+            const featStr = typeof matchedSub.features === 'string' ? matchedSub.features : JSON.stringify(matchedSub.features);
+            if (featStr && featStr !== '[]') {
+              listing.features = featStr;
+              patchUpdates.features = featStr;
+            }
+          }
+
+          if (Object.keys(patchUpdates).length > 0) {
+            await supabase.from('Listing').update(patchUpdates).eq('id', listing.id);
+          }
+        }
+      } catch (err) {
+        console.error('Error auto-backfilling missing listing specs:', err);
+      }
+    }
+
     // Identify user if logged in
     let isAdmin = false;
     let currentUserId: string | null = null;
@@ -232,12 +315,56 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
         sanitizedData[key] = value;
       }
     }
+
+    if ('features' in sanitizedData) {
+      if (Array.isArray(sanitizedData.features)) {
+        sanitizedData.features = JSON.stringify(sanitizedData.features);
+      } else if (typeof sanitizedData.features !== 'string') {
+        sanitizedData.features = null;
+      }
+    }
+
+    if ('vinData' in sanitizedData) {
+      if (typeof sanitizedData.vinData === 'object' && sanitizedData.vinData !== null) {
+        sanitizedData.vinData = JSON.stringify(sanitizedData.vinData);
+      }
+    }
+
+    if (sanitizedData.priceUsd && !sanitizedData.priceUah) {
+      sanitizedData.priceUah = Math.round(Number(sanitizedData.priceUsd) * 41.5);
+    }
+
     if ('region' in sanitizedData && (!sanitizedData.region || String(sanitizedData.region).trim() === '' || sanitizedData.region === 'null')) {
       sanitizedData.region = 'Київська обл.';
     }
-    if ('vin' in sanitizedData && (!sanitizedData.vin || String(sanitizedData.vin).trim() === '' || sanitizedData.vin === 'null')) {
-      sanitizedData.vin = 'UNKNOWN';
+    if ('city' in sanitizedData && (!sanitizedData.city || String(sanitizedData.city).trim() === '' || sanitizedData.city === 'null')) {
+      sanitizedData.city = 'Київ';
     }
+    if ('vin' in sanitizedData) {
+      const v = String(sanitizedData.vin || '').trim().toUpperCase();
+      sanitizedData.vin = v && v !== 'NULL' ? v : 'UNKNOWN';
+    }
+    if ('vinVerified' in sanitizedData) {
+      sanitizedData.vinVerified = Boolean(sanitizedData.vinVerified);
+    }
+
+    const numericFields = [
+      'year', 'month', 'priceUsd', 'priceUah', 'mileage', 'enginePower', 'enginePowerKw',
+      'cylindersCount', 'fuelConsumptionCity', 'fuelConsumptionHighway', 'fuelConsumptionCombined',
+      'gearsCount', 'doorsCount', 'seatsCount', 'ownersCount', 'oldPriceUsd', 'boostLikes',
+      'viewersNow', 'viewsCount', 'contactClicksCount', 'sharesCount'
+    ];
+    for (const field of numericFields) {
+      if (field in sanitizedData) {
+        const val = sanitizedData[field];
+        if (val === '' || val === null || val === undefined || isNaN(Number(val))) {
+          sanitizedData[field] = null;
+        } else {
+          sanitizedData[field] = Number(val);
+        }
+      }
+    }
+
     sanitizedData.updatedAt = new Date().toISOString();
 
     const { data: listing, error: updateError } = await supabase
@@ -250,6 +377,16 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     if (updateError) throw updateError;
 
     const realListingId = listing.id;
+
+    // Sync vinVerified with linked submission request if present
+    if ('vinVerified' in sanitizedData) {
+      try {
+        await supabase
+          .from('VehicleSubmissionRequest')
+          .update({ vinVerified: sanitizedData.vinVerified })
+          .or(`createdListingId.eq.${realListingId},vin.eq.${listing.vin}`);
+      } catch {}
+    }
 
     // Update photos if provided
     if (photosPayload && Array.isArray(photosPayload)) {

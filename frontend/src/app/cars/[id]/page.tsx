@@ -269,6 +269,26 @@ export default function CarDetailPage() {
     } catch (e) {}
   };
 
+  const [isVerifyingVin, setIsVerifyingVin] = useState(false);
+
+  const handleToggleVinVerify = async () => {
+    if (!car) return;
+    const targetStatus = !car.vinVerified;
+    try {
+      setIsVerifyingVin(true);
+      const res = await api.adminUpdateListing(car.id, { vinVerified: targetStatus });
+      if (res.success) {
+        setCar((prev: any) => prev ? { ...prev, vinVerified: targetStatus } : prev);
+      } else {
+        alert(res.message || 'Не вдалося змінити статус верифікації VIN.');
+      }
+    } catch (e: any) {
+      alert(e.message || 'Помилка оновлення верифікації VIN');
+    } finally {
+      setIsVerifyingVin(false);
+    }
+  };
+
   const handleDeleteListing = async () => {
     if (!car) return;
     const confirmed = window.confirm(
@@ -404,7 +424,33 @@ export default function CarDetailPage() {
             <span className="flex h-2 w-2 rounded-full bg-amber-500 animate-pulse" />
             <span className="text-xs font-bold text-amber-900">Режим адміністратора GotCar</span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              onClick={handleToggleVinVerify}
+              disabled={isVerifyingVin}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all shadow-sm disabled:opacity-50 ${
+                car.vinVerified
+                  ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-600/20'
+                  : 'bg-emerald-500 hover:bg-emerald-600 text-white shadow-emerald-500/30'
+              }`}
+              title={
+                car.vinVerified
+                  ? 'VIN-код вже офіційно підтверджено (натисніть, щоб скасувати)'
+                  : 'Офіційно підтвердити та верифікувати VIN-код цього автомобіля'
+              }
+            >
+              {car.vinVerified ? (
+                <>
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>{isVerifyingVin ? 'Оновлюємо...' : 'VIN підтверджено ✓'}</span>
+                </>
+              ) : (
+                <>
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <span>{isVerifyingVin ? 'Підтверджуємо...' : 'Підтвердити VIN код'}</span>
+                </>
+              )}
+            </button>
             <Link
               href={`/admin/listings/${car.id}`}
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-all shadow-sm"

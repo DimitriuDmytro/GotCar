@@ -54,7 +54,7 @@ function CreateListingForm() {
   const [brandId, setBrandId] = useState(searchParams.get('brandId') || '');
   const [modelId, setModelId] = useState(searchParams.get('modelId') || '');
   const [year, setYear] = useState(searchParams.get('year') || '');
-  const [month, setMonth] = useState('');
+  const [month, setMonth] = useState(searchParams.get('month') || '');
   const [bodyType, setBodyType] = useState(normalizeBodyType(searchParams.get('bodyType')) || '');
   const [color, setColor] = useState(searchParams.get('color') || '');
   const [city, setCity] = useState(searchParams.get('city') || 'Київ');
@@ -69,9 +69,9 @@ function CreateListingForm() {
   const [cylindersCount, setCylindersCount] = useState(searchParams.get('cylindersCount') || '');
   const [aspiration, setAspiration] = useState(normalizeAspiration(searchParams.get('aspiration')) || '');
   const [hybridType, setHybridType] = useState(searchParams.get('hybridType') || '');
-  const [fuelConsumptionCity, setFuelConsumptionCity] = useState('');
-  const [fuelConsumptionHighway, setFuelConsumptionHighway] = useState('');
-  const [fuelConsumptionCombined, setFuelConsumptionCombined] = useState('');
+  const [fuelConsumptionCity, setFuelConsumptionCity] = useState(searchParams.get('fuelConsumptionCity') || '');
+  const [fuelConsumptionHighway, setFuelConsumptionHighway] = useState(searchParams.get('fuelConsumptionHighway') || '');
+  const [fuelConsumptionCombined, setFuelConsumptionCombined] = useState(searchParams.get('fuelConsumptionCombined') || '');
   const [ecoStandard, setEcoStandard] = useState(searchParams.get('ecoStandard') || '');
 
   // 3. Transmission & Drivetrain
@@ -91,12 +91,12 @@ function CreateListingForm() {
   const [hasAccident, setHasAccident] = useState(searchParams.get('hasAccident') === 'true');
   const [accidentDescription, setAccidentDescription] = useState(searchParams.get('accidentDescription') || '');
   const [technicalCondition, setTechnicalCondition] = useState(searchParams.get('technicalCondition') || '');
-  const [isCustomsCleared, setIsCustomsCleared] = useState(true);
-  const [hasServiceBook, setHasServiceBook] = useState(true);
+  const [isCustomsCleared, setIsCustomsCleared] = useState(searchParams.get('isCustomsCleared') !== 'false');
+  const [hasServiceBook, setHasServiceBook] = useState(searchParams.get('hasServiceBook') !== 'false');
 
   // 6. VIN Verification
   const [vin, setVin] = useState(searchParams.get('vin') || '');
-  const [vinVerified, setVinVerified] = useState(false);
+  const [vinVerified, setVinVerified] = useState(searchParams.get('vinVerified') === 'true');
   const [vinData, setVinData] = useState<any>(null);
   const [vinDefinedSpecs, setVinDefinedSpecs] = useState<any[]>([]);
   const [vinUndefinedSpecs, setVinUndefinedSpecs] = useState<any[]>([]);
@@ -172,7 +172,7 @@ function CreateListingForm() {
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Sync photos
+  // Sync photos & submission data
   useEffect(() => {
     const qPhotos = searchParams.get('photos');
     if (qPhotos) {
@@ -183,13 +183,18 @@ function CreateListingForm() {
           if (clean.length > 0) setPhotoUrls(clean);
         }
       } catch {}
-    } else if (submissionId) {
+    }
+
+    if (submissionId) {
       api.adminGetSubmissionById(submissionId).then((res) => {
         if (res.success && res.submission) {
           const sub = res.submission;
-          const subPhotos = sub.parsedPhotos?.filter((u: string) => u && !u.startsWith('blob:')) || [];
-          if (subPhotos.length > 0) setPhotoUrls(subPhotos);
+          if (!qPhotos) {
+            const subPhotos = sub.parsedPhotos?.filter((u: string) => u && !u.startsWith('blob:')) || [];
+            if (subPhotos.length > 0) setPhotoUrls(subPhotos);
+          }
           if (sub.vin) setVin(sub.vin);
+          if (sub.vinVerified !== undefined) setVinVerified(Boolean(sub.vinVerified));
           if (sub.year) setYear(String(sub.year));
           if (sub.price) setPriceUsd(String(sub.price));
           if (sub.mileage) setMileage(String(sub.mileage));
@@ -198,28 +203,28 @@ function CreateListingForm() {
 
           if (sub.parsedSpecs) {
             const sp = sub.parsedSpecs;
-            if (sp.fuelType) setFuelType(sp.fuelType);
+            if (sp.fuelType) setFuelType(normalizeFuelType(sp.fuelType));
             if (sp.engineType) setEngineType(sp.engineType);
             if (sp.engineVolume) setEngineVolume(sp.engineVolume);
             if (sp.enginePower) setEnginePower(String(sp.enginePower));
             if (sp.enginePowerKw) setEnginePowerKw(String(sp.enginePowerKw));
             if (sp.cylindersCount) setCylindersCount(String(sp.cylindersCount));
-            if (sp.aspiration) setAspiration(sp.aspiration);
+            if (sp.aspiration) setAspiration(normalizeAspiration(sp.aspiration));
             if (sp.hybridType) setHybridType(sp.hybridType);
             if (sp.fuelConsumptionCity) setFuelConsumptionCity(String(sp.fuelConsumptionCity));
             if (sp.fuelConsumptionHighway) setFuelConsumptionHighway(String(sp.fuelConsumptionHighway));
             if (sp.fuelConsumptionCombined) setFuelConsumptionCombined(String(sp.fuelConsumptionCombined));
             if (sp.ecoStandard) setEcoStandard(sp.ecoStandard);
-            if (sp.gearbox) setGearbox(sp.gearbox);
+            if (sp.gearbox) setGearbox(normalizeGearbox(sp.gearbox));
             if (sp.gearsCount) setGearsCount(String(sp.gearsCount));
-            if (sp.driveType) setDriveType(sp.driveType);
-            if (sp.bodyType) setBodyType(sp.bodyType);
+            if (sp.driveType) setDriveType(normalizeDriveType(sp.driveType));
+            if (sp.bodyType) setBodyType(normalizeBodyType(sp.bodyType));
             if (sp.color) setColor(sp.color);
             if (sp.region) setRegion(sp.region);
             if (sp.month) setMonth(String(sp.month));
             if (sp.doorsCount) setDoorsCount(String(sp.doorsCount));
             if (sp.seatsCount) setSeatsCount(String(sp.seatsCount));
-            if (sp.condition) setCondition(sp.condition);
+            if (sp.condition) setCondition(normalizeCondition(sp.condition));
             if (sp.originCountry) setOriginCountry(sp.originCountry);
             if (sp.firstRegistrationCountry) setFirstRegistrationCountry(sp.firstRegistrationCountry);
             if (sp.ownersCount) setOwnersCount(String(sp.ownersCount));

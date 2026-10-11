@@ -108,6 +108,48 @@ export async function POST(
     const priceUsd = Math.round(Number(sub.price) || 0);
     const priceUah = Math.round(priceUsd * 41.5);
 
+    const featuresPayload = typeof sub.features === 'string'
+      ? sub.features
+      : (Array.isArray(sub.features) ? JSON.stringify(sub.features) : null);
+
+    const fullSpecs = {
+      month: specs.month ? Number(specs.month) : null,
+      bodyType: specs.bodyType || vinData.specs?.bodyType || 'Sedan',
+      fuelType: specs.fuelType || vinData.specs?.fuelType || 'Бензин',
+      engineVolume: String(specs.engineVolume || vinData.specs?.engineVolume || '2.0'),
+      enginePower: Number(specs.enginePower || vinData.specs?.enginePower) || null,
+      enginePowerKw: Number(specs.enginePowerKw || vinData.specs?.enginePowerKw) || null,
+      engineType: specs.engineType || null,
+      cylindersCount: Number(specs.cylindersCount || vinData.specs?.cylinders) || null,
+      aspiration: specs.aspiration || null,
+      hybridType: specs.hybridType || null,
+      fuelConsumptionCity: Number(specs.fuelConsumptionCity) || null,
+      fuelConsumptionHighway: Number(specs.fuelConsumptionHighway) || null,
+      fuelConsumptionCombined: Number(specs.fuelConsumptionCombined) || null,
+      ecoStandard: specs.ecoStandard || null,
+      gearbox: specs.gearbox || specs.transmission || vinData.specs?.transmission || 'Автомат',
+      gearsCount: Number(specs.gearsCount || vinData.specs?.gearsCount) || null,
+      driveType: specs.driveType || vinData.specs?.driveType || 'Передній (FWD)',
+      doorsCount: Number(specs.doorsCount || vinData.specs?.doors) || null,
+      seatsCount: Number(specs.seatsCount) || null,
+      condition: specs.condition || null,
+      originCountry: specs.originCountry || vinData.specs?.plantCountry || null,
+      firstRegistrationCountry: specs.firstRegistrationCountry || null,
+      ownersCount: Number(specs.ownersCount) || null,
+      hasAccident: Boolean(specs.hasAccident),
+      accidentDescription: specs.accidentDescription || null,
+      technicalCondition: specs.technicalCondition || null,
+      isCustomsCleared: specs.isCustomsCleared !== undefined ? Boolean(specs.isCustomsCleared) : true,
+      hasServiceBook: specs.hasServiceBook !== undefined ? Boolean(specs.hasServiceBook) : true,
+      features: featuresPayload,
+      color: specs.color || sub.color || 'Чорний',
+      city: sub.city || 'Київ',
+      region: (specs.region && specs.region.trim()) || (sub.region && sub.region.trim()) || 'Київська обл.',
+      vin: String(sub.vin || 'UNKNOWN').trim().toUpperCase(),
+      vinVerified: Boolean(sub.vinVerified),
+      vinData: sub.vinData ? (typeof sub.vinData === 'string' ? sub.vinData : JSON.stringify(sub.vinData)) : null,
+    };
+
     // If an existing listing was found, update it instead of creating a duplicate!
     if (existingListingId) {
       const updateData = {
@@ -119,6 +161,7 @@ export async function POST(
         priceUah,
         mileage: Math.round(Number(sub.mileage) || 0),
         status: 'PUBLISHED',
+        ...fullSpecs,
         updatedAt: now,
       };
 
@@ -159,18 +202,7 @@ export async function POST(
       priceUah,
       isPriceNegotiable: false,
       mileage: Math.round(Number(sub.mileage) || 0),
-      bodyType: specs.bodyType || vinData.specs?.bodyType || 'SUV',
-      fuelType: specs.fuelType || vinData.specs?.fuelType || 'Бензин',
-      engineVolume: String(specs.engineVolume || vinData.specs?.engineVolume || '3.0'),
-      enginePower: Number(specs.enginePower || vinData.specs?.enginePower) || null,
-      gearbox: specs.gearbox || specs.transmission || vinData.specs?.transmission || 'Автомат',
-      driveType: specs.driveType || vinData.specs?.driveType || 'Повний',
-      color: specs.color || sub.color || 'Чорний',
-      city: sub.city || 'Чернівці',
-      region: (specs.region && specs.region.trim()) || (sub.region && sub.region.trim()) || 'Київська обл.',
-      vin: String(sub.vin || 'UNKNOWN').trim().toUpperCase(),
-      vinVerified: Boolean(sub.vinVerified),
-      vinData: sub.vinData || null,
+      ...fullSpecs,
       description: sub.description || `Продаж ${brandName} ${modelName} ${sub.year}. Чудовий стан.`,
       status: 'PUBLISHED',
       isFeatured: true,

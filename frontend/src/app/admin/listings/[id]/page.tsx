@@ -245,7 +245,12 @@ export default function EditListingPage() {
             try {
               const feats = typeof l.features === 'string' ? JSON.parse(l.features) : l.features;
               if (Array.isArray(feats)) setSelectedFeatures(feats);
-            } catch {}
+            } catch {
+              if (typeof l.features === 'string') {
+                const cleaned = l.features.replace(/^[{\[]|[}\]]$/g, '').split(',').map((s: string) => s.trim().replace(/^"|"$/g, '')).filter(Boolean);
+                if (cleaned.length > 0) setSelectedFeatures(cleaned);
+              }
+            }
           }
 
           setDescription(l.description || '');
