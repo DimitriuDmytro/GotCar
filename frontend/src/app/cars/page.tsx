@@ -256,6 +256,7 @@ function CarsContent() {
                 setSort(e.target.value);
                 const params = new URLSearchParams(searchParams.toString());
                 params.set('sort', e.target.value);
+                params.delete('page');
                 router.push(`/cars?${params.toString()}`);
               }}
               className="bg-transparent text-xs font-bold text-slate-800 focus:outline-none cursor-pointer"

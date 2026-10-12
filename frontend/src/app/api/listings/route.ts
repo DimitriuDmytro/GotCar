@@ -39,9 +39,18 @@ export async function GET(req: NextRequest) {
       .select('*, brand:Brand(*), model:Model(*), photos:ListingPhoto(*)', { count: 'exact' });
 
     if (status && status !== 'ALL') {
-      query = query.eq('status', status);
+      if (status === 'AVAILABLE') {
+        query = query.in('status', ['AVAILABLE', 'PUBLISHED']);
+      } else if (status === 'SOLD') {
+        query = query.in('status', ['SOLD', 'ARCHIVED']);
+      } else {
+        query = query.eq('status', status);
+      }
+    } else if (status === 'ALL') {
+      query = query.not('status', 'in', '("DRAFT","HIDDEN")');
     } else if (!status) {
-      query = query.eq('status', 'PUBLISHED');
+      // Default view in public catalog: in-stock and published cars
+      query = query.in('status', ['PUBLISHED', 'AVAILABLE', 'RESERVED']);
     }
 
     // Resolve Brand filter (can be slug like 'bmw', name like 'BMW', or ID like 'brand_bmw')
@@ -155,16 +164,18 @@ export async function GET(req: NextRequest) {
     }
 
     // Sorting
-    if (sort === 'price_asc') {
-      query = query.order('priceUsd', { ascending: true });
-    } else if (sort === 'price_desc') {
-      query = query.order('priceUsd', { ascending: false });
+    if (sort === 'cheapest' || sort === 'price_asc') {
+      query = query.order('priceUsd', { ascending: true, nullsFirst: false });
+    } else if (sort === 'most_expensive' || sort === 'price_desc') {
+      query = query.order('priceUsd', { ascending: false, nullsFirst: false });
+    } else if (sort === 'mileage_asc') {
+      query = query.order('mileage', { ascending: true, nullsFirst: false });
+    } else if (sort === 'mileage_desc') {
+      query = query.order('mileage', { ascending: false, nullsFirst: false });
     } else if (sort === 'year_desc') {
       query = query.order('year', { ascending: false });
     } else if (sort === 'year_asc') {
       query = query.order('year', { ascending: true });
-    } else if (sort === 'mileage_asc') {
-      query = query.order('mileage', { ascending: true });
     } else {
       query = query.order('createdAt', { ascending: false });
     }
