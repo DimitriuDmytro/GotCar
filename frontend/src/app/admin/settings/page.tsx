@@ -111,7 +111,7 @@ export default function AdminSettingsPage() {
         {/* Block 1: Contact Hub */}
         <div>
           <h3 className="text-xs font-bold text-white uppercase tracking-wider mb-4 border-b border-white/5 pb-2">
-            1. Контактні канали GodCar
+            1. Контактні канали GotCar
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
@@ -255,7 +255,7 @@ export default function AdminSettingsPage() {
           </div>
 
           <p className="text-xs text-[#8491A5] mb-4">
-            Коли користувач відправляє заявку на продаж авто через форму сайту, GodCar Бот миттєво відправить повідомлення з усіма даними в ваш Telegram!
+            Коли користувач відправляє заявку на продаж авто через форму сайту, GotCar Бот миттєво відправить повідомлення з усіма даними в ваш Telegram!
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">

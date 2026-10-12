@@ -446,7 +446,7 @@ export function PhotoEditorModal({
 
       if (!blob) throw new Error('Помилка формування зображення.');
 
-      // Upload to GodCar backend
+      // Upload to GotCar backend
       const file = new File([blob], `godcar-edit-${Date.now()}.jpg`, { type: 'image/jpeg' });
       try {
         const uploadRes = await api.uploadPhotos([file]);
@@ -485,7 +485,7 @@ export function PhotoEditorModal({
               <h2 className="text-sm sm:text-base font-black text-white flex items-center gap-2">
                 <span>Студійний редактор фото</span>
                 <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-[#246BFD]/20 text-[#246BFD] border border-[#246BFD]/30">
-                  GodCar Studio
+                  GotCar Studio
                 </span>
               </h2>
               <p className="text-[11px] text-[#8491A5]">

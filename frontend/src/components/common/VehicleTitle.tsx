@@ -6,7 +6,7 @@ export interface VehicleTitleOptions {
 }
 
 /**
- * Universal Single Source of Truth for formatting vehicle titles across GodCar.
+ * Universal Single Source of Truth for formatting vehicle titles across GotCar.
  * Guarantees Brand is ALWAYS displayed with Model.
  * Eliminates naked numbers (e.g. "530" -> "BMW 530") and generic "Автомобіль".
  */

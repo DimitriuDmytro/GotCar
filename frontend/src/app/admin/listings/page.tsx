@@ -100,7 +100,7 @@ function AdminListingsContent() {
         <div>
           <h1 className="text-2xl sm:text-3xl font-black text-white">Керування автомобілями</h1>
           <p className="text-xs text-[#8491A5] mt-1">
-            Публікація, редагування, зміна цін та архівація оголошень GodCar
+            Публікація, редагування, зміна цін та архівація оголошень GotCar
           </p>
         </div>
 

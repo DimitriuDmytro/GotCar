@@ -499,7 +499,7 @@ export class VinCheckService {
       }
     }
 
-    // 4. Query GodCar database for matching existing listing or submission
+    // 4. Query GotCar database for matching existing listing or submission
     let matchedListing: any = null;
     try {
       const supabase = getSupabaseAdmin();

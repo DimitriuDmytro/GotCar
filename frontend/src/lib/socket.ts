@@ -17,7 +17,7 @@ export function getSocket(token?: string): Socket {
     });
 
     socket.on('connect', () => {
-      console.log('✅ Connected to GodCar real-time chat socket');
+      console.log('✅ Connected to GotCar real-time chat socket');
     });
 
     socket.on('connect_error', (err) => {

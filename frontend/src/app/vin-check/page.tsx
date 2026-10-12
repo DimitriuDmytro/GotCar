@@ -175,7 +175,7 @@ export default function VinCheckPage() {
                 </div>
               </div>
 
-              {/* Matched Listing in GodCar (if in stock) */}
+              {/* Matched Listing in GotCar (if in stock) */}
               {result.matchedListing && (
                 <div className="p-5 rounded-2xl bg-gradient-to-r from-[#246BFD]/20 via-[#151E2E] to-transparent border border-[#246BFD]/40 space-y-4">
                   <div className="flex items-center gap-2 text-xs font-bold text-[#246BFD] uppercase">

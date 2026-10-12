@@ -265,7 +265,7 @@ function AdminSubmissionsContent() {
       const res = await api.adminPublishSubmissionDirect(sub.id);
       if (res.success) {
         setSuccessBanner({
-          message: `Автомобіль "${sub.brand} ${sub.model}" успішно створено та опубліковано на GodCar!`,
+          message: `Автомобіль "${sub.brand} ${sub.model}" успішно створено та опубліковано на GotCar!`,
           listingId: res.listing?.id,
         });
         loadSubmissions();
@@ -1588,7 +1588,7 @@ function AdminSubmissionsContent() {
                         </span>
                         {modalPhotos.length > 0 && (
                           <span className="text-[11px] text-[#8491A5]">
-                            Натисніть на кнопку редагування для обробки фото в GodCar Studio
+                            Натисніть на кнопку редагування для обробки фото в GotCar Studio
                           </span>
                         )}
                       </div>
@@ -1616,7 +1616,7 @@ function AdminSubmissionsContent() {
                               className="absolute top-3 right-3 px-3 py-2 rounded-xl bg-black/75 hover:bg-[#246BFD] backdrop-blur-md text-white text-xs font-bold border border-white/10 shadow-lg flex items-center gap-1.5 transition-all"
                             >
                               <Crop className="w-4 h-4 text-[#246BFD] group-hover:text-white" />
-                              <span>Редагувати в GodCar Studio</span>
+                              <span>Редагувати в GotCar Studio</span>
                             </button>
 
                             <div className="absolute bottom-3 left-3 px-2.5 py-1 rounded-lg bg-black/70 backdrop-blur-md text-[11px] font-mono text-white/90 border border-white/10">
@@ -2028,7 +2028,7 @@ function AdminSubmissionsContent() {
         </div>
       )}
 
-      {/* PHOTO EDITOR MODAL (GodCar Studio) for Submissions */}
+      {/* PHOTO EDITOR MODAL (GotCar Studio) for Submissions */}
       {editingPhotoModal && (
         <PhotoEditorModal
           isOpen={true}

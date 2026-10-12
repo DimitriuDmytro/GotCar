@@ -815,7 +815,7 @@ export default function CarDetailPage() {
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
               <h2 className="text-xl font-bold text-[#080D18]">Повні технічні характеристики</h2>
               <span className="text-xs text-slate-500 font-semibold">
-                GodCar Verified Spec Sheet
+                GotCar Verified Spec Sheet
               </span>
             </div>
 
@@ -1114,7 +1114,7 @@ export default function CarDetailPage() {
               {car.vinVerified && (
                 <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-bold">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  <span>Верифіковано GodCar</span>
+                  <span>Верифіковано GotCar</span>
                 </span>
               )}
             </div>
@@ -1126,7 +1126,7 @@ export default function CarDetailPage() {
                   <span>Офіційно верифікований автомобіль</span>
                 </div>
                 <p className="text-emerald-700 leading-relaxed">
-                  VIN-номер перевірено адміністратором GodCar через офіційні реєстри NHTSA та WMI. Відсутні обтяження, розшук чи невідповідності технічних параметрів.
+                  VIN-номер перевірено адміністратором GotCar через офіційні реєстри NHTSA та WMI. Відсутні обтяження, розшук чи невідповідності технічних параметрів.
                 </p>
               </div>
             )}
