@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabaseServer';
+import { findBestMatchingModel } from '@/lib/brandModelNormalizer';
 
 export const dynamic = 'force-dynamic';
 
@@ -49,20 +50,21 @@ export async function POST(
     let brandId: string = '';
     let modelId: string = '';
 
+    const bSlugQuery = brandName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
     const { data: matchedBrand } = await supabase
       .from('Brand')
       .select('id, name')
-      .ilike('name', brandName)
+      .or(`name.ilike.${brandName},slug.ilike.${bSlugQuery}`)
       .maybeSingle();
 
     if (matchedBrand) {
       brandId = matchedBrand.id;
-      const { data: matchedModel } = await supabase
+      const { data: brandModels } = await supabase
         .from('Model')
-        .select('id, name')
-        .eq('brandId', matchedBrand.id)
-        .ilike('name', modelName)
-        .maybeSingle();
+        .select('id, name, slug')
+        .eq('brandId', matchedBrand.id);
+
+      const matchedModel = findBestMatchingModel(matchedBrand.name, modelName, brandModels || []);
       if (matchedModel) {
         modelId = matchedModel.id;
       }
@@ -79,15 +81,25 @@ export async function POST(
       brandId = newB?.id || bId;
     }
 
-    if (!modelId) {
-      const mSlug = modelName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-      const mId = 'md_' + Math.random().toString(36).substring(2, 9);
-      const { data: newM } = await supabase
+    if (!modelId && brandId) {
+      const { data: brandModels } = await supabase
         .from('Model')
-        .insert({ id: mId, brandId, name: modelName || 'Other', slug: mSlug || 'other' })
-        .select('id')
-        .single();
-      modelId = newM?.id || mId;
+        .select('id, name, slug')
+        .eq('brandId', brandId);
+
+      const matchedModel = findBestMatchingModel(brandName, modelName, brandModels || []);
+      if (matchedModel) {
+        modelId = matchedModel.id;
+      } else {
+        const mSlug = modelName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        const mId = 'md_' + Math.random().toString(36).substring(2, 9);
+        const { data: newM } = await supabase
+          .from('Model')
+          .insert({ id: mId, brandId, name: modelName || 'Other', slug: mSlug || 'other' })
+          .select('id')
+          .single();
+        modelId = newM?.id || mId;
+      }
     }
 
     // Parse specs & vinData

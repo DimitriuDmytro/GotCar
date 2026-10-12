@@ -46,6 +46,7 @@ import {
   normalizeAspiration,
   normalizeCondition,
 } from '@/lib/carNormalizers';
+import { findBestMatchingModel } from '@/lib/brandModelNormalizer';
 
 export default function EditListingPage() {
   const router = useRouter();
@@ -178,10 +179,15 @@ export default function EditListingPage() {
           let resolvedModelId = l.modelId || l.model?.id || '';
           const mName = l.model?.name || '';
           setListingModelName(mName);
-          if (!resolvedModelId && mName && resolvedBrandId) {
+          if (resolvedBrandId) {
             const currentBrandObj = loadedBrands.find((b: any) => b.id === resolvedBrandId);
-            const foundM = currentBrandObj?.models?.find((m: any) => m.name.toLowerCase() === mName.toLowerCase());
-            if (foundM) resolvedModelId = foundM.id;
+            const existsInBrand = currentBrandObj?.models?.some((m: any) => m.id === resolvedModelId);
+            if (!existsInBrand && currentBrandObj?.models?.length > 0) {
+              const matched = findBestMatchingModel(bName || currentBrandObj.name, mName || l.title || '', currentBrandObj.models);
+              if (matched) {
+                resolvedModelId = matched.id;
+              }
+            }
           }
           setModelId(resolvedModelId);
 
@@ -354,11 +360,7 @@ export default function EditListingPage() {
           if (matchedB) {
             setBrandId(matchedB.id);
             if (s.model) {
-              const normModel = s.model.toLowerCase().replace(/[^a-z0-9а-яіїєґ]/gi, '');
-              const matchedM = matchedB.models?.find((m: any) => {
-                const mNorm = m.name.toLowerCase().replace(/[^a-z0-9а-яіїєґ]/gi, '');
-                return mNorm === normModel || mNorm.includes(normModel) || normModel.includes(mNorm);
-              });
+              const matchedM = findBestMatchingModel(matchedB.name, s.model, matchedB.models || []);
               if (matchedM) setModelId(matchedM.id);
             }
           }

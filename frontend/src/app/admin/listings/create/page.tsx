@@ -42,6 +42,7 @@ import {
   normalizeAspiration,
   normalizeCondition,
 } from '@/lib/carNormalizers';
+import { findBestMatchingModel } from '@/lib/brandModelNormalizer';
 
 function CreateListingForm() {
   const router = useRouter();
@@ -274,16 +275,7 @@ function CreateListingForm() {
           setBrandId(matchedBrand.id);
           let matchedModel = matchedBrand.models?.find((m: any) => m.id === paramModelId);
           if (!matchedModel && paramModelName) {
-            matchedModel = matchedBrand.models?.find(
-              (m: any) => m.name.toLowerCase() === paramModelName.toLowerCase()
-            );
-            if (!matchedModel) {
-              matchedModel = matchedBrand.models?.find(
-                (m: any) =>
-                  m.name.toLowerCase().includes(paramModelName.toLowerCase()) ||
-                  paramModelName.toLowerCase().includes(m.name.toLowerCase())
-              );
-            }
+            matchedModel = findBestMatchingModel(matchedBrand.name, paramModelName, matchedBrand.models || []);
           }
           if (matchedModel) {
             setModelId(matchedModel.id);
@@ -367,11 +359,7 @@ function CreateListingForm() {
           if (matchedB) {
             setBrandId(matchedB.id);
             if (s.model) {
-              const normModel = s.model.toLowerCase().replace(/[^a-z0-9а-яіїєґ]/gi, '');
-              const matchedM = matchedB.models?.find((m: any) => {
-                const mNorm = m.name.toLowerCase().replace(/[^a-z0-9а-яіїєґ]/gi, '');
-                return mNorm === normModel || mNorm.includes(normModel) || normModel.includes(mNorm);
-              });
+              const matchedM = findBestMatchingModel(matchedB.name, s.model, matchedB.models || []);
               if (matchedM) setModelId(matchedM.id);
             }
           }

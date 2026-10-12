@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabaseServer';
 import { verifyToken } from '@/lib/jwt';
+import { getStandardSeriesName, findBestMatchingModel } from '@/lib/brandModelNormalizer';
 
 export const dynamic = 'force-dynamic';
 
@@ -43,19 +44,27 @@ export async function GET(req: NextRequest) {
       query = query.eq('status', 'PUBLISHED');
     }
 
-    // Resolve Brand filter (can be slug like 'audi' or ID like 'brand_audi')
+    // Resolve Brand filter (can be slug like 'bmw', name like 'BMW', or ID like 'brand_bmw')
+    let resolvedBrandId: string | null = null;
+    let resolvedBrandName: string = '';
+
     if (brandParam) {
       if (brandParam.startsWith('brand_')) {
+        resolvedBrandId = brandParam;
         query = query.eq('brandId', brandParam);
+        const { data: bRec } = await supabase.from('Brand').select('name').eq('id', brandParam).maybeSingle();
+        if (bRec?.name) resolvedBrandName = bRec.name;
       } else {
         const cleanBrand = brandParam.trim().toLowerCase();
         const { data: bRecord } = await supabase
           .from('Brand')
-          .select('id')
+          .select('id, name')
           .or(`slug.ilike.${cleanBrand},name.ilike.${cleanBrand}`)
           .maybeSingle();
 
         if (bRecord) {
+          resolvedBrandId = bRecord.id;
+          resolvedBrandName = bRecord.name;
           query = query.eq('brandId', bRecord.id);
         } else {
           // Explicitly filter to non-existent ID so 0 results are returned instead of all
@@ -64,20 +73,62 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    // Resolve Model filter (can be slug like 'x6' or name)
+    // Resolve Model filter (can be slug like '3-series' or '328i', name like '3 Series', or ID)
     if (modelParam) {
-      if (modelParam.startsWith('mod_')) {
+      if (modelParam.startsWith('mod_') || modelParam.startsWith('model_') || modelParam.startsWith('md_')) {
         query = query.eq('modelId', modelParam);
       } else {
         const cleanModel = modelParam.trim().toLowerCase();
-        const { data: mRecord } = await supabase
-          .from('Model')
-          .select('id')
-          .or(`slug.ilike.${cleanModel},name.ilike.${cleanModel}`)
-          .maybeSingle();
 
-        if (mRecord) {
-          query = query.eq('modelId', mRecord.id);
+        // Load models for this brand (if brand filtered) or globally
+        let mQuery = supabase.from('Model').select('id, name, slug, brandId');
+        if (resolvedBrandId) {
+          mQuery = mQuery.eq('brandId', resolvedBrandId);
+        }
+        const { data: brandModels } = await mQuery;
+
+        const allModels = brandModels || [];
+
+        // 1. Direct match by slug or name
+        let targetModel: any = allModels.find(
+          (m: any) => m.slug.toLowerCase() === cleanModel || m.name.toLowerCase() === cleanModel
+        );
+
+        // 2. If not found directly, try series mapping (e.g. '328i' -> '3 Series')
+        if (!targetModel) {
+          const seriesName = getStandardSeriesName(resolvedBrandName || cleanModel, cleanModel);
+          if (seriesName) {
+            targetModel = allModels.find(
+              (m: any) =>
+                m.name.toLowerCase() === seriesName.toLowerCase() ||
+                m.slug.toLowerCase() === seriesName.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+            );
+          }
+        }
+
+        // 3. Fallback fuzzy search if still not found
+        if (!targetModel) {
+          targetModel = findBestMatchingModel(resolvedBrandName || '', cleanModel, allModels) || undefined;
+        }
+
+        if (targetModel) {
+          // Collect targetModel.id plus any related submodel IDs that belong to the same series
+          const matchedModelIds = [targetModel.id];
+
+          for (const m of allModels) {
+            if (m.id !== targetModel.id) {
+              const mappedSeries = getStandardSeriesName(resolvedBrandName || targetModel.name, m.name);
+              if (mappedSeries && mappedSeries.toLowerCase() === targetModel.name.toLowerCase()) {
+                matchedModelIds.push(m.id);
+              }
+            }
+          }
+
+          if (matchedModelIds.length === 1) {
+            query = query.eq('modelId', targetModel.id);
+          } else {
+            query = query.in('modelId', matchedModelIds);
+          }
         } else {
           query = query.eq('modelId', 'nonexistent_model');
         }
@@ -202,16 +253,27 @@ export async function POST(req: NextRequest) {
     const id = 'lst_' + Math.random().toString(36).substring(2, 9) + Date.now().toString(36);
     const now = new Date().toISOString();
 
+    let brandId = body.brandId;
+    let modelId = body.modelId;
     let brandName = body.brandName;
     let modelName = body.modelName;
 
-    if (!brandName && body.brandId) {
-      const { data: b } = await supabase.from('Brand').select('name').eq('id', body.brandId).maybeSingle();
+    if (!brandName && brandId) {
+      const { data: b } = await supabase.from('Brand').select('name').eq('id', brandId).maybeSingle();
       if (b) brandName = b.name;
     }
-    if (!modelName && body.modelId) {
-      const { data: m } = await supabase.from('Model').select('name').eq('id', body.modelId).maybeSingle();
+    if (!modelName && modelId) {
+      const { data: m } = await supabase.from('Model').select('name').eq('id', modelId).maybeSingle();
       if (m) modelName = m.name;
+    }
+
+    // Auto-resolve modelId to standard series if not provided or only modelName was sent
+    if (brandId && modelName && (!modelId || modelId === 'Other' || modelId === 'nonexistent_model')) {
+      const { data: bModels } = await supabase.from('Model').select('id, name, slug').eq('brandId', brandId);
+      const matched = findBestMatchingModel(brandName || '', modelName, bModels || []);
+      if (matched) {
+        modelId = matched.id;
+      }
     }
 
     const title = body.title || `${brandName || ''} ${modelName || ''} ${body.year || ''}`.trim() || 'Автомобіль';
