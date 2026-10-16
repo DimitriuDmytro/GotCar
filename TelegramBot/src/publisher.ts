@@ -47,7 +47,35 @@ export async function resolvePhotoInput(photoUrl: string | null): Promise<InputF
 }
 
 /**
- * Publishes a single car listing to the configured Telegram channel using the album template
+ * Partitions an array of photos into chunks that respect Telegram MediaGroup limits (2-10 items).
+ * If the total number of photos leaves an orphan single item (e.g. 11, 21),
+ * the preceding chunk is adjusted so that the final chunk has 2 items,
+ * ensuring all chunks can be sent as Telegram Media Albums.
+ */
+export function partitionPhotos(photos: string[], maxPerGroup = 10): string[][] {
+  if (photos.length <= maxPerGroup) {
+    return [photos];
+  }
+
+  const chunks: string[][] = [];
+  let i = 0;
+  while (i < photos.length) {
+    const remaining = photos.length - i;
+    let size = Math.min(maxPerGroup, remaining);
+
+    if (remaining === maxPerGroup + 1) {
+      size = maxPerGroup - 1;
+    }
+
+    chunks.push(photos.slice(i, i + size));
+    i += size;
+  }
+
+  return chunks;
+}
+
+/**
+ * Publishes a single car listing to the configured Telegram channel with ALL photos attached
  */
 export async function publishListingToChannel(
   bot: Bot,
@@ -63,25 +91,58 @@ export async function publishListingToChannel(
     const validPhotos = photoUrls.filter(Boolean);
 
     if (validPhotos.length >= 2) {
-      // Send as Telegram Media Album (up to 7 photos for the signature GotCar grid layout)
-      const selectedPhotos = validPhotos.slice(0, 7);
-      const mediaGroup = selectedPhotos.map((url, idx) => ({
-        type: 'photo' as const,
-        media: url,
-        ...(idx === 0 ? { caption, parse_mode: 'HTML' as const } : {}),
-      }));
+      const chunks = partitionPhotos(validPhotos, 10);
+      console.log(`📸 [Publisher] Publishing ALL ${validPhotos.length} photos across ${chunks.length} album(s) for "${car.title || car.id}"...`);
 
-      try {
-        const sentMessages = await bot.api.sendMediaGroup(channelId, mediaGroup);
-        messageId = sentMessages[0]?.message_id;
-      } catch (albumErr: any) {
-        console.warn(`⚠️ [Publisher] sendMediaGroup failed, falling back to single photo:`, sanitizeLog(albumErr.message));
-        // Fallback: send single photo
-        const single = await bot.api.sendPhoto(channelId, validPhotos[0], {
-          caption,
-          parse_mode: 'HTML',
-        });
-        messageId = single.message_id;
+      for (let cIdx = 0; cIdx < chunks.length; cIdx++) {
+        const chunk = chunks[cIdx];
+        const isFirstChunk = cIdx === 0;
+
+        try {
+          if (chunk.length === 1) {
+            const single = await bot.api.sendPhoto(channelId, chunk[0], {
+              ...(isFirstChunk ? { caption, parse_mode: 'HTML' } : {}),
+            });
+            if (isFirstChunk) {
+              messageId = single.message_id;
+            }
+          } else {
+            const mediaGroup = chunk.map((url, idx) => ({
+              type: 'photo' as const,
+              media: url,
+              ...(isFirstChunk && idx === 0 ? { caption, parse_mode: 'HTML' as const } : {}),
+            }));
+
+            const sentMessages = await bot.api.sendMediaGroup(channelId, mediaGroup);
+            if (isFirstChunk) {
+              messageId = sentMessages[0]?.message_id;
+            }
+          }
+        } catch (groupErr: any) {
+          console.warn(
+            `⚠️ [Publisher] Failed to send photo album chunk #${cIdx + 1}/${chunks.length} for ${car.id}:`,
+            sanitizeLog(groupErr.message)
+          );
+
+          // If the first chunk fails, fall back to single photo so the listing still gets posted
+          if (isFirstChunk) {
+            try {
+              const single = await bot.api.sendPhoto(channelId, chunk[0], {
+                caption,
+                parse_mode: 'HTML',
+              });
+              messageId = single.message_id;
+            } catch (singleErr: any) {
+              console.error(`❌ [Publisher] Fallback single photo also failed:`, sanitizeLog(singleErr.message));
+              throw singleErr;
+            }
+          }
+        }
+
+        // Delay between chunks to preserve channel order and avoid Telegram flood limits
+        if (cIdx < chunks.length - 1) {
+          await new Promise((resolve) => setTimeout(resolve, 1200));
+        }
       }
     } else if (validPhotos.length === 1) {
       // Single photo post
@@ -101,7 +162,7 @@ export async function publishListingToChannel(
     // Mark as published in tracking storage
     await GodCarApi.markPublished(car.id, messageId, car.title);
 
-    console.log(`✅ [Publisher] Published "${car.title || car.id}" to Telegram channel ${channelId} (msg #${messageId})`);
+    console.log(`✅ [Publisher] Published "${car.title || car.id}" (${validPhotos.length} photos) to Telegram channel ${channelId} (msg #${messageId})`);
     return { success: true, messageId };
   } catch (err: any) {
     const safeError = sanitizeLog(err.message || 'Unknown send error');

@@ -208,10 +208,28 @@ export function formatVehiclePost(car: ListingItem): FormattedVehiclePost {
     caption = lines.join('\n');
   }
 
-  // Extract all photos (up to 7 for media album)
-  const rawPhotos: any[] = car.photos || [];
+  // Extract all photos (sorted by isMain and order)
+  const rawPhotos: any[] = Array.isArray(car.photos) ? [...car.photos] : [];
+  rawPhotos.sort((a, b) => {
+    const isMainA = typeof a === 'object' && a?.isMain ? 1 : 0;
+    const isMainB = typeof b === 'object' && b?.isMain ? 1 : 0;
+    if (isMainA !== isMainB) return isMainB - isMainA;
+    const orderA = typeof a === 'object' && typeof a?.order === 'number' ? a.order : 999;
+    const orderB = typeof b === 'object' && typeof b?.order === 'number' ? b.order : 999;
+    return orderA - orderB;
+  });
+
   const photoUrls: string[] = rawPhotos
-    .map((p) => (typeof p === 'string' ? p : p?.url))
+    .map((p) => {
+      const u = typeof p === 'string' ? p : p?.url;
+      if (!u || typeof u !== 'string') return null;
+      const trimmed = u.trim();
+      if (!trimmed) return null;
+      if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+        return trimmed;
+      }
+      return `${webBase.replace(/\/$/, '')}${trimmed.startsWith('/') ? '' : '/'}${trimmed}`;
+    })
     .filter((u): u is string => Boolean(u));
 
   const mainPhotoUrl = photoUrls[0] || null;
