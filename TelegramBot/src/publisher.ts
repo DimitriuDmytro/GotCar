@@ -10,17 +10,15 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 /**
- * Resolves a car photo into a GrammY InputFile or string, handling local disk files,
- * relative backend upload paths, or remote URLs.
+ * Resolves a car photo into an InputFile or URL string
  */
 export async function resolvePhotoInput(photoUrl: string | null): Promise<InputFile | string | null> {
   if (!photoUrl) return null;
 
   try {
-    // 1. Check if the photo is stored in the local uploads directory
+    // 1. Check if the photo is stored in a local uploads directory
     const filename = photoUrl.split('/').pop()?.split('?')[0];
     if (filename) {
-      // Possible upload paths: ../uploads or ../../uploads
       const candidates = [
         path.resolve(process.cwd(), 'uploads', filename),
         path.resolve(process.cwd(), '..', 'uploads', filename),
@@ -35,67 +33,75 @@ export async function resolvePhotoInput(photoUrl: string | null): Promise<InputF
       }
     }
 
-    // 2. Build full HTTP URL
-    const fullUrl = photoUrl.startsWith('http://') || photoUrl.startsWith('https://')
-      ? photoUrl
-      : `${config.godcarApiUrl}${photoUrl.startsWith('/') ? '' : '/'}${photoUrl}`;
-
-    // 3. For localhost/internal URLs, fetch locally to send binary buffer to Telegram
-    const isLocalhost = fullUrl.includes('localhost') || fullUrl.includes('127.0.0.1');
-    if (isLocalhost) {
-      const res = await fetch(fullUrl, { signal: AbortSignal.timeout(6000) });
-      if (res.ok) {
-        const arrayBuf = await res.arrayBuffer();
-        return new InputFile(Buffer.from(arrayBuf), filename || 'car.jpg');
-      }
+    // 2. Return URL directly for remote web links (e.g. Supabase storage)
+    if (photoUrl.startsWith('http://') || photoUrl.startsWith('https://')) {
+      return photoUrl;
     }
 
-    // 4. Return URL directly for public web links
-    return fullUrl;
+    // 3. Prepend GotCar URL if relative
+    return `${config.godcarWebUrl}${photoUrl.startsWith('/') ? '' : '/'}${photoUrl}`;
   } catch (err: any) {
-    console.warn(`⚠️ [Publisher] Could not read photo locally (${photoUrl}):`, sanitizeLog(err.message));
-    return null;
+    console.warn(`⚠️ [Publisher] Could not resolve photo (${photoUrl}):`, sanitizeLog(err.message));
+    return photoUrl;
   }
 }
 
 /**
- * Publishes a single car listing to the configured Telegram channel
+ * Publishes a single car listing to the configured Telegram channel using the album template
  */
 export async function publishListingToChannel(
   bot: Bot,
   car: ListingItem,
   channelId: string = config.telegramChannelId
 ): Promise<{ success: boolean; messageId?: number; error?: string }> {
-  const { caption, keyboard, mainPhotoUrl } = formatVehiclePost(car);
+  const { caption, photoUrls } = formatVehiclePost(car);
 
   try {
-    const photoInput = await resolvePhotoInput(mainPhotoUrl);
-    let sentMessage: any;
+    let messageId: number | undefined;
 
-    if (photoInput) {
-      // Send photo post with caption and inline button
-      sentMessage = await bot.api.sendPhoto(channelId, photoInput, {
+    // Filter valid photo URLs
+    const validPhotos = photoUrls.filter(Boolean);
+
+    if (validPhotos.length >= 2) {
+      // Send as Telegram Media Album (up to 7 photos for the signature GotCar grid layout)
+      const selectedPhotos = validPhotos.slice(0, 7);
+      const mediaGroup = selectedPhotos.map((url, idx) => ({
+        type: 'photo' as const,
+        media: url,
+        ...(idx === 0 ? { caption, parse_mode: 'HTML' as const } : {}),
+      }));
+
+      try {
+        const sentMessages = await bot.api.sendMediaGroup(channelId, mediaGroup);
+        messageId = sentMessages[0]?.message_id;
+      } catch (albumErr: any) {
+        console.warn(`⚠️ [Publisher] sendMediaGroup failed, falling back to single photo:`, sanitizeLog(albumErr.message));
+        // Fallback: send single photo
+        const single = await bot.api.sendPhoto(channelId, validPhotos[0], {
+          caption,
+          parse_mode: 'HTML',
+        });
+        messageId = single.message_id;
+      }
+    } else if (validPhotos.length === 1) {
+      // Single photo post
+      const sentMessage = await bot.api.sendPhoto(channelId, validPhotos[0], {
         caption,
         parse_mode: 'HTML',
-        reply_markup: keyboard,
       });
+      messageId = sentMessage.message_id;
     } else {
-      // Fallback: Send formatted text message with inline button
-      sentMessage = await bot.api.sendMessage(channelId, caption, {
+      // Text only fallback
+      const sentMessage = await bot.api.sendMessage(channelId, caption, {
         parse_mode: 'HTML',
-        reply_markup: keyboard,
       });
+      messageId = sentMessage.message_id;
     }
 
-    const messageId = sentMessage.message_id;
+    // Mark as published in tracking storage
+    await GodCarApi.markPublished(car.id, messageId, car.title);
 
-    // Immediately mark listing as published in GodCar backend database
-    const marked = await GodCarApi.markPublished(car.id, messageId);
-    if (!marked) {
-      console.warn(`⚠️ [Publisher] Car ${car.id} was sent to TG, but failed to mark in backend!`);
-    }
-
-    console.log(`✅ [Publisher] Published "${car.title || car.id}" to Telegram channel (msg #${messageId})`);
+    console.log(`✅ [Publisher] Published "${car.title || car.id}" to Telegram channel ${channelId} (msg #${messageId})`);
     return { success: true, messageId };
   } catch (err: any) {
     const safeError = sanitizeLog(err.message || 'Unknown send error');
@@ -106,9 +112,12 @@ export async function publishListingToChannel(
 
 /**
  * Processes pending published listings and publishes them to the Telegram channel.
- * Guarantees no duplicates by filtering for status 'PUBLISHED' and isTelegramPublished: false.
+ * Guarantees no duplicates by filtering against local storage & published flag.
  */
-export async function processPendingListings(bot: Bot): Promise<{
+export async function processPendingListings(
+  bot: Bot,
+  batchLimit = 10
+): Promise<{
   processed: number;
   succeeded: number;
   failed: number;
@@ -117,22 +126,17 @@ export async function processPendingListings(bot: Bot): Promise<{
     return { processed: 0, succeeded: 0, failed: 0 };
   }
 
-  const pendingCars = await GodCarApi.getPendingListings(20);
+  const pendingCars = await GodCarApi.getPendingListings(batchLimit);
   if (pendingCars.length === 0) {
     return { processed: 0, succeeded: 0, failed: 0 };
   }
 
-  console.log(`📋 [Publisher] Found ${pendingCars.length} pending published cars for Telegram channel.`);
+  console.log(`📋 [Publisher] Found ${pendingCars.length} pending cars for Telegram channel.`);
 
   let succeeded = 0;
   let failed = 0;
 
   for (const car of pendingCars) {
-    // Double-check protection against duplicate publishing
-    if (car.isTelegramPublished) {
-      continue;
-    }
-
     const result = await publishListingToChannel(bot, car);
     if (result.success) {
       succeeded++;
@@ -140,8 +144,8 @@ export async function processPendingListings(bot: Bot): Promise<{
       failed++;
     }
 
-    // Delay 2 seconds between posts to respect Telegram flood rate limits
-    await new Promise((resolve) => setTimeout(resolve, 2000));
+    // Pause 3 seconds between album posts to respect Telegram flood limits
+    await new Promise((resolve) => setTimeout(resolve, 3000));
   }
 
   return { processed: pendingCars.length, succeeded, failed };

@@ -15,13 +15,17 @@ export interface AppConfig {
   pollIntervalMs: number;
   isTokenConfigured: boolean;
   isChannelConfigured: boolean;
+  managerTelegram: string;
+  managerPhone: string;
 }
 
 const rawToken = process.env.TELEGRAM_BOT_TOKEN || '';
 const rawChannel = process.env.TELEGRAM_CHANNEL_ID || '';
-const rawApiUrl = process.env.GODCAR_API_URL || 'http://localhost:4000';
-const rawWebUrl = process.env.GODCAR_WEB_URL || 'http://localhost:3000';
+const rawApiUrl = process.env.GODCAR_API_URL || 'https://gotcar.com.ua';
+const rawWebUrl = process.env.GODCAR_WEB_URL || 'https://gotcar.com.ua';
 const rawInterval = Number(process.env.POLL_INTERVAL_MS) || 30000;
+const rawManagerTg = process.env.MANAGER_TELEGRAM || 'gotcarmanager';
+const rawManagerPhone = process.env.MANAGER_PHONE || '+380 99 491 42 88';
 
 export const config: AppConfig = {
   telegramBotToken: rawToken.trim(),
@@ -29,6 +33,8 @@ export const config: AppConfig = {
   godcarApiUrl: rawApiUrl.replace(/\/$/, ''),
   godcarWebUrl: rawWebUrl.replace(/\/$/, ''),
   pollIntervalMs: Math.max(5000, rawInterval),
+  managerTelegram: rawManagerTg.replace('@', '').trim(),
+  managerPhone: rawManagerPhone.trim(),
   isTokenConfigured:
     Boolean(rawToken.trim()) &&
     rawToken.trim() !== 'YOUR_NEW_BOT_TOKEN' &&

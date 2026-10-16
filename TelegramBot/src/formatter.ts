@@ -14,7 +14,7 @@ export function escapeHtml(text: string | null | undefined): string {
 }
 
 /**
- * Formats a number with space separators (e.g. 125000 -> "125 000")
+ * Formats a number with space separators (e.g. 18699 -> "18 699")
  */
 export function formatNumber(num: number | null | undefined): string {
   if (num === null || num === undefined || isNaN(num)) return '0';
@@ -22,30 +22,77 @@ export function formatNumber(num: number | null | undefined): string {
 }
 
 /**
- * Translates technical fuel type names into Ukrainian readable labels
+ * Creates clean alphanumeric hashtag from text
  */
-export function translateFuel(fuel: string | null | undefined): string {
-  if (!fuel) return 'Не вказано';
-  const lower = fuel.toLowerCase();
-  if (lower.includes('petrol') || lower.includes('бензин')) return 'Бензин';
-  if (lower.includes('diesel') || lower.includes('дизель')) return 'Дизель';
-  if (lower.includes('electric') || lower.includes('електро')) return 'Електро';
-  if (lower.includes('hybrid') || lower.includes('гібрид')) return 'Гібрид';
-  if (lower.includes('gas') || lower.includes('lpg') || lower.includes('газ')) return 'Газ / Бензин';
-  return fuel;
+export function makeHashtag(str: string | null | undefined): string {
+  if (!str) return '';
+  const cleaned = str.replace(/[^\p{L}\p{N}]/gu, '');
+  return cleaned ? `#${cleaned}` : '';
 }
 
 /**
- * Translates gearbox names into Ukrainian readable labels
+ * Translates technical fuel type names into Ukrainian readable labels (lowercase)
  */
-export function translateGearbox(gearbox: string | null | undefined): string {
-  if (!gearbox) return 'Не вказано';
-  const lower = gearbox.toLowerCase();
-  if (lower.includes('auto') || lower.includes('автомат')) return 'Автомат';
-  if (lower.includes('man') || lower.includes('механ')) return 'Механіка';
-  if (lower.includes('rob') || lower.includes('робот')) return 'Робот';
-  if (lower.includes('var') || lower.includes('варіат')) return 'Варіатор';
-  return gearbox;
+export function translateFuel(fuel: string | null | undefined): string {
+  if (!fuel) return 'бензин';
+  const lower = fuel.toLowerCase();
+  if (lower.includes('petrol') || lower.includes('бензин')) return 'бензин';
+  if (lower.includes('diesel') || lower.includes('дизель')) return 'дизель';
+  if (lower.includes('electric') || lower.includes('електро')) return 'електро';
+  if (lower.includes('hybrid') || lower.includes('гібрид')) return 'гібрид';
+  if (lower.includes('gas') || lower.includes('lpg') || lower.includes('газ')) return 'газ / бензин';
+  return fuel.toLowerCase();
+}
+
+/**
+ * Translates drive types into clean Ukrainian labels
+ */
+export function translateDrive(drive: string | null | undefined): string {
+  if (!drive) return '';
+  const lower = drive.toLowerCase();
+  if (lower.includes('передн') || lower.includes('fwd')) return 'Передній привід';
+  if (lower.includes('повн') || lower.includes('awd') || lower.includes('4wd')) return 'Повний привід';
+  if (lower.includes('задн') || lower.includes('rwd')) return 'Задній привід';
+  return drive;
+}
+
+/**
+ * Formats mileage (e.g. 93000 -> "93к пробіг")
+ */
+export function formatMileage(mileage: number | null | undefined): string {
+  if (!mileage) return '0 км пробіг';
+  if (mileage >= 1000) {
+    const k = Math.round(mileage / 1000);
+    return `${k}к пробіг`;
+  }
+  return `${mileage} км пробіг`;
+}
+
+/**
+ * Cleans vehicle description to extract human readable narrative text
+ * and truncates safely at sentence boundaries so it fits Telegram limits.
+ */
+export function cleanDescription(desc: string | null | undefined, maxLen = 320): string {
+  if (!desc) return '';
+  let clean = desc
+    .replace(/Основні характеристики:[\s\S]*?(?=Історія та стан:|$)/i, '')
+    .replace(/Історія та стан:\s*/i, '')
+    .replace(/^[^\n]*—[^\n]*\n+/i, '')
+    .replace(/\r?\n+/g, ' ')
+    .trim();
+
+  if (clean.length <= maxLen) return clean;
+
+  const truncated = clean.substring(0, maxLen);
+  const lastPeriod = truncated.lastIndexOf('.');
+  if (lastPeriod > maxLen * 0.6) {
+    return clean.substring(0, lastPeriod + 1).trim();
+  }
+  const lastSpace = truncated.lastIndexOf(' ');
+  if (lastSpace > 0) {
+    return clean.substring(0, lastSpace).trim() + '...';
+  }
+  return truncated.trim() + '...';
 }
 
 export interface FormattedVehiclePost {
@@ -53,83 +100,130 @@ export interface FormattedVehiclePost {
   keyboard: InlineKeyboard;
   carUrl: string;
   mainPhotoUrl: string | null;
+  photoUrls: string[];
 }
 
 /**
- * Formats a listing into a Telegram post according to GodCar specification
+ * Formats a listing into a Telegram post according to the user's template
  */
 export function formatVehiclePost(car: ListingItem): FormattedVehiclePost {
   const brandName = car.brand?.name || '';
   const modelName = car.model?.name || '';
-  const carTitle = car.title || `${brandName} ${modelName}`.trim() || 'Автомобіль';
 
-  // Construct car website URL
-  const carIdentifier = car.slug || car.id;
-  let webBase = config.godcarWebUrl;
-  if (!webBase || webBase.includes('localhost')) {
-    webBase = 'http://127.0.0.1:3000';
+  // 1. Hashtags: #Hyundai #Tucson
+  const brandTag = makeHashtag(brandName);
+  const modelTag = makeHashtag(modelName);
+  const hashtags = [brandTag, modelTag].filter(Boolean).join(' ');
+
+  // 2. Title: Hyundai Tucson
+  let title = `${brandName} ${modelName}`.trim();
+  if (!title) {
+    title = car.title || 'Автомобіль';
   }
+
+  // 3. Year: 2020 рік (модельний 2021)
+  const modelYearMatch =
+    car.description?.match(/модельний\s*(\d{4})/i) ||
+    car.title?.match(/модельний\s*(\d{4})/i);
+
+  const yearStr = modelYearMatch
+    ? `${car.year} рік (модельний ${modelYearMatch[1]})`
+    : `${car.year} рік`;
+
+  // 4. Mileage: 93к пробіг
+  const mileageStr = formatMileage(car.mileage);
+
+  // 5. Engine & Fuel: 2.0 бензин
+  let engineStr = '';
+  if (car.engineVolume) {
+    const vol = String(car.engineVolume).trim().replace('л', '').trim();
+    engineStr += `${vol} `;
+  }
+  engineStr += translateFuel(car.fuelType);
+
+  // 6. Drive type: Передній привід
+  const driveStr = translateDrive(car.driveType);
+
+  // 7. Clean Description
+  const desc = cleanDescription(car.description, 320);
+
+  // 8. Location: 📍 м. Київ
+  const rawCity = (car.city || 'Київ').trim();
+  const cityStr = rawCity.startsWith('м.') ? rawCity : `м. ${rawCity}`;
+
+  // 9. VIN Hashtag: #KM8J23A4XMU386700
+  const vinTag = car.vin ? `#${car.vin.trim().toUpperCase()}` : '';
+
+  // 10. Price: 💲 18 699$ 💲
+  const priceStr = `💲 ${formatNumber(car.priceUsd)}$ 💲`;
+
+  // 11. Manager & Phone
+  const managerStr = `✍️ @${config.managerTelegram}`;
+  const phoneStr = `📞 ${config.managerPhone}`;
+
+  // 12. Direct car URL & links
+  const carIdentifier = car.id || car.slug || '';
+  const webBase = config.godcarWebUrl || 'https://gotcar.com.ua';
   const carUrl = `${webBase.replace(/\/$/, '')}/cars/${encodeURIComponent(carIdentifier)}`;
 
-  // Format price
-  const priceUsdFormatted = `$${formatNumber(car.priceUsd)}`;
-  const priceUahFormatted = car.priceUah ? ` (~${formatNumber(car.priceUah)} грн)` : '';
+  const siteLinkHtml = `🌍 <a href="${carUrl}">Детальніше про авто на цьому сайті GotCar</a> 🌍`;
+  const postCarLinkHtml = `👉<a href="http://t.me/${config.managerTelegram}">Публікація вашого авто</a>👈`;
 
-  // Mileage
-  const mileageFormatted = `${formatNumber(car.mileage)} км`;
-
-  // Engine details
-  let engineInfo = '';
-  if (car.engineVolume) {
-    engineInfo += ` ${car.engineVolume} л`;
-  }
-  if (car.enginePower) {
-    engineInfo += ` (${car.enginePower} к.с.)`;
-  }
-
-  // Short description formatting (max 280 characters to keep post compact & fit 1024 caption limit)
-  let shortDescription = (car.description || '').trim().replace(/\s+/g, ' ');
-  if (shortDescription.length > 280) {
-    shortDescription = shortDescription.substring(0, 277).trim() + '...';
-  }
-
-  // Pick main photo or first photo
-  let mainPhotoUrl: string | null = null;
-  if (car.photos && car.photos.length > 0) {
-    const mainPhoto = car.photos.find((p) => p.isMain) || car.photos[0];
-    mainPhotoUrl = mainPhoto.url || null;
-  }
-
-  // Build clean HTML caption
+  // Assemble caption
   const lines: string[] = [
-    `🚗 <b>${escapeHtml(carTitle)}</b>`,
-    ``,
-    `💰 <b>Ціна:</b> ${priceUsdFormatted}${priceUahFormatted}`,
-    `📅 <b>Рік:</b> ${car.year}`,
-    `🛣 <b>Пробіг:</b> ${mileageFormatted}`,
-    `⛽️ <b>Паливо:</b> ${translateFuel(car.fuelType)}${engineInfo}`,
-    `🕹 <b>Коробка:</b> ${translateGearbox(car.gearbox)}`,
-    `📍 <b>Місто:</b> ${escapeHtml(car.city || 'Україна')}`,
+    hashtags,
+    '',
+    escapeHtml(title),
+    yearStr,
+    mileageStr,
+    engineStr,
+    driveStr,
+    '',
+    escapeHtml(desc),
+    '',
+    `📍 ${escapeHtml(cityStr)}`,
   ];
 
-  if (shortDescription) {
-    lines.push(``);
-    lines.push(`📝 <b>Опис:</b>`);
-    lines.push(escapeHtml(shortDescription));
+  if (vinTag) {
+    lines.push('');
+    lines.push(vinTag);
   }
 
-  lines.push(``);
-  lines.push(`🌐 <i>Офіційний дилер авто в Україні • GodCar</i>`);
+  lines.push('');
+  lines.push(priceStr);
+  lines.push(managerStr);
+  lines.push(phoneStr);
+  lines.push('');
+  lines.push(siteLinkHtml);
+  lines.push('');
+  lines.push(postCarLinkHtml);
 
-  const caption = lines.join('\n');
+  let caption = lines.filter((l) => l !== undefined).join('\n');
 
-  // Inline keyboard button with direct car link
-  const keyboard = new InlineKeyboard().url('🔎 Переглянути авто', carUrl);
+  // Hard safety check for Telegram 1024 caption limit
+  if (caption.length > 1020) {
+    const overflow = caption.length - 1000;
+    const shorterDesc = cleanDescription(car.description, Math.max(100, 320 - overflow));
+    lines[8] = escapeHtml(shorterDesc);
+    caption = lines.join('\n');
+  }
+
+  // Extract all photos (up to 7 for media album)
+  const rawPhotos: any[] = car.photos || [];
+  const photoUrls: string[] = rawPhotos
+    .map((p) => (typeof p === 'string' ? p : p?.url))
+    .filter((u): u is string => Boolean(u));
+
+  const mainPhotoUrl = photoUrls[0] || null;
+
+  // Fallback keyboard with direct link
+  const keyboard = new InlineKeyboard().url('🌍 Детальніше на сайті GotCar', carUrl);
 
   return {
     caption,
     keyboard,
     carUrl,
     mainPhotoUrl,
+    photoUrls,
   };
 }
