@@ -6,15 +6,35 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   try {
     const supabase = getSupabaseAdmin();
-    const { data, error } = await supabase
+    const { data: rows, error } = await supabase
       .from('SiteSettings')
       .select('*')
-      .limit(1)
-      .maybeSingle();
+      .in('id', ['default', 'markup_config']);
 
     if (error) throw error;
 
-    return NextResponse.json({ success: true, settings: data });
+    const defaultRow = (rows || []).find((r: any) => r.id === 'default') || (rows || [])[0] || {};
+    const markupRow = (rows || []).find((r: any) => r.id === 'markup_config');
+
+    const settings = {
+      id: 'default',
+      heroTitle: defaultRow.heroTitle ?? 'Знайди автомобіль своєї мрії',
+      heroSubtitle:
+        defaultRow.heroSubtitle ??
+        'Переглядай перевірені пропозиції та знаходь авто без зайвих складнощів.',
+      usdToUahRate: Number(defaultRow.usdToUahRate) || 41.5,
+      eurToUsdRate: Number(defaultRow.eurToUsdRate) || 1.08,
+      showViewsToPublic: Boolean(defaultRow.showViewsToPublic),
+      showLikesToPublic: Boolean(defaultRow.showLikesToPublic),
+      autoMarkupEnabled: markupRow ? Boolean(markupRow.showViewsToPublic) : true,
+      markupUsd:
+        markupRow && markupRow.usdToUahRate !== undefined && markupRow.usdToUahRate !== null
+          ? Number(markupRow.usdToUahRate)
+          : 100,
+      updatedAt: defaultRow.updatedAt,
+    };
+
+    return NextResponse.json({ success: true, settings });
   } catch (error: any) {
     return NextResponse.json({ success: false, message: error.message }, { status: 500 });
   }
@@ -26,31 +46,55 @@ export async function PUT(req: Request) {
     const body = await req.json();
     const now = new Date().toISOString();
 
-    const { data, error } = await supabase
+    const usdRate = Number(body.usdToUahRate || body.currencyRateUsd) || 41.5;
+    const markupUsd =
+      body.markupUsd !== undefined && body.markupUsd !== '' ? Number(body.markupUsd) : 100;
+    const autoMarkupEnabled =
+      body.autoMarkupEnabled !== undefined ? Boolean(body.autoMarkupEnabled) : true;
+
+    const { data: defaultData, error: defaultError } = await supabase
       .from('SiteSettings')
       .upsert({
         id: 'default',
-        heroTitle: body.heroTitle,
-        heroSubtitle: body.heroSubtitle,
-        metaTitle: body.metaTitle,
-        metaDescription: body.metaDescription,
-        currencyRateUsd: body.currencyRateUsd || body.usdToUahRate,
-        currencyRateEur: body.currencyRateEur,
-        usdToUahRate: body.usdToUahRate || body.currencyRateUsd || 41.5,
+        heroTitle: body.heroTitle || 'Знайди автомобіль своєї мрії',
+        heroSubtitle:
+          body.heroSubtitle ||
+          'Переглядай перевірені пропозиції та знаходь авто без зайвих складнощів.',
+        usdToUahRate: usdRate,
+        eurToUsdRate: Number(body.eurToUsdRate) || 1.08,
         showViewsToPublic: Boolean(body.showViewsToPublic),
         showLikesToPublic: Boolean(body.showLikesToPublic),
-        maintenanceMode: Boolean(body.maintenanceMode),
-        announcementText: body.announcementText,
-        announcementActive: Boolean(body.announcementActive),
         updatedAt: now,
       })
       .select()
       .single();
 
-    if (error) throw error;
-    return NextResponse.json({ success: true, settings: data });
+    if (defaultError) throw defaultError;
+
+    const { error: markupError } = await supabase
+      .from('SiteSettings')
+      .upsert({
+        id: 'markup_config',
+        heroTitle: 'MARKUP_CONFIG',
+        heroSubtitle: String(markupUsd),
+        usdToUahRate: markupUsd,
+        eurToUsdRate: 1.08,
+        showViewsToPublic: autoMarkupEnabled,
+        showLikesToPublic: false,
+        updatedAt: now,
+      });
+
+    if (markupError) throw markupError;
+
+    return NextResponse.json({
+      success: true,
+      settings: {
+        ...defaultData,
+        autoMarkupEnabled,
+        markupUsd,
+      },
+    });
   } catch (error: any) {
     return NextResponse.json({ success: false, message: error.message }, { status: 500 });
   }
 }
-

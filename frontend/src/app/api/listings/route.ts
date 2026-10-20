@@ -159,10 +159,6 @@ export async function GET(req: NextRequest) {
     if (isHot === 'true') query = query.eq('isHot', true);
     if (isNewArrival === 'true') query = query.eq('isFeatured', true);
 
-    if (search) {
-      query = query.or(`title.ilike.%${search}%,description.ilike.%${search}%,vin.ilike.%${search}%`);
-    }
-
     // Sorting
     if (sort === 'cheapest' || sort === 'price_asc') {
       query = query.order('priceUsd', { ascending: true, nullsFirst: false });
@@ -180,12 +176,108 @@ export async function GET(req: NextRequest) {
       query = query.order('createdAt', { ascending: false });
     }
 
-    const { data: listings, count, error } = await query
-      .range(offset, offset + limit - 1);
+    let listings: any[] = [];
+    let total = 0;
 
-    if (error) throw error;
+    if (search && search.trim()) {
+      const { data: allRows, error: searchErr } = await query;
+      if (searchErr) throw searchErr;
 
-    const total = count || 0;
+      const cyrillicAliases: Record<string, string> = {
+        'бмв': 'bmw',
+        'мерседес': 'mercedes',
+        'мерс': 'mercedes',
+        'ауді': 'audi',
+        'ауди': 'audi',
+        'фольксваген': 'volkswagen',
+        'вольксваген': 'volkswagen',
+        'тойота': 'toyota',
+        'лексус': 'lexus',
+        'шкода': 'skoda škoda',
+        'skoda': 'skoda škoda',
+        'мазда': 'mazda',
+        'тесла': 'tesla',
+        'хюндай': 'hyundai',
+        'хундай': 'hyundai',
+        'порше': 'porsche',
+        'форд': 'ford',
+        'хонда': 'honda',
+        'ніссан': 'nissan',
+        'ниссан': 'nissan',
+        'рено': 'renault',
+        'пежо': 'peugeot',
+        'кіа': 'kia',
+        'киа': 'kia',
+        'вольво': 'volvo',
+        'ленд': 'land',
+        'ровер': 'rover',
+        'серія': 'series',
+        'серії': 'series',
+        'клас': 'class',
+      };
+
+      const normalizedQuery = search
+        .trim()
+        .toLowerCase()
+        .replace(/(\d)\s*(серія|серії|series)/g, '$1-series');
+
+      const rawTokens = normalizedQuery
+        .split(/\s+/)
+        .filter(Boolean);
+
+      const filteredRows = (allRows || []).filter((item: any) => {
+        const bName = item.brand?.name || '';
+        const mName = item.model?.name || '';
+        const seriesName = getStandardSeriesName(bName, mName || item.title || '') || '';
+        const seriesSlug = seriesName.toLowerCase().replace(/\s+/g, '-');
+        const searchableText = [
+          item.title,
+          bName,
+          item.brand?.slug,
+          mName,
+          item.model?.slug,
+          seriesName,
+          seriesSlug,
+          item.year,
+          item.city,
+          item.region,
+          item.vin,
+          item.bodyType,
+          item.fuelType,
+          item.gearbox,
+          item.driveType,
+          item.color,
+          item.description,
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+
+        return rawTokens.every((token) => {
+          if (token.length === 1) {
+            // Single character/digit must match start of a word in title/model/series
+            const coreText = `${item.title || ''} ${bName} ${mName} ${seriesName}`.toLowerCase();
+            const regex = new RegExp(`(^|[\\s\\-])${token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i');
+            return regex.test(coreText);
+          }
+          if (searchableText.includes(token)) return true;
+          const mapped = cyrillicAliases[token];
+          if (mapped) {
+            return mapped.split(' ').some((alias) => searchableText.includes(alias));
+          }
+          return false;
+        });
+      });
+
+      total = filteredRows.length;
+      listings = filteredRows.slice(offset, offset + limit);
+    } else {
+      const { data: pagedRows, count, error } = await query.range(offset, offset + limit - 1);
+      if (error) throw error;
+      listings = pagedRows || [];
+      total = count || 0;
+    }
+
     const totalPages = Math.ceil(total / limit) || 1;
 
     // Check if requester is admin or authenticated

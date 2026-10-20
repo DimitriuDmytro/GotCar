@@ -136,10 +136,23 @@ export default function SellPage() {
   const [brandsList, setBrandsList] = useState<any[]>([]);
   const [isUploadingPhotos, setIsUploadingPhotos] = useState(false);
   const [isDragOverPhoto, setIsDragOverPhoto] = useState(false);
+  const [autoMarkupEnabled, setAutoMarkupEnabled] = useState(true);
+  const [markupUsd, setMarkupUsd] = useState(100);
 
   useEffect(() => {
     api.getContactSettings().then((res) => {
       if (res.success && res.settings) setContacts(res.settings);
+    }).catch(() => {});
+
+    api.getSiteSettings().then((res) => {
+      if (res.success && res.settings) {
+        if (res.settings.autoMarkupEnabled !== undefined) {
+          setAutoMarkupEnabled(Boolean(res.settings.autoMarkupEnabled));
+        }
+        if (res.settings.markupUsd !== undefined && res.settings.markupUsd !== null) {
+          setMarkupUsd(Math.max(0, Number(res.settings.markupUsd)));
+        }
+      }
     }).catch(() => {});
 
     api.getBrands().then((res) => {
@@ -394,20 +407,20 @@ export default function SellPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-28 sm:py-12 space-y-8 sm:space-y-12">
       {/* 1. HERO BANNER */}
-      <div className="bg-[#080D18] text-white rounded-3xl p-5 sm:p-14 border border-white/10 relative overflow-hidden shadow-2xl">
-        <div className="absolute right-0 top-0 bottom-0 w-1/2 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-[#246BFD]/25 via-transparent to-transparent pointer-events-none" />
+      <div className="bg-[#0B1220] text-white rounded-xl p-6 sm:p-12 border border-[#1E293B] relative overflow-hidden shadow-lg">
+        <div className="absolute right-0 top-0 bottom-0 w-1/3 bg-gradient-to-l from-[#1E293B]/60 to-transparent pointer-events-none" />
 
-        <div className="max-w-3xl relative z-10 space-y-5">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#151E2E] border border-white/10 text-xs font-semibold text-[#246BFD]">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Преміальний продаж авто без клопоту</span>
+        <div className="max-w-3xl relative z-10 space-y-4">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-sm bg-[#162032] border-l-2 border-[#246BFD] text-xs font-bold uppercase tracking-wider text-[#93C5FD]">
+            <ShieldCheck className="w-3.5 h-3.5 text-[#246BFD]" />
+            <span>Офіційний прийом автомобілів на реалізацію та продаж</span>
           </div>
 
-          <h1 className="text-3xl sm:text-5xl font-black text-white leading-tight">
-            Хочете продати автомобіль через <span className="text-[#246BFD]">GotCar</span>?
+          <h1 className="text-3xl sm:text-5xl font-extrabold text-white leading-tight tracking-tight">
+            Хочете продати автомобіль через <span className="text-[#3B82F6]">GotCar</span>?
           </h1>
 
-          <p className="text-base sm:text-lg text-[#8491A5] leading-relaxed">
+          <p className="text-base sm:text-lg text-[#94A3B8] leading-relaxed">
             Вам не потрібно самостійно займатися фотосесією чи відповідати на десятки спам-дзвінків.
             Заповніть детальну заявку нижче — команда GotCar верифікує VIN, підготує фірмову презентацію та розмістить автомобіль у преміальному каталозі.
           </p>
@@ -910,6 +923,23 @@ export default function SellPage() {
                     placeholder="напр. 48000"
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-[#246BFD] font-mono"
                   />
+                  {autoMarkupEnabled && markupUsd > 0 && (
+                    <div className="mt-2 space-y-1.5">
+                      {Number(price) > 0 && (
+                        <div className="px-3 py-2 rounded-md bg-red-50 border border-red-300 text-xs font-bold text-red-700 flex items-center justify-between">
+                          <span>Ціна з нашою націнкою (+${markupUsd}):</span>
+                          <span className="font-mono text-sm font-black text-red-600">
+                            ${(Number(price) + markupUsd).toLocaleString()} USD
+                          </span>
+                        </div>
+                      )}
+                      <p className="text-[11px] leading-snug font-bold text-red-600 bg-red-50/90 border border-red-300 rounded-md p-2.5">
+                        ⚠️ Увага: Ціна авто на сайті буде вказана з нашою націнкою (+${markupUsd} USD)
+                        {Number(price) > 0 ? ` — $${(Number(price) + markupUsd).toLocaleString()} USD` : ''}.
+                        {' '}Ця ціна з націнкою при торгу з покупцем також обов&apos;язково враховується!
+                      </p>
+                    </div>
+                  )}
                 </div>
 
                 <div>

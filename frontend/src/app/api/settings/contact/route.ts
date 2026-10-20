@@ -9,7 +9,7 @@ export async function GET() {
     const { data, error } = await supabase
       .from('ContactSettings')
       .select('*')
-      .limit(1)
+      .eq('id', 'default')
       .maybeSingle();
 
     if (error) throw error;
@@ -50,4 +50,3 @@ export async function PUT(req: Request) {
     return NextResponse.json({ success: false, message: error.message }, { status: 500 });
   }
 }
-

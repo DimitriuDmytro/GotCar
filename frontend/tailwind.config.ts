@@ -11,29 +11,40 @@ const config: Config = {
     extend: {
       colors: {
         godcar: {
-          midnight: "#080D18", // Dark theme background, header, footer, admin
-          graphite: "#151E2E", // Dark cards, modals, dropdowns
-          surface: "#1E2A3F",  // Hover states, subtle borders
+          midnight: "#080D18",
+          graphite: "#151E2E",
+          surface: "#1E2A3F",
           blue: {
-            DEFAULT: "#246BFD", // Electric Blue accent
+            DEFAULT: "#246BFD",
             hover: "#1D58D8",
             light: "#EAF2FF",
           },
-          ice: "#EAF0F8",      // Catalog light background
-          steel: "#8491A5",    // Secondary text, metadata
+          ice: "#F4F6F9",
+          steel: "#8491A5",
           darkText: "#0F172A",
           muted: "#64748B",
           border: "#E2E8F0",
           card: "#FFFFFF",
         },
       },
+      borderRadius: {
+        none: "0px",
+        sm: "2px",
+        DEFAULT: "4px",
+        md: "4px",
+        lg: "6px",
+        xl: "6px",
+        "2xl": "8px",
+        "3xl": "10px",
+        full: "9999px",
+      },
       fontFamily: {
         sans: ["var(--font-inter)", "Inter", "system-ui", "sans-serif"],
       },
       boxShadow: {
-        premium: "0 10px 30px -10px rgba(8, 13, 24, 0.08)",
-        "premium-hover": "0 20px 40px -15px rgba(36, 107, 253, 0.15)",
-        dark: "0 10px 30px -10px rgba(0, 0, 0, 0.5)",
+        premium: "0 1px 3px 0 rgba(15, 23, 42, 0.06), 0 1px 2px -1px rgba(15, 23, 42, 0.04)",
+        "premium-hover": "0 8px 20px -4px rgba(15, 23, 42, 0.10), 0 2px 6px -2px rgba(15, 23, 42, 0.05)",
+        dark: "0 4px 16px -2px rgba(0, 0, 0, 0.45)",
       },
     },
   },

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import {
@@ -10,19 +10,15 @@ import {
   Fuel,
   Cog,
   MapPin,
-  Eye,
+  ArrowUpRight,
   CheckCircle2,
   Flame,
   Zap,
   Star,
-  Sparkles,
   Lock,
   XCircle,
-  Clock,
   TrendingDown,
 } from 'lucide-react';
-import { api } from '@/lib/api';
-import { useAuth } from '@/context/AuthContext';
 import { useComparison } from '@/context/ComparisonContext';
 import { useFavorites } from '@/context/FavoritesContext';
 import { formatVehicleTitle } from '@/components/common/VehicleTitle';
@@ -51,10 +47,10 @@ export interface VehicleCardProps {
     viewsCount?: number | null;
     isLiked?: boolean;
     isFavorite?: boolean;
-    status?: string; // PUBLISHED, RESERVED, SOLD, HIDDEN, DRAFT
+    status?: string;
     isFeatured?: boolean;
     isHot?: boolean;
-    badge?: string; // HOT_DEAL, TOP_PRICE, EXCLUSIVE, MINT_CONDITION, FRESH_IMPORT, URGENT
+    badge?: string;
     oldPriceUsd?: number | null;
     discountUntil?: string | null;
     viewersNow?: number | null;
@@ -94,12 +90,11 @@ export function VehicleCard({ car }: VehicleCardProps) {
 
   const compared = isInCompare(car.id);
 
-  // Render marketing badge helper
   const renderBadge = () => {
     if (isSold) {
       return (
-        <span className="bg-rose-600/95 backdrop-blur-md text-white text-[11px] font-black px-2.5 py-1 rounded-lg uppercase tracking-wider shadow-lg shadow-rose-600/40 flex items-center gap-1 border border-rose-400/30">
-          <XCircle className="w-3.5 h-3.5" />
+        <span className="bg-rose-600 text-white text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider flex items-center gap-1">
+          <XCircle className="w-3 h-3" />
           ПРОДАНО
         </span>
       );
@@ -107,8 +102,8 @@ export function VehicleCard({ car }: VehicleCardProps) {
 
     if (isReserved) {
       return (
-        <span className="bg-amber-500/95 backdrop-blur-md text-slate-950 text-[11px] font-black px-2.5 py-1 rounded-lg uppercase tracking-wider shadow-lg shadow-amber-500/40 flex items-center gap-1 border border-amber-300">
-          <Lock className="w-3.5 h-3.5" />
+        <span className="bg-amber-500 text-slate-950 text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider flex items-center gap-1">
+          <Lock className="w-3 h-3" />
           ЗАБРОНЬОВАНО
         </span>
       );
@@ -116,8 +111,8 @@ export function VehicleCard({ car }: VehicleCardProps) {
 
     if (car.badge === 'HOT_DEAL' || car.isHot) {
       return (
-        <span className="bg-gradient-to-r from-rose-600 to-amber-500 text-white text-[10px] font-black px-2.5 py-1 rounded-lg uppercase tracking-wide shadow-md flex items-center gap-1">
-          <Flame className="w-3 h-3 fill-current text-amber-200" />
+        <span className="bg-rose-600 text-white text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider flex items-center gap-1">
+          <Flame className="w-3 h-3 fill-current" />
           ГАРЯЧА ЦІНА
         </span>
       );
@@ -125,7 +120,7 @@ export function VehicleCard({ car }: VehicleCardProps) {
 
     if (car.badge === 'TOP_PRICE') {
       return (
-        <span className="bg-emerald-600 text-white text-[10px] font-black px-2.5 py-1 rounded-lg uppercase tracking-wide shadow-md flex items-center gap-1">
+        <span className="bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider flex items-center gap-1">
           <Zap className="w-3 h-3 fill-current" />
           ТОП ЦІНА
         </span>
@@ -134,8 +129,8 @@ export function VehicleCard({ car }: VehicleCardProps) {
 
     if (car.badge === 'EXCLUSIVE') {
       return (
-        <span className="bg-purple-600 text-white text-[10px] font-black px-2.5 py-1 rounded-lg uppercase tracking-wide shadow-md flex items-center gap-1">
-          <Star className="w-3 h-3 fill-current text-yellow-300" />
+        <span className="bg-slate-900 text-white text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider flex items-center gap-1 border border-white/20">
+          <Star className="w-3 h-3 fill-current text-amber-400" />
           ЕКСКЛЮЗИВ
         </span>
       );
@@ -143,8 +138,7 @@ export function VehicleCard({ car }: VehicleCardProps) {
 
     if (car.badge === 'MINT_CONDITION') {
       return (
-        <span className="bg-blue-600 text-white text-[10px] font-black px-2.5 py-1 rounded-lg uppercase tracking-wide shadow-md flex items-center gap-1">
-          <Sparkles className="w-3 h-3" />
+        <span className="bg-[#246BFD] text-white text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider flex items-center gap-1">
           ІДЕАЛЬНИЙ СТАН
         </span>
       );
@@ -152,15 +146,15 @@ export function VehicleCard({ car }: VehicleCardProps) {
 
     if (car.badge === 'FRESH_IMPORT') {
       return (
-        <span className="bg-cyan-600 text-white text-[10px] font-black px-2.5 py-1 rounded-lg uppercase tracking-wide shadow-md flex items-center gap-1">
-          🚗 СВІЖОПРИГНАНЕ
+        <span className="bg-slate-800 text-white text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider flex items-center gap-1">
+          СВІЖОПРИГНАНЕ
         </span>
       );
     }
 
     if (car.badge === 'URGENT') {
       return (
-        <span className="bg-rose-700 text-white text-[10px] font-black px-2.5 py-1 rounded-lg uppercase tracking-wide shadow-md flex items-center gap-1">
+        <span className="bg-rose-700 text-white text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider flex items-center gap-1">
           <TrendingDown className="w-3 h-3" />
           ТЕРМІНОВО
         </span>
@@ -172,101 +166,96 @@ export function VehicleCard({ car }: VehicleCardProps) {
 
   return (
     <div
-      className={`group bg-white rounded-2xl overflow-hidden border transition-all duration-300 flex flex-col justify-between ${
+      className={`group bg-white rounded-lg overflow-hidden border transition-all duration-200 flex flex-col justify-between ${
         isSold
-          ? 'border-slate-200 opacity-90 shadow-sm'
-          : 'border-slate-200/80 hover:border-[#246BFD]/40 shadow-premium hover:shadow-premium-hover'
+          ? 'border-slate-200 opacity-90'
+          : 'border-slate-200/90 hover:border-slate-400 shadow-premium hover:shadow-premium-hover'
       }`}
     >
-      {/* Top Image & Floating Badges */}
-      <div className="relative aspect-[16/10] overflow-hidden bg-slate-900">
+      {/* Top Image & Badges */}
+      <div className="relative aspect-[16/10] overflow-hidden bg-slate-900 border-b border-slate-100">
         <Link href={`/cars/${car.id}`}>
           <img
             src={mainPhoto}
             alt={displayTitle}
-            className={`w-full h-full object-cover object-center transition-transform duration-500 ${
-              isSold ? 'grayscale-[40%] group-hover:scale-100' : 'group-hover:scale-105'
+            className={`w-full h-full object-cover object-center transition-transform duration-300 ${
+              isSold ? 'grayscale-[40%]' : 'group-hover:scale-[1.02]'
             }`}
             loading="lazy"
           />
         </Link>
 
-        {/* Sold Overlay Ribbon */}
         {isSold && (
-          <div className="absolute inset-0 bg-slate-950/40 backdrop-blur-[1px] flex items-center justify-center pointer-events-none">
-            <span className="border-2 border-rose-500/80 bg-rose-600/90 text-white font-black text-sm tracking-widest px-4 py-1.5 rounded-xl uppercase shadow-2xl transform -rotate-6">
+          <div className="absolute inset-0 bg-slate-950/45 flex items-center justify-center pointer-events-none">
+            <span className="border border-rose-400 bg-rose-600 text-white font-black text-xs tracking-widest px-3.5 py-1 rounded uppercase">
               ПРОДАНО
             </span>
           </div>
         )}
 
-        {/* Floating gradient overlay */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20 pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/15 pointer-events-none" />
 
-        {/* Top Left Badges: Year, Status/Marketing, VIN */}
-        <div className="absolute top-3 left-3 flex flex-wrap items-center gap-1.5 z-10">
+        {/* Top Left Badges */}
+        <div className="absolute top-2.5 left-2.5 flex flex-wrap items-center gap-1 z-10">
           {renderBadge()}
 
-          <span className="bg-[#080D18]/85 backdrop-blur-md text-white text-[11px] font-bold px-2.5 py-1 rounded-lg border border-white/10">
+          <span className="bg-[#080D18]/90 text-white text-[11px] font-bold px-2 py-0.5 rounded border border-white/15 tabular-nums">
             {car.year}
           </span>
 
           {car.vinVerified && (
-            <span className="bg-emerald-600/95 backdrop-blur-md text-white text-[10px] font-bold px-2 py-1 rounded-lg flex items-center gap-1 shadow-sm">
+            <span className="bg-emerald-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded flex items-center gap-1">
               <CheckCircle2 className="w-3 h-3" />
               VIN
             </span>
           )}
         </div>
 
-        {/* Top Right Action Buttons: Compare & Favorite */}
-        <div className="absolute top-3 right-3 flex items-center gap-1.5 z-10">
+        {/* Top Right Action Buttons */}
+        <div className="absolute top-2.5 right-2.5 flex items-center gap-1 z-10">
           <button
             onClick={handleCompareClick}
             title={compared ? 'Видалити з порівняння' : 'Додати до порівняння'}
-            className={`p-2 rounded-xl backdrop-blur-md border transition-all ${
+            className={`p-1.5 rounded border transition-colors ${
               compared
-                ? 'bg-[#246BFD] text-white border-[#246BFD] shadow-md shadow-[#246BFD]/40'
-                : 'bg-[#080D18]/70 hover:bg-[#080D18] text-white border-white/10'
+                ? 'bg-[#246BFD] text-white border-[#246BFD]'
+                : 'bg-[#080D18]/80 hover:bg-[#080D18] text-white border-white/15'
             }`}
           >
-            <Scale className="w-4 h-4" />
+            <Scale className="w-3.5 h-3.5" />
           </button>
 
           <button
             onClick={handleFavoriteClick}
             title={isFavorite ? 'Видалити з обраного' : 'Додати в обране'}
-            className={`p-2 rounded-xl backdrop-blur-md border transition-all ${
+            className={`p-1.5 rounded border transition-colors ${
               isFavorite
-                ? 'bg-rose-500 text-white border-rose-500 shadow-md shadow-rose-500/40'
-                : 'bg-[#080D18]/70 hover:bg-[#080D18] text-white border-white/10'
+                ? 'bg-rose-600 text-white border-rose-600'
+                : 'bg-[#080D18]/80 hover:bg-[#080D18] text-white border-white/15'
             }`}
           >
-            <Heart className={`w-4 h-4 ${isFavorite ? 'fill-current' : ''}`} />
+            <Heart className={`w-3.5 h-3.5 ${isFavorite ? 'fill-current' : ''}`} />
           </button>
         </div>
 
-        {/* Bottom Left on Image: Watermark & Live Viewers */}
-        <div className="absolute bottom-3 left-3 z-10 flex flex-col gap-1.5 items-start">
+        {/* Bottom Left Watermark */}
+        <div className="absolute bottom-2.5 left-2.5 z-10 flex flex-col gap-1 items-start">
           {car.viewersNow ? (
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-bold backdrop-blur-md bg-black/70 border border-white/10 text-white shadow-sm">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-              </span>
+            <div className="flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-bold bg-black/80 border border-white/15 text-white">
+              <span className="inline-flex rounded-full h-1.5 w-1.5 bg-emerald-400"></span>
               <span>{car.viewersNow} дивляться</span>
             </div>
           ) : null}
 
-          <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-[#080D18]/85 backdrop-blur-md border border-white/15 text-white shadow-lg pointer-events-none select-none">
+          <div className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#080D18]/85 border border-white/15 text-white pointer-events-none select-none">
             <Image
               src="/logo.png"
               alt="GotCar"
-              width={13}
-              height={13}
-              className="object-contain filter drop-shadow-[0_1px_4px_rgba(36,107,253,0.5)]"
+              width={12}
+              height={12}
+              className="object-contain"
             />
-            <span className="font-black text-[10px] tracking-wider leading-none">
+            <span className="font-black text-[9px] tracking-wider leading-none">
               GOT<span className="text-[#246BFD]">CAR</span>
             </span>
           </div>
@@ -274,32 +263,30 @@ export function VehicleCard({ car }: VehicleCardProps) {
       </div>
 
       {/* Card Body */}
-      <div className="p-5 flex-1 flex flex-col justify-between">
+      <div className="p-4 flex-1 flex flex-col justify-between">
         <div>
-          {/* Brand & Model Title */}
           <Link href={`/cars/${car.id}`} className="group-hover:text-[#246BFD] transition-colors">
-            <h3 className="font-bold text-slate-900 text-base line-clamp-1 leading-snug">
+            <h3 className="font-bold text-slate-900 text-sm sm:text-base line-clamp-1 leading-snug">
               {displayTitle}
             </h3>
           </Link>
 
-          {/* Pricing & Discount */}
-          <div className="mt-2.5 flex items-baseline gap-2 flex-wrap">
+          {/* Pricing */}
+          <div className="mt-2 flex items-baseline gap-2 flex-wrap tabular-nums">
             <span
-              className={`text-xl font-black font-sans ${
-                isSold ? 'text-slate-500 line-through' : 'text-[#080D18]'
+              className={`text-lg sm:text-xl font-black font-sans ${
+                isSold ? 'text-slate-400 line-through' : 'text-[#080D18]'
               }`}
             >
               ${car.priceUsd ? car.priceUsd.toLocaleString() : 0}
             </span>
 
-            {/* Strikethrough Old Price & Discount Badge */}
             {hasDiscount && !isSold && car.oldPriceUsd && (
               <div className="flex items-center gap-1.5">
                 <span className="text-xs font-semibold text-slate-400 line-through">
                   ${car.oldPriceUsd ? car.oldPriceUsd.toLocaleString() : ''}
                 </span>
-                <span className="bg-rose-100 text-rose-700 text-[10px] font-black px-1.5 py-0.5 rounded-md">
+                <span className="bg-rose-50 border border-rose-200 text-rose-700 text-[10px] font-bold px-1.5 py-0.5 rounded">
                   -{discountPercent}%
                 </span>
               </div>
@@ -310,35 +297,35 @@ export function VehicleCard({ car }: VehicleCardProps) {
             </span>
           </div>
 
-          {/* Specs grid */}
-          <div className="mt-4 grid grid-cols-2 gap-2 text-xs text-slate-600 border-t border-slate-100 pt-3">
+          {/* Technical Specs Grid */}
+          <div className="mt-3.5 grid grid-cols-2 gap-y-2 gap-x-3 text-xs text-slate-700 border-t border-slate-100 pt-3">
             <div className="flex items-center gap-1.5 truncate">
-              <Gauge className="w-3.5 h-3.5 text-[#246BFD] shrink-0" />
-              <span className="truncate">
+              <Gauge className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <span className="truncate font-medium">
                 {car.mileage ? (car.mileage >= 1000 ? `${Math.round(car.mileage / 1000)} тис. км` : `${car.mileage} км`) : '0 км'}
               </span>
             </div>
             <div className="flex items-center gap-1.5 truncate">
-              <Fuel className="w-3.5 h-3.5 text-[#246BFD] shrink-0" />
-              <span className="truncate">
+              <Fuel className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <span className="truncate font-medium">
                 {car.engineVolume} {car.fuelType}
               </span>
             </div>
             <div className="flex items-center gap-1.5 truncate">
-              <Cog className="w-3.5 h-3.5 text-[#246BFD] shrink-0" />
-              <span className="truncate">
+              <Cog className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <span className="truncate font-medium">
                 {car.gearbox}, {car.driveType}
               </span>
             </div>
             <div className="flex items-center gap-1.5 truncate">
-              <MapPin className="w-3.5 h-3.5 text-[#246BFD] shrink-0" />
-              <span className="truncate">{car.city}</span>
+              <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <span className="truncate font-medium">{car.city}</span>
             </div>
           </div>
         </div>
 
-        {/* Card Footer: Status Label & Detail Link */}
-        <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between">
+        {/* Card Footer */}
+        <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
           <div>
             {isSold ? (
               <span className="text-[11px] font-bold text-rose-600 flex items-center gap-1">
@@ -356,20 +343,20 @@ export function VehicleCard({ car }: VehicleCardProps) {
                 Вигода -${discountUsd.toLocaleString()}
               </span>
             ) : (
-              <span className="text-[11px] font-medium text-slate-400">GotCar Verified</span>
+              <span className="text-[11px] font-semibold text-slate-500">Перевірено GotCar</span>
             )}
           </div>
 
           <Link
             href={`/cars/${car.id}`}
-            className={`flex items-center gap-1.5 text-xs font-bold py-1.5 px-3 rounded-xl transition-all ${
+            className={`flex items-center gap-1 text-xs font-bold py-1.5 px-3 rounded border transition-colors ${
               isSold
-                ? 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                : 'bg-blue-50 hover:bg-blue-100 text-[#246BFD]'
+                ? 'bg-slate-100 border-slate-200 text-slate-600 hover:bg-slate-200'
+                : 'bg-slate-900 hover:bg-[#246BFD] border-slate-900 hover:border-[#246BFD] text-white'
             }`}
           >
             <span>{isSold ? 'В архіві' : 'Детальніше'}</span>
-            <Eye className="w-3.5 h-3.5" />
+            <ArrowUpRight className="w-3.5 h-3.5" />
           </Link>
         </div>
       </div>

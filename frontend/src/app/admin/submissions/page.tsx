@@ -1720,8 +1720,15 @@ function AdminSubmissionsContent() {
                       <strong className="text-white font-mono">{selectedSubDetails.mileage?.toLocaleString()} км</strong>
                     </div>
                     <div>
-                      <span className="text-[#8491A5] block text-[10px]">Орієнтовна ціна:</span>
-                      <strong className="text-emerald-400 font-mono font-bold">${selectedSubDetails.price?.toLocaleString()} USD</strong>
+                      <span className="text-[#8491A5] block text-[10px]">Ціна з націнкою GotCar:</span>
+                      <strong className="text-emerald-400 font-mono font-bold">
+                        ${selectedSubDetails.price?.toLocaleString()} USD
+                      </strong>
+                      {selectedSubDetails.parsedSpecs?.markupUsd > 0 && (
+                        <span className="block text-[10px] text-amber-400 font-mono mt-0.5">
+                          (Клієнт: ${Number(selectedSubDetails.parsedSpecs.sellerPrice || 0).toLocaleString()} + націнка ${Number(selectedSubDetails.parsedSpecs.markupUsd).toLocaleString()})
+                        </span>
+                      )}
                     </div>
                     <div>
                       <span className="text-[#8491A5] block text-[10px]">Місто:</span>

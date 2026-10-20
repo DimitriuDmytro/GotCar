@@ -96,7 +96,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 GOT<span className="text-[#246BFD]">CAR</span>
               </span>
             </Link>
-            <span className="text-[10px] bg-red-500/20 text-red-400 font-bold px-2 py-0.5 rounded-full border border-red-500/30">
+            <span className="text-[10px] bg-red-500/20 text-red-400 font-bold px-2 py-0.5 rounded border border-red-500/30">
               ADMIN
             </span>
           </div>
@@ -110,9 +110,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
+                  className={`flex items-center gap-3 px-3.5 py-2.5 rounded-md text-xs font-semibold transition-colors ${
                     isActive
-                      ? 'bg-[#246BFD] text-white shadow-md shadow-[#246BFD]/30'
+                      ? 'bg-[#246BFD] text-white'
                       : 'text-[#8491A5] hover:text-white hover:bg-white/5'
                   }`}
                 >

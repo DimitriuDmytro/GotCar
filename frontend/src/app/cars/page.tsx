@@ -222,9 +222,27 @@ function CarsContent() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-5 rounded-3xl border border-slate-200/80 shadow-sm">
         <div>
           <h1 className="text-2xl font-black text-[#080D18]">Каталог перевірених автомобілів</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Знайдено <span className="font-bold text-[#246BFD]">{pagination.total}</span> пропозицій
-          </p>
+          <div className="flex flex-wrap items-center gap-2 mt-0.5">
+            <p className="text-xs text-slate-500">
+              Знайдено <span className="font-bold text-[#246BFD]">{pagination.total}</span> пропозицій
+            </p>
+            {currentSearch && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-blue-50 border border-blue-200 text-[#246BFD] text-xs font-bold">
+                <span>Пошук: «{currentSearch}»</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch('');
+                    applyFilters(1, { search: '' });
+                  }}
+                  className="hover:text-slate-900"
+                  title="Очистити пошук"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="flex items-center gap-2.5">
@@ -324,15 +342,41 @@ function CarsContent() {
           {/* Quick Keyword Search */}
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1.5">Ключові слова</label>
-            <div className="relative">
+            <div className="relative flex items-center">
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="VIN, місто, модель..."
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 pl-9 text-xs font-medium text-slate-800 focus:outline-none focus:border-[#246BFD]"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    applyFilters(1, { search });
+                  }
+                }}
+                placeholder="VIN, місто, марка, модель..."
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 pl-9 pr-7 text-xs font-medium text-slate-800 focus:outline-none focus:border-[#246BFD]"
               />
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+              <button
+                type="button"
+                onClick={() => applyFilters(1, { search })}
+                className="absolute left-3 top-2.5 text-slate-400 hover:text-[#246BFD]"
+                title="Шукати"
+              >
+                <Search className="w-3.5 h-3.5" />
+              </button>
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch('');
+                    applyFilters(1, { search: '' });
+                  }}
+                  className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-700"
+                  title="Очистити"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
           </div>
 

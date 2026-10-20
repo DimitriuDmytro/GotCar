@@ -31,6 +31,46 @@ export async function POST(req: NextRequest) {
     const now = new Date().toISOString();
     const supabase = getSupabaseAdmin();
 
+    // Load automatic markup settings from SiteSettings (id = 'markup_config')
+    let autoMarkupEnabled = true;
+    let markupUsd = 100;
+    try {
+      const { data: markupRow } = await supabase
+        .from('SiteSettings')
+        .select('*')
+        .eq('id', 'markup_config')
+        .maybeSingle();
+
+      if (markupRow) {
+        autoMarkupEnabled = Boolean(markupRow.showViewsToPublic);
+        if (markupRow.usdToUahRate !== undefined && markupRow.usdToUahRate !== null) {
+          markupUsd = Math.max(0, Number(markupRow.usdToUahRate));
+        }
+      }
+    } catch {
+      // Fallback to default +$100
+    }
+
+    const sellerPrice = Number(body.price || body.priceUsd) || 0;
+    const appliedMarkupUsd = autoMarkupEnabled && sellerPrice > 0 ? markupUsd : 0;
+    const finalPrice = sellerPrice + appliedMarkupUsd;
+
+    let rawSpecs: any = {};
+    if (body.specs) {
+      if (typeof body.specs === 'string') {
+        try {
+          rawSpecs = JSON.parse(body.specs);
+        } catch {
+          rawSpecs = {};
+        }
+      } else if (typeof body.specs === 'object') {
+        rawSpecs = { ...body.specs };
+      }
+    }
+    rawSpecs.sellerPrice = sellerPrice;
+    rawSpecs.markupUsd = appliedMarkupUsd;
+    rawSpecs.priceWithMarkup = finalPrice;
+
     const { data, error } = await supabase.from('VehicleSubmissionRequest').insert({
       id,
       userId,
@@ -41,7 +81,7 @@ export async function POST(req: NextRequest) {
       model: String(model).trim(),
       year,
       mileage: Number(body.mileage) || 0,
-      price: Number(body.price || body.priceUsd) || 0,
+      price: finalPrice,
       city: String(body.sellerCity || body.city || 'Київ').trim(),
       vin: String(body.vin || '').trim().toUpperCase(),
       vinVerified: Boolean(body.vinVerified),
@@ -49,7 +89,7 @@ export async function POST(req: NextRequest) {
       description: body.description || null,
       photos: body.photos ? (typeof body.photos === 'string' ? body.photos : JSON.stringify(body.photos)) : null,
       status: 'NEW',
-      specs: body.specs ? (typeof body.specs === 'string' ? body.specs : JSON.stringify(body.specs)) : null,
+      specs: JSON.stringify(rawSpecs),
       features: body.features ? (typeof body.features === 'string' ? body.features : JSON.stringify(body.features)) : null,
       createdAt: now,
       updatedAt: now,
@@ -129,4 +169,3 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ success: false, message: error.message }, { status: 500 });
   }
 }
-
