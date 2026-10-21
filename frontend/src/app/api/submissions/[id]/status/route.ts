@@ -12,7 +12,8 @@ export async function PATCH(
     const body = await req.json();
     const { status, adminNotes } = body;
 
-    const updateData: any = { updatedAt: new Date().toISOString() };
+    const now = new Date().toISOString();
+    const updateData: any = { updatedAt: now };
     if (status) updateData.status = status;
     if (adminNotes !== undefined) updateData.adminNotes = adminNotes;
 
@@ -24,6 +25,63 @@ export async function PATCH(
       .single();
 
     if (error) throw error;
+
+    // Synchronize the linked Listing status when submission status changes
+    if (status && data) {
+      let targetListingId: string | null = data.createdListingId || null;
+
+      if (!targetListingId && data.vin && String(data.vin).trim() !== '' && data.vin !== 'UNKNOWN') {
+        const { data: vinListing } = await supabase
+          .from('Listing')
+          .select('id')
+          .eq('vin', String(data.vin).trim().toUpperCase())
+          .maybeSingle();
+        if (vinListing?.id) {
+          targetListingId = vinListing.id;
+        }
+      }
+
+      if (!targetListingId && data.brand && data.model && data.year) {
+        const { data: fallbackListing } = await supabase
+          .from('Listing')
+          .select('id')
+          .eq('year', Number(data.year))
+          .ilike('title', `%${String(data.model).trim()}%`)
+          .order('createdAt', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (fallbackListing?.id) {
+          targetListingId = fallbackListing.id;
+        }
+      }
+
+      if (targetListingId) {
+        // Save createdListingId on submission if it was missing
+        if (!data.createdListingId) {
+          await supabase
+            .from('VehicleSubmissionRequest')
+            .update({ createdListingId: targetListingId })
+            .eq('id', data.id);
+          data.createdListingId = targetListingId;
+        }
+
+        let newListingStatus: string | null = null;
+        if (status === 'CLOSED' || status === 'SOLD') {
+          newListingStatus = 'SOLD';
+        } else if (status === 'PUBLISHED') {
+          newListingStatus = 'PUBLISHED';
+        } else if (status === 'REJECTED') {
+          newListingStatus = 'HIDDEN';
+        }
+
+        if (newListingStatus) {
+          await supabase
+            .from('Listing')
+            .update({ status: newListingStatus, updatedAt: now })
+            .eq('id', targetListingId);
+        }
+      }
+    }
 
     return NextResponse.json({ success: true, submission: data });
   } catch (error: any) {

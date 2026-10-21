@@ -829,6 +829,15 @@ function AdminSubmissionsContent() {
                                       +{photos.length - 1} фото
                                     </span>
                                   )}
+                                  {(sub.status === 'CLOSED' || sub.status === 'SOLD') && (
+                                    <div className="absolute inset-0 bg-red-950/35 flex items-center justify-center pointer-events-none overflow-hidden">
+                                      <div className="w-[120%] bg-red-600/95 border-y border-white/75 py-1.5 flex items-center justify-center shadow-lg transform -rotate-6">
+                                        <span className="text-white font-black italic text-sm tracking-[0.2em] uppercase">
+                                          ПРОДАНО
+                                        </span>
+                                      </div>
+                                    </div>
+                                  )}
                                 </div>
                               ) : (
                                 <div className="aspect-[16/9] rounded-2xl bg-[#080D18] border border-dashed border-white/10 mb-3 flex items-center justify-center text-[#8491A5] text-xs">
@@ -1105,6 +1114,13 @@ function AdminSubmissionsContent() {
                                       ${sub.price?.toLocaleString()}
                                     </span>
                                   </div>
+                                  {(sub.status === 'CLOSED' || sub.status === 'SOLD') && (
+                                    <div className="mt-1">
+                                      <span className="inline-block bg-red-600 text-white font-black italic text-[9px] tracking-widest uppercase px-2 py-0.5 rounded border border-white/25 shadow-sm">
+                                        ПРОДАНО
+                                      </span>
+                                    </div>
+                                  )}
 
                                   <div className="flex items-center gap-1.5 text-[10px] text-[#8491A5] mt-0.5">
                                     <span className="font-semibold text-slate-300">{sub.year} р.</span>

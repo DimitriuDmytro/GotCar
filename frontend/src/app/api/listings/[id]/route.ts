@@ -378,13 +378,29 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 
     const realListingId = listing.id;
 
-    // Sync vinVerified with linked submission request if present
-    if ('vinVerified' in sanitizedData) {
+    // Sync vinVerified and status with linked submission request if present
+    if ('vinVerified' in sanitizedData || 'status' in sanitizedData) {
       try {
-        await supabase
-          .from('VehicleSubmissionRequest')
-          .update({ vinVerified: sanitizedData.vinVerified })
-          .or(`createdListingId.eq.${realListingId},vin.eq.${listing.vin}`);
+        const subUpdate: Record<string, any> = {};
+        if ('vinVerified' in sanitizedData) {
+          subUpdate.vinVerified = sanitizedData.vinVerified;
+        }
+        if ('status' in sanitizedData) {
+          if (sanitizedData.status === 'SOLD') {
+            subUpdate.status = 'CLOSED';
+          } else if (sanitizedData.status === 'PUBLISHED') {
+            subUpdate.status = 'PUBLISHED';
+          } else if (sanitizedData.status === 'HIDDEN') {
+            subUpdate.status = 'REJECTED';
+          }
+        }
+        if (Object.keys(subUpdate).length > 0) {
+          subUpdate.updatedAt = new Date().toISOString();
+          await supabase
+            .from('VehicleSubmissionRequest')
+            .update(subUpdate)
+            .or(`createdListingId.eq.${realListingId}${listing.vin && listing.vin !== 'UNKNOWN' ? `,vin.eq.${listing.vin}` : ''}`);
+        }
       } catch {}
     }
 

@@ -49,8 +49,8 @@ export async function GET(req: NextRequest) {
     } else if (status === 'ALL') {
       query = query.not('status', 'in', '("DRAFT","HIDDEN")');
     } else if (!status) {
-      // Default view in public catalog: in-stock and published cars
-      query = query.in('status', ['PUBLISHED', 'AVAILABLE', 'RESERVED']);
+      // Default view in public catalog: in-stock, reserved, and sold cars
+      query = query.in('status', ['PUBLISHED', 'AVAILABLE', 'RESERVED', 'SOLD']);
     }
 
     // Resolve Brand filter (can be slug like 'bmw', name like 'BMW', or ID like 'brand_bmw')

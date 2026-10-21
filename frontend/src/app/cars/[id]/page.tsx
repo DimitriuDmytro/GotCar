@@ -650,8 +650,7 @@ export default function CarDetailPage() {
               {renderMarketingBadge()}
 
               {isSold && (
-                <span className="bg-rose-600 text-white text-xs font-black px-3 py-1 rounded-lg uppercase tracking-wider flex items-center gap-1 shadow-sm">
-                  <XCircle className="w-3.5 h-3.5" />
+                <span className="bg-red-600 text-white text-xs font-black italic px-3.5 py-1 rounded uppercase tracking-widest border border-white/30 shadow-md">
                   ПРОДАНО
                 </span>
               )}
@@ -756,9 +755,11 @@ export default function CarDetailPage() {
 
               {/* Sold Big Watermark Overlay */}
               {isSold && (
-                <div className="absolute inset-0 bg-black/40 flex items-center justify-center pointer-events-none">
-                  <div className="border-4 border-rose-500 bg-rose-600/90 text-white font-black text-2xl tracking-widest px-8 py-3 rounded-2xl uppercase shadow-2xl transform -rotate-6">
-                    ПРОДАНО
+                <div className="absolute inset-0 bg-red-950/35 flex items-center justify-center pointer-events-none z-20 overflow-hidden">
+                  <div className="w-[120%] bg-red-600/95 border-y-2 border-white/80 py-4 flex items-center justify-center shadow-[0_8px_35px_rgba(220,38,38,0.8)] transform -rotate-6">
+                    <span className="text-white font-black italic text-3xl sm:text-5xl tracking-[0.22em] uppercase drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)]">
+                      ПРОДАНО
+                    </span>
                   </div>
                 </div>
               )}

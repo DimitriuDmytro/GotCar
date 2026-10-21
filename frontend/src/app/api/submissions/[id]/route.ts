@@ -55,7 +55,6 @@ export async function GET(
   }
 }
 
-
 export async function PATCH(
   req: NextRequest,
   { params }: { params: { id: string } }
@@ -72,6 +71,26 @@ export async function PATCH(
       .single();
 
     if (updateError) throw updateError;
+
+    // If status was updated, sync linked Listing status
+    if (body.status && updatedSub) {
+      const targetId = updatedSub.createdListingId || null;
+      let newListingStatus: string | null = null;
+      if (body.status === 'CLOSED' || body.status === 'SOLD') {
+        newListingStatus = 'SOLD';
+      } else if (body.status === 'PUBLISHED') {
+        newListingStatus = 'PUBLISHED';
+      } else if (body.status === 'REJECTED') {
+        newListingStatus = 'HIDDEN';
+      }
+
+      if (targetId && newListingStatus) {
+        await supabase
+          .from('Listing')
+          .update({ status: newListingStatus, updatedAt: new Date().toISOString() })
+          .eq('id', targetId);
+      }
+    }
 
     // If photos were updated and the submission already has an active listing, sync photos to ListingPhoto!
     if (body.photos && updatedSub?.createdListingId) {
@@ -123,4 +142,3 @@ export async function DELETE(
     return NextResponse.json({ success: false, message: error.message }, { status: 500 });
   }
 }
-
