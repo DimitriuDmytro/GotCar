@@ -53,8 +53,8 @@ export function Watermark({
           <div className="flex items-center gap-3 opacity-[0.16] transform -rotate-12 select-none">
             <div className="relative w-16 h-16 sm:w-24 sm:h-24">
               <Image
-                src="/logo.png"
-                alt="GotCar Watermark"
+                src="/logo-icon.svg"
+                alt="GotCar"
                 width={96}
                 height={96}
                 unoptimized
@@ -74,7 +74,7 @@ export function Watermark({
       >
         <div className="relative shrink-0 flex items-center justify-center">
           <Image
-            src="/logo.png"
+            src="/logo-icon.svg"
             alt="GotCar"
             width={sizeStyles.logo}
             height={sizeStyles.logo}

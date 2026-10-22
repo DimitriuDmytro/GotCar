@@ -83,15 +83,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           {/* Logo & Badge */}
           <div className="flex items-center justify-between pb-4 border-b border-white/10">
             <Link href="/" className="flex items-center gap-2.5 group">
-              <div className="relative w-8 h-8 rounded-full overflow-hidden border border-white/20 shrink-0 bg-white p-0.5">
-                <Image
-                  src="/logo.jpg"
-                  alt="GotCar Logo"
-                  width={32}
-                  height={32}
-                  className="w-full h-full object-cover rounded-full"
-                />
-              </div>
+              <img
+                src="/logo-icon.svg"
+                alt="GotCar"
+                className="h-8 w-auto shrink-0 object-contain"
+              />
               <span className="font-extrabold text-xl tracking-wider text-white">
                 GOT<span className="text-[#246BFD]">CAR</span>
               </span>

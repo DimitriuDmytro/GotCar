@@ -60,9 +60,9 @@ export const metadata: Metadata = {
       'Сучасна автомобільна онлайн-платформа України. Ми перевіряємо, фотографуємо та супроводжуємо кожен автомобіль від першого огляду до передачі ключів.',
     images: [
       {
-        url: '/logo.png',
-        width: 1200,
-        height: 630,
+        url: '/icon-512.png',
+        width: 512,
+        height: 512,
         alt: 'GotCar — Преміальна автомобільна онлайн-платформа України',
       },
     ],
@@ -72,7 +72,7 @@ export const metadata: Metadata = {
     title: 'GotCar — Преміальна автомобільна онлайн-платформа України',
     description:
       'Купівля, продаж та перевірка перевірених автомобілів в Україні. 100% перевірка історії за VIN та юридичний супровід.',
-    images: ['/logo.png'],
+    images: ['/icon-512.png'],
   },
   robots: {
     index: true,
@@ -85,10 +85,14 @@ export const metadata: Metadata = {
       'max-snippet': -1,
     },
   },
+  manifest: '/site.webmanifest',
   icons: {
-    icon: '/logo.png',
-    shortcut: '/logo.png',
-    apple: '/logo.png',
+    icon: [
+      { url: '/favicon.ico?v=2', sizes: '48x48' },
+      { url: '/favicon.svg?v=2', type: 'image/svg+xml' },
+    ],
+    shortcut: '/favicon.ico?v=2',
+    apple: '/apple-touch-icon.png?v=2',
   },
 };
 
@@ -99,8 +103,8 @@ const autoDealerSchema = {
   name: 'GotCar',
   alternateName: 'Автохаб GotCar',
   url: SITE_URL,
-  logo: `${SITE_URL}/logo.png`,
-  image: `${SITE_URL}/logo.png`,
+  logo: `${SITE_URL}/logo-icon.svg`,
+  image: `${SITE_URL}/icon-512.png`,
   description:
     'Преміальна автомобільна онлайн-платформа України. Продаж та підбір перевірених автомобілів з повною історією.',
   telephone: '+380994914288',
@@ -163,6 +167,10 @@ export default function RootLayout({
   return (
     <html lang="uk" className={inter.variable}>
       <head>
+        <link rel="icon" href="/favicon.ico?v=2" sizes="48x48" />
+        <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" />
+        <link rel="manifest" href="/site.webmanifest" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(autoDealerSchema) }}

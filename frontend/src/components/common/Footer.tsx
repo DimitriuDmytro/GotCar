@@ -35,16 +35,11 @@ export function Footer() {
           {/* Brand Info */}
           <div className="lg:col-span-2 space-y-4">
             <Link href="/" className="flex items-center gap-3.5 group">
-              <div className="relative w-12 h-12 shrink-0 group-hover:scale-105 transition-transform duration-200">
-                <Image
-                  src="/logo.png"
-                  alt="GotCar Logo"
-                  width={48}
-                  height={48}
-                  unoptimized
-                  className="w-full h-full object-contain filter drop-shadow-[0_2px_10px_rgba(36,107,253,0.3)]"
-                />
-              </div>
+              <img
+                src="/logo-icon.svg"
+                alt="GotCar"
+                className="h-11 w-auto shrink-0 object-contain group-hover:scale-105 transition-transform duration-200"
+              />
               <span className="font-black text-2xl tracking-widest text-white">
                 GOT<span className="text-[#246BFD]">CAR</span>
               </span>

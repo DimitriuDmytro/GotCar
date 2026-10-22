@@ -1,0 +1,21 @@
+{
+  "name": "GotCar — Automotive Hub",
+  "short_name": "GotCar",
+  "description": "Преміальна автомобільна онлайн-платформа України",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#080D18",
+  "theme_color": "#0A69FB",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

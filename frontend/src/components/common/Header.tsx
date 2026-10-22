@@ -173,17 +173,11 @@ export function Header() {
         <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-3">
           {/* LOGO */}
           <Link href="/" className="flex items-center gap-2.5 sm:gap-3 group focus:outline-none shrink-0">
-            <div className="relative w-9 h-9 sm:w-11 sm:h-11 shrink-0">
-              <Image
-                src="/logo.png"
-                alt="GotCar Logo"
-                width={44}
-                height={44}
-                unoptimized
-                className="w-full h-full object-contain"
-                priority
-              />
-            </div>
+            <img
+              src="/logo-icon.svg"
+              alt="GotCar"
+              className="h-9 sm:h-10 w-auto shrink-0 object-contain"
+            />
             <div className="flex flex-col">
               <span className="font-black text-xl sm:text-2xl tracking-wider text-white leading-tight font-sans">
                 GOT<span className="text-[#246BFD]">CAR</span>
@@ -553,14 +547,16 @@ export function Header() {
 
           <div className="relative z-10 w-full max-w-[330px] ml-auto h-full bg-[#080D18] border-l border-white/10 flex flex-col p-5 shadow-2xl overflow-y-auto">
             <div className="flex items-center justify-between pb-4 border-b border-white/10">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 relative">
-                  <Image src="/logo.png" alt="Logo" width={32} height={32} unoptimized className="object-contain" />
-                </div>
+              <Link
+                href="/"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="flex items-center gap-2.5"
+              >
+                <img src="/logo-icon.svg" alt="GotCar" className="h-8 w-auto shrink-0 object-contain" />
                 <span className="font-black text-lg tracking-wider text-white">
                   GOT<span className="text-[#246BFD]">CAR</span>
                 </span>
-              </div>
+              </Link>
               <button
                 onClick={() => setIsMobileMenuOpen(false)}
                 className="p-2 text-[#8491A5] hover:text-white rounded-md bg-white/5"

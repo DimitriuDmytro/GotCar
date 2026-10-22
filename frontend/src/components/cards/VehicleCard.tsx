@@ -249,12 +249,10 @@ export function VehicleCard({ car }: VehicleCardProps) {
           ) : null}
 
           <div className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#080D18]/85 border border-white/15 text-white pointer-events-none select-none">
-            <Image
-              src="/logo.png"
+            <img
+              src="/logo-icon.svg"
               alt="GotCar"
-              width={12}
-              height={12}
-              className="object-contain"
+              className="h-3 w-auto object-contain"
             />
             <span className="font-black text-[9px] tracking-wider leading-none">
               GOT<span className="text-[#246BFD]">CAR</span>

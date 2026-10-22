@@ -155,16 +155,11 @@ export function AuthModal() {
         {/* Modal Header */}
         <div className="text-center mb-6">
           <div className="inline-flex items-center gap-2.5 mb-2">
-            <div className="relative w-9 h-9 rounded-full overflow-hidden border border-white/20 shrink-0 bg-white p-0.5 shadow-md shadow-[#246BFD]/30">
-              <Image
-                src="/logo.png"
-                alt="GotCar Logo"
-                width={36}
-                height={36}
-                unoptimized
-                className="w-full h-full object-cover rounded-full"
-              />
-            </div>
+            <img
+              src="/logo-icon.svg"
+              alt="GotCar"
+              className="h-9 w-auto shrink-0 object-contain"
+            />
             <span className="font-extrabold text-2xl tracking-wider font-sans">
               GOT<span className="text-[#246BFD]">CAR</span>
             </span>
