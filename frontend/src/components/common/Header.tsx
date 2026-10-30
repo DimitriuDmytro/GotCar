@@ -172,26 +172,26 @@ export function Header() {
   return (
     <>
       <header className="sticky top-0 z-40 bg-[#080D18] border-b border-white/10 text-white">
-        <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-3">
+        <div className="max-w-7xl mx-auto px-3.5 sm:px-5 lg:px-6 h-16 sm:h-[72px] flex items-center justify-between gap-2 xl:gap-3">
           {/* LOGO */}
-          <Link href="/" className="flex items-center gap-2.5 sm:gap-3 group focus:outline-none shrink-0">
+          <Link href="/" className="flex items-center gap-2 sm:gap-2.5 group focus:outline-none shrink-0">
             <img
               src="/logo-icon.svg"
               alt="GotCar"
               className="h-9 sm:h-10 w-auto shrink-0 object-contain"
             />
             <div className="flex flex-col">
-              <span className="font-black text-xl sm:text-2xl tracking-wider text-white leading-tight font-sans">
+              <span className="font-black text-xl sm:text-[22px] tracking-wider text-white leading-tight font-sans whitespace-nowrap">
                 GOT<span className="text-[#246BFD]">CAR</span>
               </span>
-              <span className="text-[9px] text-[#8491A5] uppercase tracking-widest font-semibold hidden sm:block">
+              <span className="text-[9px] text-[#8491A5] uppercase tracking-widest font-semibold hidden sm:block whitespace-nowrap">
                 Automotive Hub
               </span>
             </div>
           </Link>
 
           {/* INTERACTIVE SEARCH MENU (Desktop & Tablet) */}
-          <div ref={searchContainerRef} className="relative flex-1 max-w-xs xl:max-w-sm hidden md:block min-w-[200px]">
+          <div ref={searchContainerRef} className="relative hidden md:block w-44 lg:w-44 xl:w-56 2xl:w-64 shrink-0">
             <form onSubmit={handleSearchSubmit} className="relative flex items-center">
               <input
                 ref={searchInputRef}
@@ -202,8 +202,8 @@ export function Header() {
                   setSearchQuery(e.target.value);
                   setIsSearchOpen(true);
                 }}
-                placeholder="Пошук: марка, модель, місто, VIN..."
-                className="w-full bg-[#151E2E] text-white placeholder-[#8491A5] text-xs sm:text-sm rounded-md pl-9 pr-8 py-2 border border-white/15 focus:outline-none focus:border-[#246BFD] transition-colors"
+                placeholder="Пошук: марка, модель..."
+                className="w-full bg-[#151E2E] text-white placeholder-[#8491A5] text-xs xl:text-[13px] rounded-md pl-8 pr-7 py-2 border border-white/15 focus:outline-none focus:border-[#246BFD] transition-colors"
               />
               <button
                 type="submit"
@@ -390,7 +390,7 @@ export function Header() {
           </div>
 
           {/* NAVIGATION LINKS (Desktop) */}
-          <nav className="hidden lg:flex items-center gap-1">
+          <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1 shrink-0">
             {navLinks.map((link) => {
               const Icon = link.icon;
               const isActive = pathname === link.href;
@@ -398,16 +398,16 @@ export function Header() {
                 <Link
                   key={link.href}
                   href={link.href}
-                  className={`relative flex items-center gap-1.5 px-2.5 py-2 rounded-md text-xs xl:text-sm font-semibold transition-colors ${
+                  className={`relative flex items-center gap-1.5 px-2 xl:px-2.5 py-2 rounded-md text-xs xl:text-[13px] font-semibold whitespace-nowrap shrink-0 transition-colors ${
                     isActive
                       ? 'text-white bg-white/10'
                       : 'text-[#8491A5] hover:text-white hover:bg-white/5'
                   }`}
                 >
-                  <Icon className={`w-4 h-4 ${isActive ? 'text-[#246BFD]' : 'text-[#8491A5]'}`} />
+                  <Icon className={`w-3.5 h-3.5 xl:w-4 xl:h-4 shrink-0 ${isActive ? 'text-[#246BFD]' : 'text-[#8491A5]'}`} />
                   <span>{link.label}</span>
                   {link.badge ? (
-                    <span className="bg-[#246BFD] text-white text-[10px] font-bold px-1.5 py-0.5 rounded min-w-4 text-center">
+                    <span className="bg-[#246BFD] text-white text-[10px] font-bold px-1.5 py-0.5 rounded min-w-4 text-center shrink-0">
                       {link.badge}
                     </span>
                   ) : null}
@@ -417,7 +417,7 @@ export function Header() {
           </nav>
 
           {/* RIGHT ACTIONS */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             {/* Mobile Quick Search Button */}
             <button
               type="button"
@@ -431,9 +431,9 @@ export function Header() {
             {/* SPECIAL BUTTON: "ПРОДАТИ АВТО" -> /sell */}
             <Link
               href="/sell"
-              className="flex items-center gap-1.5 bg-[#246BFD] hover:bg-[#1D58D8] text-white text-xs sm:text-sm font-bold px-3 sm:px-4 py-2 rounded-md transition-colors shrink-0"
+              className="flex items-center gap-1.5 bg-[#246BFD] hover:bg-[#1D58D8] text-white text-xs xl:text-[13px] font-bold px-3 xl:px-3.5 py-2 rounded-md transition-colors whitespace-nowrap shrink-0"
             >
-              <Tag className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <Tag className="w-3.5 h-3.5 shrink-0" />
               <span className="hidden sm:inline">Продати авто</span>
               <span className="sm:hidden font-bold">Продати</span>
             </Link>
