@@ -88,6 +88,72 @@ export default function CarDetailPage() {
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [lightboxZoom, setLightboxZoom] = useState(1);
+  const [touchStartX, setTouchStartX] = useState<number | null>(null);
+
+  const rawPhotosCount = car?.photos?.length || 1;
+
+  const goPrevPhoto = React.useCallback(() => {
+    setActivePhotoIdx((prev) => (prev > 0 ? prev - 1 : Math.max(0, rawPhotosCount - 1)));
+    setLightboxZoom(1);
+  }, [rawPhotosCount]);
+
+  const goNextPhoto = React.useCallback(() => {
+    setActivePhotoIdx((prev) => (prev < rawPhotosCount - 1 ? prev + 1 : 0));
+    setLightboxZoom(1);
+  }, [rawPhotosCount]);
+
+  // Keyboard navigation (ArrowLeft / ArrowRight / Escape) & body scroll lock in fullscreen
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        goPrevPhoto();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        goNextPhoto();
+      } else if (e.key === 'Escape' && isFullscreen) {
+        e.preventDefault();
+        setIsFullscreen(false);
+        setLightboxZoom(1);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [goPrevPhoto, goNextPhoto, isFullscreen]);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    if (isFullscreen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [isFullscreen]);
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    if (lightboxZoom > 1) return;
+    setTouchStartX(e.touches[0].clientX);
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (touchStartX === null || lightboxZoom > 1) return;
+    const diffX = e.changedTouches[0].clientX - touchStartX;
+    if (Math.abs(diffX) > 40) {
+      if (diffX < 0) {
+        goNextPhoto();
+      } else {
+        goPrevPhoto();
+      }
+    }
+    setTouchStartX(null);
+  };
 
   const isFavorite = id ? checkFavorite(car?.id || id) : false;
 
@@ -740,7 +806,11 @@ export default function CarDetailPage() {
 
           {/* Photo Gallery with Lightbox */}
           <div className="bg-white p-4 rounded-3xl border border-slate-200/80 shadow-premium space-y-3">
-            <div className="relative aspect-[16/10] rounded-2xl overflow-hidden bg-slate-950 group">
+            <div
+              className="relative aspect-[16/10] rounded-2xl overflow-hidden bg-slate-950 group select-none"
+              onTouchStart={handleTouchStart}
+              onTouchEnd={handleTouchEnd}
+            >
               <img
                 src={currentPhoto}
                 alt={formatVehicleTitle(car)}
@@ -749,6 +819,11 @@ export default function CarDetailPage() {
                 }`}
                 onClick={() => setIsFullscreen(true)}
               />
+
+              {/* Photo Counter Badge (Top-Left) */}
+              <div className="absolute left-3 top-3 z-20 px-3 py-1.5 rounded-xl bg-[#080D18]/80 backdrop-blur-md border border-white/15 text-white text-xs font-bold tabular-nums pointer-events-none">
+                Фото {activePhotoIdx + 1} з {photos.length}
+              </div>
 
               {/* GotCar Watermark */}
               <Watermark size="md" position="bottom-left" showCenterWatermark={true} />
@@ -768,45 +843,87 @@ export default function CarDetailPage() {
               {photos.length > 1 && (
                 <>
                   <button
-                    onClick={() => setActivePhotoIdx((prev) => (prev > 0 ? prev - 1 : photos.length - 1))}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/60 hover:bg-black/90 text-white flex items-center justify-center backdrop-blur-sm transition-all"
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      goPrevPhoto();
+                    }}
+                    title="Попереднє фото"
+                    aria-label="Попереднє фото"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 z-30 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#080D18]/80 hover:bg-[#246BFD] border border-white/25 text-white flex items-center justify-center shadow-xl backdrop-blur-md transition-all active:scale-95"
                   >
-                    <ChevronLeft className="w-5 h-5" />
+                    <ChevronLeft className="w-6 h-6" />
                   </button>
                   <button
-                    onClick={() => setActivePhotoIdx((prev) => (prev < photos.length - 1 ? prev + 1 : 0))}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/60 hover:bg-black/90 text-white flex items-center justify-center backdrop-blur-sm transition-all"
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      goNextPhoto();
+                    }}
+                    title="Наступне фото"
+                    aria-label="Наступне фото"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 z-30 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#080D18]/80 hover:bg-[#246BFD] border border-white/25 text-white flex items-center justify-center shadow-xl backdrop-blur-md transition-all active:scale-95"
                   >
-                    <ChevronRight className="w-5 h-5" />
+                    <ChevronRight className="w-6 h-6" />
                   </button>
                 </>
               )}
 
               {/* Fullscreen Button */}
               <button
+                type="button"
                 onClick={() => setIsFullscreen(true)}
-                className="absolute right-3 bottom-3 p-2 rounded-xl bg-black/60 hover:bg-black/90 text-white backdrop-blur-sm transition-all"
+                className="absolute right-3 bottom-3 z-20 flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#080D18]/80 hover:bg-[#246BFD] border border-white/20 text-white text-xs font-bold backdrop-blur-md transition-all shadow-lg"
+                title="Відкрити на весь екран"
               >
                 <Maximize2 className="w-4 h-4" />
+                <span className="hidden sm:inline">На весь екран</span>
               </button>
             </div>
 
-            {/* Thumbnail Navigation */}
+            {/* Explicit Prev / Next Bar + Thumbnail Navigation */}
             {photos.length > 1 && (
-              <div className="flex gap-2 overflow-x-auto pb-1">
-                {photos.map((url: string, idx: number) => (
+              <div className="space-y-2.5 pt-1">
+                <div className="flex items-center justify-between gap-2">
                   <button
-                    key={idx}
-                    onClick={() => setActivePhotoIdx(idx)}
-                    className={`relative w-20 h-14 rounded-xl overflow-hidden shrink-0 border-2 transition-all ${
-                      idx === activePhotoIdx
-                        ? 'border-[#246BFD] scale-105'
-                        : 'border-transparent opacity-60 hover:opacity-100'
-                    }`}
+                    type="button"
+                    onClick={goPrevPhoto}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-[#246BFD] text-slate-800 hover:text-white text-xs font-bold transition-colors border border-slate-200 hover:border-[#246BFD]"
                   >
-                    <img src={url} alt="" className="w-full h-full object-cover" />
+                    <ChevronLeft className="w-4 h-4" />
+                    <span>Попереднє фото</span>
                   </button>
-                ))}
+
+                  <span className="text-xs font-bold text-slate-500 tabular-nums">
+                    {activePhotoIdx + 1} / {photos.length}
+                  </span>
+
+                  <button
+                    type="button"
+                    onClick={goNextPhoto}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-[#246BFD] text-slate-800 hover:text-white text-xs font-bold transition-colors border border-slate-200 hover:border-[#246BFD]"
+                  >
+                    <span>Наступне фото</span>
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="flex gap-2 overflow-x-auto pb-1 pt-0.5">
+                  {photos.map((url: string, idx: number) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => setActivePhotoIdx(idx)}
+                      className={`relative w-20 h-14 rounded-xl overflow-hidden shrink-0 border-2 transition-all ${
+                        idx === activePhotoIdx
+                          ? 'border-[#246BFD] ring-2 ring-[#246BFD]/30 opacity-100'
+                          : 'border-transparent opacity-60 hover:opacity-100'
+                      }`}
+                    >
+                      <img src={url} alt="" className="w-full h-full object-cover" />
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
           </div>
@@ -1468,14 +1585,24 @@ export default function CarDetailPage() {
 
       {/* FULLSCREEN LIGHTBOX */}
       {isFullscreen && (
-        <div className="fixed inset-0 z-50 bg-black/95 flex flex-col justify-between p-4 sm:p-6 animate-in fade-in duration-200">
-          <div className="flex items-center justify-between text-white pb-4">
-            <span className="text-sm font-semibold">
-              {formatVehicleTitle(car)} ({activePhotoIdx + 1}/{photos.length})
-            </span>
+        <div
+          className="fixed inset-0 z-50 bg-black/95 flex flex-col justify-between p-3 sm:p-6 animate-in fade-in duration-200 select-none"
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
+        >
+          {/* Top Bar */}
+          <div className="flex items-center justify-between text-white pb-3 z-30">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3">
+              <span className="text-sm sm:text-base font-bold truncate max-w-[200px] sm:max-w-md">
+                {formatVehicleTitle(car)}
+              </span>
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-[#246BFD] text-white text-xs font-black tabular-nums w-fit">
+                Фото {activePhotoIdx + 1} з {photos.length}
+              </span>
+            </div>
 
             {/* Zoom Controls Bar */}
-            <div className="flex items-center gap-2 bg-white/10 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/10">
+            <div className="hidden sm:flex items-center gap-2 bg-white/10 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/10">
               <button
                 type="button"
                 onClick={() => setLightboxZoom((z) => Math.max(0.6, z - 0.25))}
@@ -1508,42 +1635,117 @@ export default function CarDetailPage() {
             </div>
 
             <button
+              type="button"
               onClick={() => {
                 setIsFullscreen(false);
                 setLightboxZoom(1);
               }}
-              className="p-2 rounded-xl bg-white/10 hover:bg-white/20 transition-all text-white"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/15 hover:bg-rose-600 border border-white/20 transition-all text-white text-xs font-bold"
+              title="Закрити (Esc)"
             >
-              <X className="w-5 h-5" />
+              <span>Закрити</span>
+              <X className="w-4 h-4" />
             </button>
           </div>
 
-          <div className="relative flex-1 flex items-center justify-center overflow-hidden">
+          {/* Center Image Area with Big Left / Right Arrows */}
+          <div
+            className="relative flex-1 flex items-center justify-center overflow-hidden"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) {
+                setIsFullscreen(false);
+                setLightboxZoom(1);
+              }
+            }}
+          >
+            {photos.length > 1 && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  goPrevPhoto();
+                }}
+                title="Попереднє фото (←)"
+                aria-label="Попереднє фото"
+                className="absolute left-2 sm:left-5 top-1/2 -translate-y-1/2 z-30 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#080D18]/85 hover:bg-[#246BFD] border-2 border-white/30 text-white flex items-center justify-center shadow-2xl backdrop-blur-md transition-all active:scale-95"
+              >
+                <ChevronLeft className="w-7 h-7 sm:w-8 sm:h-8" />
+              </button>
+            )}
+
             <img
               src={currentPhoto}
-              alt=""
+              alt={formatVehicleTitle(car)}
               style={{ transform: `scale(${lightboxZoom})` }}
-              className="max-h-[82vh] max-w-[92vw] object-contain transition-transform duration-150"
+              className="max-h-[72vh] sm:max-h-[76vh] max-w-[92vw] sm:max-w-[82vw] object-contain transition-transform duration-150 select-none"
             />
+
+            {photos.length > 1 && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  goNextPhoto();
+                }}
+                title="Наступне фото (→)"
+                aria-label="Наступне фото"
+                className="absolute right-2 sm:right-5 top-1/2 -translate-y-1/2 z-30 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#080D18]/85 hover:bg-[#246BFD] border-2 border-white/30 text-white flex items-center justify-center shadow-2xl backdrop-blur-md transition-all active:scale-95"
+              >
+                <ChevronRight className="w-7 h-7 sm:w-8 sm:h-8" />
+              </button>
+            )}
+
             {/* GotCar High-Resolution Watermark */}
             <Watermark size="lg" position="bottom-right" showCenterWatermark={true} />
           </div>
 
-          <div className="flex justify-center gap-3 pt-4 overflow-x-auto">
-            {photos.map((u: string, idx: number) => (
-              <button
-                key={idx}
-                onClick={() => {
-                  setActivePhotoIdx(idx);
-                  setLightboxZoom(1);
-                }}
-                className={`w-16 h-12 rounded-lg overflow-hidden border-2 transition-all shrink-0 ${
-                  idx === activePhotoIdx ? 'border-[#246BFD]' : 'border-transparent opacity-50'
-                }`}
-              >
-                <img src={u} alt="" className="w-full h-full object-cover" />
-              </button>
-            ))}
+          {/* Bottom Controls: Explicit Prev/Next Buttons + Thumbnail Strip */}
+          <div className="pt-3 space-y-3 z-30">
+            {photos.length > 1 && (
+              <div className="flex items-center justify-center gap-3 sm:gap-6">
+                <button
+                  type="button"
+                  onClick={goPrevPhoto}
+                  className="flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl bg-white/15 hover:bg-[#246BFD] border border-white/20 text-white text-xs sm:text-sm font-bold transition-all active:scale-95 shadow-lg"
+                >
+                  <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
+                  <span>Попереднє фото</span>
+                </button>
+
+                <span className="text-xs sm:text-sm font-black text-white/90 tabular-nums">
+                  {activePhotoIdx + 1} / {photos.length}
+                </span>
+
+                <button
+                  type="button"
+                  onClick={goNextPhoto}
+                  className="flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl bg-[#246BFD] hover:bg-blue-500 border border-blue-400/40 text-white text-xs sm:text-sm font-bold transition-all active:scale-95 shadow-lg"
+                >
+                  <span>Наступне фото</span>
+                  <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
+                </button>
+              </div>
+            )}
+
+            <div className="flex justify-start sm:justify-center gap-2.5 overflow-x-auto pb-1">
+              {photos.map((u: string, idx: number) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => {
+                    setActivePhotoIdx(idx);
+                    setLightboxZoom(1);
+                  }}
+                  className={`w-16 h-12 rounded-lg overflow-hidden border-2 transition-all shrink-0 ${
+                    idx === activePhotoIdx
+                      ? 'border-[#246BFD] scale-105 opacity-100'
+                      : 'border-transparent opacity-50 hover:opacity-90'
+                  }`}
+                >
+                  <img src={u} alt="" className="w-full h-full object-cover" />
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       )}

@@ -1612,12 +1612,41 @@ function AdminSubmissionsContent() {
                       {modalPhotos.length > 0 ? (
                         <div className="space-y-3">
                           {/* Big Active Preview */}
-                          <div className="relative aspect-[16/9] w-full rounded-2xl overflow-hidden bg-[#080D18] border border-white/10 group">
+                          <div className="relative aspect-[16/9] w-full rounded-2xl overflow-hidden bg-[#080D18] border border-white/10 group select-none">
                             <img
                               src={modalPhotos[activeModalPhotoIdx] || modalPhotos[0]}
                               alt=""
                               className="w-full h-full object-contain"
                             />
+
+                            {modalPhotos.length > 1 && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setActiveModalPhotoIdx((prev) =>
+                                      prev > 0 ? prev - 1 : modalPhotos.length - 1
+                                    )
+                                  }
+                                  title="Попереднє фото"
+                                  className="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-black/75 hover:bg-[#246BFD] border border-white/25 text-white flex items-center justify-center shadow-xl transition-all active:scale-95"
+                                >
+                                  <ChevronLeft className="w-6 h-6" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setActiveModalPhotoIdx((prev) =>
+                                      prev < modalPhotos.length - 1 ? prev + 1 : 0
+                                    )
+                                  }
+                                  title="Наступне фото"
+                                  className="absolute right-3 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-black/75 hover:bg-[#246BFD] border border-white/25 text-white flex items-center justify-center shadow-xl transition-all active:scale-95"
+                                >
+                                  <ChevronRight className="w-6 h-6" />
+                                </button>
+                              </>
+                            )}
 
                             {/* Studio Edit Button on the preview */}
                             <button
