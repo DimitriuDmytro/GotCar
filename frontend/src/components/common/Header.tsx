@@ -19,6 +19,7 @@ import {
   Send,
   ArrowRight,
   Loader2,
+  Globe,
 } from 'lucide-react';
 import { InstagramIcon } from './Icons';
 import { useAuth } from '@/context/AuthContext';
@@ -146,6 +147,7 @@ export function Header() {
 
   const navLinks = [
     { label: 'Автомобілі', href: '/cars', icon: Car },
+    { label: 'Авто з США', href: '/usa-cars', icon: Globe },
     { label: 'VIN перевірка', href: '/vin-check', icon: ShieldCheck },
     {
       label: 'Порівняння',
