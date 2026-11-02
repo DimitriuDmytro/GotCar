@@ -35,6 +35,7 @@ import {
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { PhotoEditorModal } from '@/components/common/PhotoEditorModal';
+import { MarketPriceWidget } from '@/components/admin/MarketPriceWidget';
 import { CAR_FEATURE_CATEGORIES } from '@/lib/carOptions';
 import { ACCEPTED_IMAGE_TYPES, processFilesWithHeicSupport } from '@/lib/imageUtils';
 
@@ -1509,6 +1510,19 @@ export default function EditListingPage() {
                 <option value="no">Без торгу (фіксована ціна)</option>
               </select>
             </div>
+          </div>
+
+          {/* AUTO.RIA Market Price Analyzer (Admin-Only) */}
+          <div className="mb-6">
+            <MarketPriceWidget
+              brand={activeBrand?.name || ''}
+              model={activeModel?.name || ''}
+              year={year}
+              priceUsd={priceUsd}
+              fuelType={fuelType}
+              theme="dark"
+              onSelectPrice={(p) => setPriceUsd(String(p))}
+            />
           </div>
 
           {/* Marketing Booster */}

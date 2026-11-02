@@ -43,6 +43,7 @@ import {
   normalizeCondition,
 } from '@/lib/carNormalizers';
 import { findBestMatchingModel } from '@/lib/brandModelNormalizer';
+import { MarketPriceWidget } from '@/components/admin/MarketPriceWidget';
 
 function CreateListingForm() {
   const router = useRouter();
@@ -1470,6 +1471,19 @@ function CreateListingForm() {
                 <option value="no">Без торгу (фіксована ціна)</option>
               </select>
             </div>
+          </div>
+
+          {/* AUTO.RIA Market Price Analyzer (Admin-Only) */}
+          <div className="mb-6">
+            <MarketPriceWidget
+              brand={activeBrand?.name || searchParams.get('brandName') || ''}
+              model={activeModel?.name || searchParams.get('modelName') || ''}
+              year={year}
+              priceUsd={priceUsd}
+              fuelType={fuelType}
+              theme="dark"
+              onSelectPrice={(p) => setPriceUsd(String(p))}
+            />
           </div>
 
           {/* Marketing & Sales Booster */}

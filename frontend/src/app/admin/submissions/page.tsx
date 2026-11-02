@@ -42,6 +42,7 @@ import {
 import { api } from '@/lib/api';
 import { PhotoEditorModal } from '@/components/common/PhotoEditorModal';
 import { getFeatureLabel } from '@/lib/carOptions';
+import { MarketPriceWidget } from '@/components/admin/MarketPriceWidget';
 
 interface KanbanColumn {
   id: string;
@@ -1783,6 +1784,19 @@ function AdminSubmissionsContent() {
                       <span className="text-[#8491A5] block text-[10px]">VIN-код:</span>
                       <strong className="text-white font-mono">{selectedSubDetails.vin || 'Не вказано'}</strong>
                     </div>
+                  </div>
+
+                  {/* AUTO.RIA Market Price Analyzer inside Submission Modal */}
+                  <div className="pt-2 border-t border-white/5">
+                    <MarketPriceWidget
+                      brand={selectedSubDetails.brand}
+                      model={selectedSubDetails.model}
+                      year={selectedSubDetails.year}
+                      priceUsd={selectedSubDetails.price}
+                      fuelType={selectedSubDetails.parsedSpecs?.fuelType || selectedSubDetails.fuelType}
+                      theme="dark"
+                      compactButton={true}
+                    />
                   </div>
 
                   {selectedSubDetails.description && (

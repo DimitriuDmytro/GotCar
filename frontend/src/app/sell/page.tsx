@@ -35,6 +35,7 @@ import { useAuth } from '@/context/AuthContext';
 import { CAR_FEATURE_CATEGORIES } from '@/lib/carOptions';
 import { PhotoEditorModal } from '@/components/common/PhotoEditorModal';
 import { ACCEPTED_IMAGE_TYPES, processFilesWithHeicSupport } from '@/lib/imageUtils';
+import { MarketPriceWidget } from '@/components/admin/MarketPriceWidget';
 
 export default function SellPage() {
   const { user } = useAuth();
@@ -953,6 +954,20 @@ export default function SellPage() {
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-[#246BFD]"
                   />
                 </div>
+
+                {user?.role === 'ADMIN' && (
+                  <div className="sm:col-span-3">
+                    <MarketPriceWidget
+                      brand={brand}
+                      model={model}
+                      year={year}
+                      priceUsd={autoMarkupEnabled && markupUsd > 0 && Number(price) > 0 ? Number(price) + markupUsd : price}
+                      fuelType={fuelType}
+                      theme="light"
+                      onSelectPrice={(p) => setPrice(String(autoMarkupEnabled && markupUsd > 0 ? Math.max(0, p - markupUsd) : p))}
+                    />
+                  </div>
+                )}
 
                 <div className="sm:col-span-3">
                   <label className="block text-xs font-bold text-slate-700 mb-1.5">Область / Регіон</label>

@@ -305,4 +305,14 @@ export const api = {
   adminTestTelegram: (data?: any) => apiRequest('/settings/telegram/test', { method: 'POST', body: JSON.stringify(data || {}) }),
   adminGetReports: () => apiRequest('/admin/reports'),
   adminCreateReport: (data: any) => apiRequest('/admin/reports', { method: 'POST', body: JSON.stringify(data) }),
+  adminGetMarketPrice: (params: {
+    brand: string;
+    model: string;
+    year: number | string;
+    priceUsd?: number | string;
+    fuelType?: string;
+  }) => {
+    const q = buildQuery(params);
+    return apiRequest(`/admin/market-price?${q}`);
+  },
 };

@@ -52,6 +52,7 @@ import { formatVehicleTitle } from '@/components/common/VehicleTitle';
 import { CAR_FEATURE_CATEGORIES } from '@/lib/carOptions';
 import { InstagramIcon } from '@/components/common/Icons';
 import { Watermark } from '@/components/common/Watermark';
+import { MarketPriceWidget } from '@/components/admin/MarketPriceWidget';
 
 function formatViewsText(n: number | string | undefined | null) {
   const num = Number(n) || 0;
@@ -771,6 +772,20 @@ export default function CarDetailPage() {
                 ≈ {car.priceUah ? car.priceUah.toLocaleString() : 0} грн
               </span>
             </div>
+
+            {/* Admin-Only Market Price Analysis (AUTO.RIA) */}
+            {user?.role === 'ADMIN' && (
+              <div className="pt-2">
+                <MarketPriceWidget
+                  brand={brandStr}
+                  model={modelStr}
+                  year={car.year}
+                  priceUsd={car.priceUsd}
+                  fuelType={car.fuelType}
+                  theme="light"
+                />
+              </div>
+            )}
 
             {/* SOCIAL PROOF & LIVE VIEWERS BAR */}
             <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs">
