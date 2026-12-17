@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabaseServer';
 import { verifyToken } from '@/lib/jwt';
+import { PUBLIC_STATUSES } from '@/lib/cars';
+import { toCarCard } from '@/lib/catalog';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,17 +25,9 @@ export async function GET(req: NextRequest) {
       .eq('userId', decoded.id)
       .order('createdAt', { ascending: false });
 
-    const sortPhotos = (photos: any[]) =>
-      (photos || []).sort(
-        (a: any, b: any) => (b.isMain ? 1 : 0) - (a.isMain ? 1 : 0) || (a.order || 0) - (b.order || 0)
-      );
-
     const items = (data || []).map((c: any) => {
-      if (!c.listing) return null;
-      return {
-        ...c.listing,
-        photos: sortPhotos(c.listing.photos),
-      };
+      if (!c.listing || !PUBLIC_STATUSES.includes(c.listing.status)) return null;
+      return toCarCard(c.listing);
     }).filter(Boolean);
 
     return NextResponse.json({

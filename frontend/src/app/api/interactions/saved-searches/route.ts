@@ -8,12 +8,12 @@ export async function GET(req: NextRequest) {
   try {
     const authHeader = req.headers.get('authorization');
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      return NextResponse.json({ success: true, savedSearches: [] });
+      return NextResponse.json({ success: true, items: [] });
     }
 
     const decoded = verifyToken(authHeader.substring(7));
     if (!decoded) {
-      return NextResponse.json({ success: true, savedSearches: [] });
+      return NextResponse.json({ success: true, items: [] });
     }
 
     const supabase = getSupabaseAdmin();
@@ -23,7 +23,14 @@ export async function GET(req: NextRequest) {
       .eq('userId', decoded.id)
       .order('createdAt', { ascending: false });
 
-    return NextResponse.json({ success: true, savedSearches: data || [] });
+    const items = (data || []).map((s: any) => {
+      let parsedCriteria: Record<string, string> = {};
+      try {
+        parsedCriteria = (typeof s.criteria === 'string' ? JSON.parse(s.criteria) : s.criteria) || {};
+      } catch {}
+      return { ...s, parsedCriteria };
+    });
+    return NextResponse.json({ success: true, items });
   } catch (error: any) {
     return NextResponse.json({ success: false, message: error.message }, { status: 500 });
   }

@@ -1979,8 +1979,8 @@ function AdminSubmissionsContent() {
                               Був у ДТП
                             </span>
                           ) : (
-                            <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 text-[9px] font-bold">
-                              Без ДТП
+                            <span className="px-1.5 py-0.5 rounded bg-white/10 text-white text-[9px] font-bold">
+                              {sp.hasAccident === false ? 'Без ДТП' : 'ДТП: не вказано'}
                             </span>
                           )}
                         </div>

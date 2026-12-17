@@ -26,10 +26,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, message: "Будь ласка, вкажіть ваше ім'я (мінімум 2 символи)." }, { status: 400 });
     }
 
-    if (!data.lastName || data.lastName.trim().length < 2) {
-      return NextResponse.json({ success: false, message: 'Будь ласка, вкажіть ваше прізвище (мінімум 2 символи).' }, { status: 400 });
-    }
-
     const cleanPhone = data.phone?.trim() || null;
     const supabase = getSupabaseAdmin();
 
@@ -75,7 +71,7 @@ export async function POST(req: NextRequest) {
       id: profileId,
       userId,
       firstName: data.firstName.trim(),
-      lastName: data.lastName.trim(),
+      lastName: data.lastName?.trim() || '',
       city: data.city?.trim() || null,
       updatedAt: now,
     });
@@ -89,7 +85,7 @@ export async function POST(req: NextRequest) {
       role,
       profile: {
         firstName: data.firstName.trim(),
-        lastName: data.lastName.trim(),
+        lastName: data.lastName?.trim() || '',
         city: data.city?.trim() || null,
       },
     };

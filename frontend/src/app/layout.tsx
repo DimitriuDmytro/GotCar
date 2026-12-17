@@ -37,9 +37,9 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'uk_UA',
     siteName: SITE_NAME,
-    images: [{ url: '/og.png', width: 1200, height: 630, alt: 'GotCar, вживані авто з чесним описом' }],
+    images: [{ url: '/icon-512.png', width: 512, height: 512, alt: 'GotCar, вживані авто з чесним описом' }],
   },
-  twitter: { card: 'summary_large_image' },
+  twitter: { card: 'summary' },
   robots: {
     index: true,
     follow: true,

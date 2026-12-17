@@ -1,64 +1,19 @@
-import { MetadataRoute } from 'next';
+import type { MetadataRoute } from 'next';
+import { getCarsInStock } from '@/lib/cars';
+import { carHref } from '@/lib/catalog';
+import { getIndexableLandings } from '@/lib/landing';
+import { SITE_URL } from '@/lib/site';
 
+// Не кешуємо на етапі збірки: без бази карта вийшла б порожньою. Самі авто й так беруться з кешу.
+export const dynamic = 'force-dynamic';
+
+const PAGES = ['', '/cars', '/sell', '/vin-check', '/usa-cars', '/contact', '/faq', '/privacy', '/terms', '/cookies'];
+
+/** Сторінки, посадкові з реальною наявністю та авто у продажу. Продані авто сюди не потрапляють. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://gotcar.com.ua';
-
-  const staticRoutes: MetadataRoute.Sitemap = [
-    {
-      url: `${baseUrl}`,
-      lastModified: new Date(),
-      changeFrequency: 'daily',
-      priority: 1.0,
-    },
-    {
-      url: `${baseUrl}/cars`,
-      lastModified: new Date(),
-      changeFrequency: 'daily',
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/sell`,
-      lastModified: new Date(),
-      changeFrequency: 'weekly',
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/vin-check`,
-      lastModified: new Date(),
-      changeFrequency: 'weekly',
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/compare`,
-      lastModified: new Date(),
-      changeFrequency: 'weekly',
-      priority: 0.6,
-    },
-    {
-      url: `${baseUrl}/contact`,
-      lastModified: new Date(),
-      changeFrequency: 'monthly',
-      priority: 0.7,
-    },
-    {
-      url: `${baseUrl}/faq`,
-      lastModified: new Date(),
-      changeFrequency: 'monthly',
-      priority: 0.7,
-    },
-    {
-      url: `${baseUrl}/privacy`,
-      lastModified: new Date(),
-      changeFrequency: 'yearly',
-      priority: 0.3,
-    },
-    {
-      url: `${baseUrl}/terms`,
-      lastModified: new Date(),
-      changeFrequency: 'yearly',
-      priority: 0.3,
-    },
+  const [cars, landings] = await Promise.all([getCarsInStock(), getIndexableLandings()]);
+  return [
+    ...[...PAGES, ...landings].map((path) => ({ url: `${SITE_URL}${path}` })),
+    ...cars.map((car) => ({ url: `${SITE_URL}${carHref(car)}` })),
   ];
-
-  return staticRoutes;
 }

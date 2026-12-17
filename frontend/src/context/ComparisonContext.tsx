@@ -1,121 +1,72 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { api } from '@/lib/api';
-import { useAuth } from './AuthContext';
+import type { CarCard } from '@/lib/catalog';
+import { useSavedCars } from './useSavedCars';
+
+export const MAX_COMPARE = 3;
 
 interface ComparisonContextType {
-  compareCars: any[];
-  toggleCompare: (car: any) => Promise<boolean>;
-  removeFromCompare: (carId: string) => Promise<void>;
+  compareCars: CarCard[];
+  toggleCompare: (car: CarCard) => Promise<void>;
   isInCompare: (carId: string) => boolean;
   clearCompare: () => Promise<void>;
+  isLoading: boolean;
 }
 
 const ComparisonContext = createContext<ComparisonContextType | undefined>(undefined);
 
 export function ComparisonProvider({ children }: { children: React.ReactNode }) {
-  const { user } = useAuth();
-  const [compareCars, setCompareCars] = useState<any[]>([]);
+  const { cars, isLoading, has, toggleCar, commit, isGuest } = useSavedCars({
+    storageKey: 'godcar_compare',
+    list: api.getComparisons,
+    toggle: api.toggleComparison,
+    max: MAX_COMPARE,
+  });
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    const loadComparisons = async () => {
-      if (user) {
-        try {
-          const res = await api.getComparisons();
-          if (res.success) {
-            setCompareCars(res.items || []);
-          }
-        } catch (e) {
-          // ignore
-        }
-      } else {
-        const local = localStorage.getItem('godcar_compare');
-        if (local) {
-          try {
-            const parsed = JSON.parse(local);
-            if (Array.isArray(parsed)) {
-              setCompareCars(parsed.filter((c: any) => c && typeof c === 'object' && c.id));
-            }
-          } catch (e) {}
-        }
-      }
-    };
-    loadComparisons();
-  }, [user]);
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 5000);
+    return () => clearTimeout(timer);
+  }, [notice]);
 
-  const toggleCompare = async (car: any): Promise<boolean> => {
-    if (!car || !car.id) return false;
-    const exists = compareCars.some((c) => c && c.id === car.id);
-
-    if (exists) {
-      const filtered = compareCars.filter((c) => c.id !== car.id);
-      setCompareCars(filtered);
-      if (user) {
-        await api.toggleComparison(car.id);
-      } else {
-        localStorage.setItem('godcar_compare', JSON.stringify(filtered));
-      }
-      return false;
-    } else {
-      if (compareCars.length >= 3) {
-        alert('Можна порівнювати максимум 3 автомобілі одночасно.');
-        return false;
-      }
-      const updated = [...compareCars, car];
-      setCompareCars(updated);
-      if (user) {
-        await api.toggleComparison(car.id);
-      } else {
-        localStorage.setItem('godcar_compare', JSON.stringify(updated));
-      }
-      return true;
+  const toggleCompare = async (car: CarCard) => {
+    const adding = !has(car.id);
+    if (adding && cars.length >= MAX_COMPARE) {
+      setNotice(`Порівняти можна до ${MAX_COMPARE} авто. Приберіть одне, щоб додати це.`);
+      return;
     }
-  };
-
-  const removeFromCompare = async (carId: string) => {
-    const filtered = compareCars.filter((c) => c.id !== carId);
-    setCompareCars(filtered);
-    if (user) {
-      await api.toggleComparison(carId);
-    } else {
-      localStorage.setItem('godcar_compare', JSON.stringify(filtered));
-    }
+    setNotice(adding ? `Додано до порівняння: ${cars.length + 1} з ${MAX_COMPARE}` : null);
+    await toggleCar(car);
   };
 
   const clearCompare = async () => {
-    setCompareCars([]);
-    if (user) {
-      await api.clearComparisons();
-    } else {
-      localStorage.removeItem('godcar_compare');
-    }
-  };
-
-  const isInCompare = (carId: string) => {
-    if (!carId) return false;
-    return compareCars.some((c) => c && c.id === carId);
+    commit([]);
+    if (!isGuest) await api.clearComparisons().catch(() => {});
   };
 
   return (
-    <ComparisonContext.Provider
-      value={{
-        compareCars,
-        toggleCompare,
-        removeFromCompare,
-        isInCompare,
-        clearCompare,
-      }}
-    >
+    <ComparisonContext.Provider value={{ compareCars: cars, toggleCompare, isInCompare: has, clearCompare, isLoading }}>
       {children}
+      <div role="status" className="pointer-events-none fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-50 flex justify-center px-4 lg:bottom-6">
+        {notice && (
+          <div className="pointer-events-auto flex items-center gap-4 rounded-2xl bg-godcar-midnight py-2 pl-5 pr-2 text-white shadow-lg">
+            <span>{notice}</span>
+            <Link href="/compare" onClick={() => setNotice(null)} className="inline-flex min-h-11 shrink-0 items-center rounded-xl px-3 font-semibold text-blue-300 hover:bg-white/10">
+              Порівняти
+            </Link>
+          </div>
+        )}
+      </div>
     </ComparisonContext.Provider>
   );
 }
 
 export function useComparison() {
   const context = useContext(ComparisonContext);
-  if (!context) {
-    throw new Error('useComparison must be used within a ComparisonProvider');
-  }
+  if (!context) throw new Error('useComparison must be used within a ComparisonProvider');
   return context;
 }

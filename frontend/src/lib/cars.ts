@@ -4,7 +4,7 @@ import { unstable_cache } from 'next/cache';
 import { getSupabaseAdmin } from './supabaseServer';
 import { CarCard, toCarCard } from './catalog';
 
-const PUBLIC_STATUSES = ['PUBLISHED', 'AVAILABLE', 'RESERVED', 'SOLD', 'ARCHIVED'];
+export const PUBLIC_STATUSES = ['PUBLISHED', 'AVAILABLE', 'RESERVED', 'SOLD', 'ARCHIVED'];
 const PAGE_SIZE = 500;
 
 const CARD_COLUMNS =
