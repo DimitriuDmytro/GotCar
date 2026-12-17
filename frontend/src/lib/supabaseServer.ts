@@ -13,5 +13,9 @@ export function getSupabaseAdmin() {
       persistSession: false,
       autoRefreshToken: false,
     },
+    global: {
+      // Next.js інакше закешував би відповіді бази назавжди. Кешуванням керують unstable_cache і теги.
+      fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' }),
+    },
   });
 }

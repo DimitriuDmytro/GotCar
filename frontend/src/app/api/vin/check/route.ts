@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { VinCheckService } from '@/lib/vinService';
 import { verifyToken } from '@/lib/jwt';
+import { rateLimit } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
+  const limited = rateLimit(req, 'vin', 30, 60 * 60 * 1000);
+  if (limited) return limited;
+
   try {
     const authHeader = req.headers.get('authorization');
     let userId: string | undefined;

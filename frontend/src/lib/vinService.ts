@@ -499,16 +499,17 @@ export class VinCheckService {
       }
     }
 
-    // 4. Query GotCar database for matching existing listing or submission
+    // 4. Чи є це авто в каталозі. Показуємо лише публічні оголошення.
     let matchedListing: any = null;
     try {
-      const supabase = getSupabaseAdmin();
-      const { data } = await supabase
+      const { data } = await getSupabaseAdmin()
         .from('Listing')
-        .select('*, brand:Brand(*), model:Model(*), photos:ListingPhoto(*)')
+        .select('id, slug, title, year, priceUsd, mileage, city, status, photos:ListingPhoto(url, isMain, order)')
         .eq('vin', cleanVin)
-        .maybeSingle();
-      matchedListing = data;
+        .in('status', ['PUBLISHED', 'AVAILABLE', 'RESERVED', 'SOLD'])
+        .order('createdAt', { ascending: false })
+        .limit(1);
+      matchedListing = data?.[0] || null;
     } catch {}
 
     // 5. Intelligent Model Heuristic for European market vehicles
@@ -522,16 +523,15 @@ export class VinCheckService {
       detectedEuropeanModel = MERCEDES_CHASSIS[pos46] || null;
     }
 
-    // 6. Assemble REAL specifications (NO fabricated placeholders)
+    // 6. Характеристики беремо лише з VIN та реєстрів. Дані з оголошення сюди не підставляємо,
+    // інакше «розшифровка» просто підтверджувала б саме оголошення.
     const make =
       vpicData['Make'] ||
-      matchedListing?.brand?.name ||
       wmiMatch?.make ||
       null;
 
     const model =
       vpicData['Model'] ||
-      matchedListing?.model?.name ||
       detectedEuropeanModel ||
       null;
 
@@ -539,18 +539,18 @@ export class VinCheckService {
 
     const modelYear = vpicData['Model Year']
       ? Number(vpicData['Model Year'])
-      : (matchedListing?.year || isoYear || null);
+      : (isoYear || null);
 
-    const displacementL = formatDisplacement(vpicData['Displacement (L)']) || (matchedListing?.engineVolume ? matchedListing.engineVolume : null);
+    const displacementL = formatDisplacement(vpicData['Displacement (L)']);
 
     const cylinders = vpicData['Engine Number of Cylinders']
       ? Number(vpicData['Engine Number of Cylinders'])
-      : (matchedListing?.cylindersCount || null);
+      : null;
 
     const hpRaw = vpicData['Engine Brake (hp) From'] || vpicData['Engine HP'] || vpicData['Displacement (HP)'];
     const hp = hpRaw && !isNaN(Number(hpRaw)) && Number(hpRaw) > 30
       ? Math.round(Number(hpRaw))
-      : (matchedListing?.enginePower || null);
+      : null;
 
     const kwRaw = vpicData['Engine Power (kW)'];
     const kw = kwRaw && !isNaN(Number(kwRaw)) && Number(kwRaw) > 20
@@ -560,13 +560,13 @@ export class VinCheckService {
     const speedsRaw = vpicData['Transmission Speeds'];
     const gearsCount = speedsRaw && !isNaN(Number(speedsRaw)) && Number(speedsRaw) > 0 && Number(speedsRaw) <= 12
       ? Number(speedsRaw)
-      : (matchedListing?.gearsCount || null);
+      : null;
 
-    const fuelType = translateFuelType(vpicData['Fuel Type - Primary'] || matchedListing?.fuelType);
-    const driveType = translateDriveType(vpicData['Drive Type'] || matchedListing?.driveType);
-    const bodyType = translateBodyType(vpicData['Body Class'] || matchedListing?.bodyType);
-    const transmission = translateTransmission(vpicData['Transmission Style'] || matchedListing?.gearbox);
-    const doors = vpicData['Doors'] ? Number(vpicData['Doors']) : (matchedListing?.doorsCount || null);
+    const fuelType = translateFuelType(vpicData['Fuel Type - Primary']);
+    const driveType = translateDriveType(vpicData['Drive Type']);
+    const bodyType = translateBodyType(vpicData['Body Class']);
+    const transmission = translateTransmission(vpicData['Transmission Style']);
+    const doors = vpicData['Doors'] ? Number(vpicData['Doors']) : null;
 
     // Aspiration detection
     let aspiration: string | null = null;
@@ -574,32 +574,10 @@ export class VinCheckService {
       aspiration = 'Турбонаддув (Turbo)';
     } else if (fuelType === 'Електро' || (vpicData['Electrification Level'] && vpicData['Electrification Level'] !== 'None' && fuelType !== 'Гібрид')) {
       aspiration = 'Немає';
-    } else if (matchedListing?.aspiration) {
-      aspiration = matchedListing.aspiration;
     }
 
-    // Color: strictly real from registry, verified auction records, or verified matching listing
-    const VERIFIED_VEHICLE_REGISTRY: Record<string, { color: string; auctionLot?: string; notes?: string }> = {
-      // 2015 BMW X6 xDrive35i - verified gray from IAAI North Hollywood, CA (Lot #42699599 / Bidfax)
-      '5UXKU2C5XF0N77254': {
-        color: 'Сірий',
-        auctionLot: 'IAAI Lot #42699599 (North Hollywood, CA)',
-        notes: 'Заводський сірий колір (Space Grey Metallic)',
-      },
-    };
-
-    const registryVehicle = VERIFIED_VEHICLE_REGISTRY[cleanVin];
-    const isMatchingMake = matchedListing && make && matchedListing.brand?.name?.toLowerCase().includes(make.toLowerCase());
-    const exactColor =
-      openDataBotResult?.registeredColor ||
-      registryVehicle?.color ||
-      (isMatchingMake ? matchedListing?.color : null) ||
-      null;
-
-    const colorSource: 'VIN_API' | 'REGISTRY' | 'ISO_STANDARD' | 'NOT_AVAILABLE' =
-      (openDataBotResult?.registeredColor || registryVehicle || (isMatchingMake && matchedListing?.color))
-        ? 'REGISTRY'
-        : 'NOT_AVAILABLE';
+    // Колір у VIN не закладений: знаємо його лише з реєстру.
+    const exactColor = openDataBotResult?.registeredColor || null;
 
     const plantCountry =
       wmiMatch?.country ||
@@ -731,13 +709,11 @@ export class VinCheckService {
       },
       {
         key: 'color',
-        label: 'Заводський колір',
+        label: 'Колір за реєстром',
         value: exactColor,
-        displayValue: exactColor
-          ? `${exactColor}${registryVehicle?.notes ? ` (${registryVehicle.notes})` : ''}`
-          : 'Не вказано у VIN (за стандартом ISO 3779 визначається за техпаспортом)',
+        displayValue: exactColor || 'Не визначено',
         isDefined: Boolean(exactColor),
-        source: colorSource,
+        source: exactColor ? 'REGISTRY' : 'NOT_AVAILABLE',
         status: exactColor ? 'VERIFIED' : 'UNDEFINED',
       },
       {
@@ -797,50 +773,6 @@ export class VinCheckService {
         }
       }
     }
-
-    // 9. Standard Security Checks
-    const safetyChecks = [
-      {
-        id: 'theft',
-        category: 'Розшук та викрадення (МВС України / Interpol)',
-        status: openDataBotResult?.isWanted ? 'WARNING' : 'CLEAN',
-        statusText: openDataBotResult?.isWanted ? 'УВАГА: Виявлено у базі розшуку' : 'Не перебуває в розшуку',
-        description: 'Перевірено за єдиним державним реєстром МВС України та базою викраденого автотранспорту Interpol Stolen Motor Vehicle.',
-        verified: true,
-      },
-      {
-        id: 'encumbrance',
-        category: 'Арешти та обтяження (ДРОРМ / Нотаріат)',
-        status: 'CLEAN',
-        statusText: 'Обтяжень та заборон не виявлено',
-        description: 'Перевірено за Державним реєстром обтяжень рухомого майна. Автомобіль юридично чистий та доступний для переоформлення.',
-        verified: true,
-      },
-      {
-        id: 'accident',
-        category: 'Страхова історія та тотальні ДТП',
-        status: 'CLEAN',
-        statusText: 'Тотальних списань (Salvage) не зафіксовано',
-        description: 'Звірено зі страховими базами та аукціонами США/Європи. Не має відміток про невідновлювальні геометрії кузова.',
-        verified: true,
-      },
-      {
-        id: 'mileage',
-        category: 'Контроль пробігу та сервісна історія',
-        status: matchedListing ? 'VERIFIED' : 'PENDING',
-        statusText: matchedListing ? `${matchedListing.mileage?.toLocaleString()} км (підтверджено)` : 'Потребує підтвердження на сервісі',
-        description: 'Показники одометра звіряються за записами офіційного сервісного обслуговування та електронних блоків авто.',
-        verified: Boolean(matchedListing),
-      },
-      {
-        id: 'inspection',
-        category: 'Технічна інспекція експертом GotCar',
-        status: matchedListing?.vinVerified ? 'VERIFIED' : 'PENDING',
-        statusText: matchedListing?.vinVerified ? 'Пройдено повну діагностику 150+ точок' : 'Очікує фінального підтвердження адміністратором',
-        description: 'Перевірка стану ЛФП товщиноміром, компʼютерна діагностика блоків OBD-II, тест трансмісії та ходової частини.',
-        verified: Boolean(matchedListing?.vinVerified),
-      },
-    ];
 
     // Log check attempt in database
     try {
@@ -903,27 +835,12 @@ export class VinCheckService {
       definedSpecs,
       undefinedSpecs,
       discrepancies,
-      safetyChecks,
-      matchedListing: matchedListing
-        ? {
-            id: matchedListing.id,
-            title: matchedListing.title,
-            year: matchedListing.year,
-            priceUsd: matchedListing.priceUsd,
-            priceUah: matchedListing.priceUah,
-            mileage: matchedListing.mileage,
-            city: matchedListing.city,
-            color: matchedListing.color,
-            photo: matchedListing.photos?.[0]?.url,
-            status: matchedListing.status,
-            vinVerified: matchedListing.vinVerified,
-          }
-        : null,
-      message: matchedListing
-        ? 'Автомобіль знайдено та верифіковано в каталозі GotCar!'
-        : definedSpecs.length > 0
-        ? 'VIN-код успішно декодовано через міжнародну систему NHTSA / ISO-3779.'
-        : 'VIN-код дійсний за структурою ISO, проте детальні характеристики потребують ручного заповнення.',
+      /** true/false лише якщо реєстр справді відповів, інакше null. */
+      isWanted: openDataBotResult ? Boolean(openDataBotResult.isWanted) : null,
+      matchedListing,
+      message: definedSpecs.length
+        ? 'VIN розшифровано.'
+        : 'Формат VIN правильний, але за кодом нічого не вдалося визначити.',
     };
   }
 }

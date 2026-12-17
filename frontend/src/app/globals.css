@@ -2,44 +2,89 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --background: #F4F6F9;
-  --foreground: #0B111E;
+@layer base {
+  html {
+    scroll-padding-top: 5rem;
+  }
+
+  body {
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Менше за 16px — і iPhone збільшує сторінку при натисканні на поле. */
+  @media (max-width: 767px) {
+    input,
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
+  }
+
+  :focus-visible {
+    outline: 2px solid #246bfd;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
 
-body {
-  color: var(--foreground);
-  background: var(--background);
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11", "tnum";
-  overflow-x: hidden;
-  -webkit-font-smoothing: antialiased;
-}
+@layer components {
+  .page {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+  }
 
-/* Custom modern scrollbars */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-::-webkit-scrollbar-track {
-  background: #080D18;
-}
-::-webkit-scrollbar-thumb {
-  background: #334155;
-  border-radius: 2px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #475569;
-}
+  .h-page {
+    @apply text-[1.75rem] font-bold leading-tight tracking-tight text-godcar-midnight sm:text-4xl;
+    text-wrap: balance;
+  }
 
-/* Glassmorphism helpers */
-.glass-dark {
-  background: rgba(21, 30, 46, 0.92);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-}
+  .h-section {
+    @apply text-2xl font-bold leading-tight tracking-tight text-godcar-midnight sm:text-[1.75rem];
+    text-wrap: balance;
+  }
 
-.glass-light {
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(15, 23, 42, 0.08);
+  .link {
+    @apply font-medium text-godcar-blue hover:text-godcar-blue-hover hover:underline;
+  }
+
+  .btn {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-5 text-center text-base font-semibold leading-tight transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-primary {
+    @apply btn bg-godcar-blue text-white hover:bg-godcar-blue-hover;
+  }
+
+  .btn-secondary {
+    @apply btn border border-slate-300 bg-white text-godcar-midnight hover:border-slate-400 hover:bg-slate-50;
+  }
+
+  .field {
+    @apply h-12 w-full rounded-2xl border border-slate-300 bg-white px-3.5 text-base text-godcar-midnight placeholder:text-slate-500 hover:border-slate-400 focus:border-godcar-blue focus:outline-none focus:ring-1 focus:ring-godcar-blue disabled:bg-slate-100 disabled:text-slate-400;
+  }
+
+  select.field {
+    @apply appearance-none pr-9;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2364748b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 7.5 5 5 5-5'/%3E%3C/svg%3E");
+    background-position: right 0.75rem center;
+    background-repeat: no-repeat;
+    background-size: 1.125rem;
+  }
+
+  .label {
+    @apply mb-1.5 block text-sm font-medium text-slate-700;
+  }
+
+  .chip {
+    @apply inline-flex min-h-10 items-center gap-1.5 rounded-full border border-slate-300 bg-white px-4 text-[0.9375rem] font-medium text-godcar-midnight transition-colors hover:border-godcar-blue hover:text-godcar-blue;
+  }
 }

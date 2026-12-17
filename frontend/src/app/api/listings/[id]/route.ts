@@ -248,11 +248,8 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       sanitizedData.priceUah = Math.round(Number(sanitizedData.priceUsd) * (await getUsdRate()));
     }
 
-    if ('region' in sanitizedData && (!sanitizedData.region || String(sanitizedData.region).trim() === '' || sanitizedData.region === 'null')) {
-      sanitizedData.region = 'Київська обл.';
-    }
-    if ('city' in sanitizedData && (!sanitizedData.city || String(sanitizedData.city).trim() === '' || sanitizedData.city === 'null')) {
-      sanitizedData.city = 'Київ';
+    for (const field of ['region', 'city']) {
+      if (field in sanitizedData) sanitizedData[field] = String(sanitizedData[field] ?? '').trim();
     }
     if ('vin' in sanitizedData) {
       const v = String(sanitizedData.vin || '').trim().toUpperCase();

@@ -59,8 +59,8 @@ function CreateListingForm() {
   const [month, setMonth] = useState(searchParams.get('month') || '');
   const [bodyType, setBodyType] = useState(normalizeBodyType(searchParams.get('bodyType')) || '');
   const [color, setColor] = useState(searchParams.get('color') || '');
-  const [city, setCity] = useState(searchParams.get('city') || 'Київ');
-  const [region, setRegion] = useState(searchParams.get('region') || 'Київська обл.');
+  const [city, setCity] = useState(searchParams.get('city') || '');
+  const [region, setRegion] = useState(searchParams.get('region') || '');
 
   // 2. Engine & Fuel System
   const [fuelType, setFuelType] = useState(normalizeFuelType(searchParams.get('fuelType')) || '');
@@ -89,12 +89,12 @@ function CreateListingForm() {
   // 5. History & Origin
   const [originCountry, setOriginCountry] = useState(searchParams.get('originCountry') || '');
   const [firstRegistrationCountry, setFirstRegistrationCountry] = useState(searchParams.get('firstRegistrationCountry') || '');
-  const [ownersCount, setOwnersCount] = useState(searchParams.get('ownersCount') || '1');
+  const [ownersCount, setOwnersCount] = useState(searchParams.get('ownersCount') || '');
   const [hasAccident, setHasAccident] = useState(searchParams.get('hasAccident') === 'true');
   const [accidentDescription, setAccidentDescription] = useState(searchParams.get('accidentDescription') || '');
   const [technicalCondition, setTechnicalCondition] = useState(searchParams.get('technicalCondition') || '');
   const [isCustomsCleared, setIsCustomsCleared] = useState(searchParams.get('isCustomsCleared') !== 'false');
-  const [hasServiceBook, setHasServiceBook] = useState(searchParams.get('hasServiceBook') !== 'false');
+  const [hasServiceBook, setHasServiceBook] = useState(searchParams.get('hasServiceBook') === 'true');
 
   // 6. VIN Verification
   const [vin, setVin] = useState(searchParams.get('vin') || '');
@@ -115,18 +115,7 @@ function CreateListingForm() {
         if (Array.isArray(parsed) && parsed.length > 0) return parsed;
       }
     } catch {}
-    return [
-      'abs',
-      'esp',
-      'airbags',
-      'leather',
-      'heated_front_seats',
-      'carplay',
-      'android_auto',
-      'led_headlights',
-      'camera_360',
-      'parktronic',
-    ];
+    return [];
   });
 
   // 8. Price, Marketing & Media
@@ -159,7 +148,7 @@ function CreateListingForm() {
         }
       }
     } catch {}
-    return ['https://images.unsplash.com/photo-1555215695-3004980ad54e?w=1200'];
+    return [];
   });
   const [newPhotoInput, setNewPhotoInput] = useState('');
   const [mainPhotoIdx, setMainPhotoIdx] = useState(0);
@@ -280,11 +269,7 @@ function CreateListingForm() {
           }
           if (matchedModel) {
             setModelId(matchedModel.id);
-          } else if (matchedBrand.models?.length > 0) {
-            setModelId(matchedBrand.models[0].id);
           }
-        } else if (!brandId && res.brands.length > 0) {
-          setBrandId(res.brands[0].id);
         }
       }
     });
@@ -507,16 +492,12 @@ function CreateListingForm() {
   // Submit Handler
   const handleSubmit = async (targetStatus: 'PUBLISHED' | 'DRAFT') => {
     const cleanVin = vin.trim().toUpperCase().replace(/\s+/g, '');
-    if (!cleanVin) {
-      setError('VIN-код автомобіля обовʼязковий для створення оголошення.');
-      return;
-    }
-    if (cleanVin.length !== 17 || /[IOQ]/i.test(cleanVin)) {
+    if (cleanVin && (cleanVin.length !== 17 || /[IOQ]/i.test(cleanVin))) {
       setError('VIN-код повинен містити рівно 17 символів без літер I, O, Q.');
       return;
     }
 
-    if (targetStatus === 'PUBLISHED' && !vinVerified) {
+    if (targetStatus === 'PUBLISHED' && cleanVin && !vinVerified) {
       setError(
         'Публікація неможлива: VIN-код автомобіля обовʼязково повинен бути верифікований адміністратором (поставте позначку «Підтвердити VIN» у Блоці 6).'
       );
@@ -526,6 +507,25 @@ function CreateListingForm() {
     if (!brandId || !modelId || !priceUsd || !year || !mileage) {
       setError('Будь ласка, заповніть обовʼязкові поля (марка, модель, рік, ціна, пробіг).');
       return;
+    }
+
+    if (targetStatus === 'PUBLISHED') {
+      const missing = [
+        ['тип кузова', bodyType],
+        ['паливо', fuelType],
+        ['обʼєм двигуна', engineVolume || fuelType === 'Електро'],
+        ['коробка передач', gearbox],
+        ['привід', driveType],
+        ['колір', color.trim()],
+        ['місто', city.trim()],
+        ['хоча б одне фото', photoUrls.length],
+      ]
+        .filter(([, value]) => !value)
+        .map(([label]) => label);
+      if (missing.length > 0) {
+        setError(`Для публікації вкажіть: ${missing.join(', ')}.`);
+        return;
+      }
     }
 
     setIsSubmitting(true);
@@ -575,8 +575,8 @@ function CreateListingForm() {
         hasServiceBook,
         features: selectedFeatures,
         color,
-        city: (city && city.trim()) ? city.trim() : 'Київ',
-        region: (region && region.trim()) ? region.trim() : 'Київська обл.',
+        city: city.trim(),
+        region: region.trim(),
         vin: cleanVin,
         vinVerified,
         vinData: vinData ? JSON.stringify(vinData) : null,
@@ -1176,6 +1176,7 @@ function CreateListingForm() {
                 onChange={(e) => setOwnersCount(e.target.value)}
                 className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white"
               >
+                <option value="">Не вказано</option>
                 <option value="1">1 власник</option>
                 <option value="2">2 власники</option>
                 <option value="3">3 власники</option>

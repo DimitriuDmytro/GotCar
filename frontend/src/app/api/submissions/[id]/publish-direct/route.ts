@@ -139,6 +139,7 @@ export async function POST(
       ['привід', specs.driveType || vinData.specs?.driveType],
       ['колір', specs.color || sub.color],
       ['розмитнення', specs.isCustomsCleared !== undefined],
+      ['чи було ДТП', typeof specs.hasAccident === 'boolean'],
     ];
     const missing = required.filter(([, value]) => !value).map(([label]) => label);
     if (missing.length > 0) {

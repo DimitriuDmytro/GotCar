@@ -36,6 +36,21 @@ export async function getContacts(): Promise<ContactInfo> {
   }
 }
 
+/** Автоматична націнка GotCar у доларах. 0, якщо її вимкнено в адмінці. */
+export async function getMarkupUsd(): Promise<number> {
+  try {
+    const { data } = await getSupabaseAdmin()
+      .from('SiteSettings')
+      .select('usdToUahRate, showViewsToPublic')
+      .eq('id', 'markup_config')
+      .maybeSingle();
+    if (!data) return 100;
+    return data.showViewsToPublic ? Math.max(0, Number(data.usdToUahRate) || 0) : 0;
+  } catch {
+    return 100;
+  }
+}
+
 /** Курс долара з адмінки. */
 export async function getUsdRate(): Promise<number> {
   try {

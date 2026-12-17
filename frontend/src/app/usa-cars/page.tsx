@@ -1,124 +1,80 @@
-'use client';
-
-import React, { useEffect, useState } from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Globe, Clock, ArrowLeft, Phone, Send, ShieldCheck, CheckCircle2, Car } from 'lucide-react';
-import { api } from '@/lib/api';
+import { VehicleCard } from '@/components/cards/VehicleCard';
+import { Breadcrumbs } from '@/components/common/Breadcrumbs';
+import { ContactButton } from '@/components/common/ContactButton';
+import { getCarsInStock } from '@/lib/cars';
+import { filterCars, sortCars } from '@/lib/catalog';
 
-export default function UsaCarsPage() {
-  const [contacts, setContacts] = useState<any>({
-    phone: '+380 99 491 42 88',
-    telegram: 'https://t.me/gotcarofficial',
-  });
+export const revalidate = 300;
 
-  useEffect(() => {
-    api
-      .getContactSettings()
-      .then((res) => {
-        if (res.success && res.settings) {
-          setContacts(res.settings);
-        }
-      })
-      .catch(() => {});
-  }, []);
+const title = 'Авто зі США: вживані машини в Україні з описом пошкоджень';
+const description =
+  'Авто, пригнані зі США, які вже в Україні. В оголошенні вказано, чи було ДТП, що ремонтували й чи розмитнене авто. Що перевірити перед купівлею.';
+
+export const metadata: Metadata = {
+  title,
+  description,
+  alternates: { canonical: '/usa-cars' },
+  openGraph: { title, description, url: '/usa-cars', images: ['/og.png'] },
+};
+
+const CHECKS = [
+  ['Фото з аукціону', 'За VIN їх часто можна знайти в пошуку. Видно, яким авто було до ремонту і чи чесно описане пошкодження.'],
+  ['Звіт Carfax або AutoCheck', 'Показує пробіг за роками, кількість власників, страхові випадки та тип документа: Clean, Salvage або Rebuilt.'],
+  ['Подушки й ремені', 'Чи спрацьовували, чим замінені та чи не заглушені помилки в блоці SRS. Це перевіряє діагност на СТО.'],
+  ['Геометрія кузова', 'Після сильного удару важлива не фарба, а лонжерони й стійки. Потрібні підйомник і вимірювання.'],
+  ['Світло та навігація', 'Американські фари й поворотники відрізняються від європейських. Запитайте, чи їх переробили та чи є українська мова в мультимедіа.'],
+];
+
+export default async function UsaCarsPage() {
+  const cars = sortCars(filterCars(await getCarsInStock(), { origin: 'usa' }));
 
   return (
-    <div className="min-h-[78vh] bg-[#080D18] text-white py-12 sm:py-20 px-4 sm:px-6 lg:px-8 flex items-center">
-      <div className="max-w-4xl mx-auto w-full space-y-8">
-        {/* Main Card */}
-        <div className="bg-[#111927] border border-white/10 rounded-xl p-6 sm:p-12 shadow-2xl relative overflow-hidden">
-          <div className="space-y-6 relative z-10">
-            {/* Status Tag */}
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded bg-[#246BFD]/15 border-l-2 border-[#246BFD] text-[#60A5FA] text-xs font-bold uppercase tracking-wider">
-              <Clock className="w-3.5 h-3.5 text-[#246BFD]" />
-              <span>Розділ у процесі запуску</span>
-            </div>
+    <div className="page pb-16 pt-5">
+      <Breadcrumbs items={[{ label: 'Авто зі США', href: '/usa-cars' }]} />
+      <h1 className="h-page mt-4">Авто зі США, які вже в Україні</h1>
+      <p className="mt-3 max-w-3xl text-lg leading-relaxed text-slate-700">
+        Більшість американських авто потрапляє сюди після страхового випадку. Це не привід відмовлятися, якщо відомо, що
+        саме було пошкоджено. Тому дивіться на рядок про ДТП в оголошенні.
+      </p>
 
-            {/* Title */}
-            <div className="space-y-3">
-              <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-white leading-tight">
-                Авто з США — сторінка <span className="text-[#246BFD]">скоро буде в роботі</span>
-              </h1>
-              <p className="text-sm sm:text-base text-[#94A3B8] max-w-2xl leading-relaxed">
-                Ми готуємо повноцінний розділ із підбором, перевіркою історії Carfax, прорахунком вартості розмитнення та доставкою перевірених автомобілів зі страхових аукціонів США (Copart, IAAI, Manheim) під ключ.
-              </p>
-            </div>
-
-            {/* Key upcoming features */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-2">
-              <div className="p-4 rounded-lg bg-[#080D18]/80 border border-white/10 space-y-1.5">
-                <div className="flex items-center gap-2 text-xs font-bold text-white">
-                  <Globe className="w-4 h-4 text-[#246BFD]" />
-                  <span>Аукціони США</span>
-                </div>
-                <p className="text-xs text-[#8491A5]">
-                  Доступ до лотів Copart, IAAI та закритих дилерських торгів Manheim.
-                </p>
-              </div>
-
-              <div className="p-4 rounded-lg bg-[#080D18]/80 border border-white/10 space-y-1.5">
-                <div className="flex items-center gap-2 text-xs font-bold text-white">
-                  <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                  <span>Повна перевірка</span>
-                </div>
-                <p className="text-xs text-[#8491A5]">
-                  Детальний звіт Carfax / AutoCheck та перевірка історії пошкоджень до ставки.
-                </p>
-              </div>
-
-              <div className="p-4 rounded-lg bg-[#080D18]/80 border border-white/10 space-y-1.5">
-                <div className="flex items-center gap-2 text-xs font-bold text-white">
-                  <CheckCircle2 className="w-4 h-4 text-[#246BFD]" />
-                  <span>Калькулятор під ключ</span>
-                </div>
-                <p className="text-xs text-[#8491A5]">
-                  Прозорий розрахунок доставки, митних платежів, сертифікації та ремонту.
-                </p>
-              </div>
-            </div>
-
-            {/* Action Buttons */}
-            <div className="pt-4 border-t border-white/10 flex flex-wrap items-center gap-3">
-              <Link
-                href="/cars"
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-[#246BFD] hover:bg-[#1D58D8] text-white text-xs sm:text-sm font-bold transition-colors shadow-lg"
-              >
-                <Car className="w-4 h-4" />
-                <span>Переглянути авто в наявності</span>
-              </Link>
-
-              {contacts?.telegram && (
-                <a
-                  href={contacts.telegram}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-[#151E2E] hover:bg-[#1E2A3F] border border-white/15 text-white text-xs sm:text-sm font-bold transition-colors"
-                >
-                  <Send className="w-4 h-4 text-[#246BFD]" />
-                  <span>Замовити прорахунок у Telegram</span>
-                </a>
-              )}
-
-              {contacts?.phone && (
-                <a
-                  href={`tel:${String(contacts.phone).replace(/\s+/g, '')}`}
-                  className="inline-flex items-center gap-2 px-4 py-3 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 text-xs sm:text-sm font-semibold transition-colors"
-                >
-                  <Phone className="w-4 h-4 text-emerald-400" />
-                  <span>{contacts.phone}</span>
-                </a>
-              )}
-
-              <Link
-                href="/"
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#8491A5] hover:text-white transition-colors ml-auto"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                <span>На головну</span>
-              </Link>
-            </div>
+      {cars.length > 0 ? (
+        <>
+          <div className="mt-9 grid gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
+            {cars.slice(0, 12).map((car, i) => (
+              <VehicleCard key={car.id} car={car} priority={i < 3} headingLevel="h2" />
+            ))}
           </div>
-        </div>
+          {cars.length > 12 && <Link href="/cars?origin=usa" className="btn-secondary mt-9">Показати всі {cars.length}</Link>}
+        </>
+      ) : (
+        <p className="mt-8 rounded-3xl bg-godcar-ice p-6 text-lg">
+          Зараз таких авто в наявності немає. <Link href="/cars" className="link">Подивіться весь каталог</Link>.
+        </p>
+      )}
+
+      <div className="mt-16 grid gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,1fr)_21rem]">
+        <section>
+          <h2 className="h-section">Що перевірити в авто зі США</h2>
+          <dl className="mt-6 divide-y divide-slate-200 border-y border-slate-200">
+            {CHECKS.map(([name, text]) => (
+              <div key={name} className="grid gap-1 py-4 sm:grid-cols-[13rem_1fr] sm:gap-6">
+                <dt className="font-semibold">{name}</dt>
+                <dd className="leading-relaxed text-slate-700">{text}</dd>
+              </div>
+            ))}
+          </dl>
+          <Link href="/vin-check" className="link mt-5 inline-block py-2">Розшифрувати VIN безкоштовно</Link>
+        </section>
+
+        <aside className="self-start rounded-3xl bg-godcar-ice p-6">
+          <h2 className="text-xl font-bold">Не знайшли потрібного?</h2>
+          <p className="mt-2 leading-relaxed text-slate-700">
+            Напишіть модель, рік і бюджет. Менеджер підкаже, що є зараз і чи варто чекати на привезене авто.
+          </p>
+          <ContactButton message="Добрий день! Шукаю авто зі США. Модель, рік і бюджет: " className="btn-primary mt-5 w-full">Написати менеджеру</ContactButton>
+        </aside>
       </div>
     </div>
   );

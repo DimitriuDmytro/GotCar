@@ -4,6 +4,7 @@ import { verifyToken } from '@/lib/jwt';
 import { requireAdmin } from '@/lib/auth';
 import { rateLimit } from '@/lib/rateLimit';
 import { notifyNewSubmission } from '@/lib/telegramNotify';
+import { getMarkupUsd } from '@/lib/settings';
 
 export const dynamic = 'force-dynamic';
 
@@ -43,28 +44,8 @@ export async function POST(req: NextRequest) {
     const now = new Date().toISOString();
     const supabase = getSupabaseAdmin();
 
-    // Load automatic markup settings from SiteSettings (id = 'markup_config')
-    let autoMarkupEnabled = true;
-    let markupUsd = 100;
-    try {
-      const { data: markupRow } = await supabase
-        .from('SiteSettings')
-        .select('*')
-        .eq('id', 'markup_config')
-        .maybeSingle();
-
-      if (markupRow) {
-        autoMarkupEnabled = Boolean(markupRow.showViewsToPublic);
-        if (markupRow.usdToUahRate !== undefined && markupRow.usdToUahRate !== null) {
-          markupUsd = Math.max(0, Number(markupRow.usdToUahRate));
-        }
-      }
-    } catch {
-      // Fallback to default +$100
-    }
-
     const sellerPrice = Number(body.price || body.priceUsd) || 0;
-    const appliedMarkupUsd = autoMarkupEnabled && sellerPrice > 0 ? markupUsd : 0;
+    const appliedMarkupUsd = sellerPrice > 0 ? await getMarkupUsd() : 0;
     const finalPrice = sellerPrice + appliedMarkupUsd;
 
     let rawSpecs: any = {};

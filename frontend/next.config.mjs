@@ -3,28 +3,16 @@ const nextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
-  typescript: {
-    ignoreBuildErrors: false,
-  },
   images: {
-    unoptimized: true,
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: 'images.unsplash.com',
-      },
-      {
-        protocol: 'https',
-        hostname: '*.supabase.co',
-      },
-      {
-        protocol: 'http',
-        hostname: 'localhost',
-      },
-    ],
+    // Мало розмірів і довгий кеш: фото не змінюються, а кожен варіант витрачає ліміт Vercel.
+    formats: ['image/webp'],
+    deviceSizes: [640, 1080, 1920],
+    imageSizes: [128, 384],
+    minimumCacheTTL: 60 * 60 * 24 * 31,
+    remotePatterns: [{ protocol: 'https', hostname: '*.supabase.co' }],
   },
-  async rewrites() {
-    return [];
+  async redirects() {
+    return [{ source: '/contacts', destination: '/contact', permanent: true }];
   },
 };
 

@@ -18,6 +18,7 @@ export async function GET(req: NextRequest) {
     const defaultRow = (rows || []).find((r: any) => r.id === 'default') || (rows || [])[0] || {};
     const markupRow = (rows || []).find((r: any) => r.id === 'markup_config');
 
+    const isAdmin = !(await requireAdmin(req));
     const settings = {
       id: 'default',
       heroTitle: defaultRow.heroTitle ?? 'Знайди автомобіль своєї мрії',
@@ -28,12 +29,12 @@ export async function GET(req: NextRequest) {
       eurToUsdRate: Number(defaultRow.eurToUsdRate) || 1.08,
       showViewsToPublic: Boolean(defaultRow.showViewsToPublic),
       showLikesToPublic: Boolean(defaultRow.showLikesToPublic),
-      autoMarkupEnabled: markupRow ? Boolean(markupRow.showViewsToPublic) : true,
-      markupUsd:
-        markupRow && markupRow.usdToUahRate !== undefined && markupRow.usdToUahRate !== null
-          ? Number(markupRow.usdToUahRate)
-          : 100,
       updatedAt: defaultRow.updatedAt,
+      // Націнка — внутрішнє налаштування, його бачить лише адміністратор.
+      ...(isAdmin && {
+        autoMarkupEnabled: markupRow ? Boolean(markupRow.showViewsToPublic) : true,
+        markupUsd: markupRow?.usdToUahRate != null ? Number(markupRow.usdToUahRate) : 100,
+      }),
     };
 
     return NextResponse.json({ success: true, settings });

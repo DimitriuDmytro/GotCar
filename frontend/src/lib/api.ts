@@ -68,6 +68,10 @@ export const api = {
     return apiRequest(`/listings${q ? `?${q}` : ''}`);
   },
   getListing: (id: string) => apiRequest(`/listings/${id}`),
+  getCards: (ids: string[]) => apiRequest(`/cars?ids=${ids.map(encodeURIComponent).join(',')}`),
+  searchCards: (search: string) => apiRequest(`/cars?search=${encodeURIComponent(search)}`),
+  getFacets: (query: string) => apiRequest(`/cars?facets=1&${query}`),
+  trackView: (id: string) => apiRequest(`/listings/${id}/view`, { method: 'POST' }),
   trackContactClick: (id: string) => apiRequest(`/listings/${id}/contact-click`, { method: 'POST' }),
   trackShare: (id: string) => apiRequest(`/listings/${id}/share`, { method: 'POST' }),
 

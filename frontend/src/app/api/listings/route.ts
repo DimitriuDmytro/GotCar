@@ -392,8 +392,8 @@ export async function POST(req: NextRequest) {
     const priceUsd = Number(body.priceUsd || body.price) || 0;
     const priceUah = Number(body.priceUah) || Math.round(priceUsd * (await getUsdRate()));
 
-    const cleanRegion = (body.region && String(body.region).trim()) ? String(body.region).trim() : 'Київська обл.';
-    const cleanCity = (body.city && String(body.city).trim()) ? String(body.city).trim() : 'Київ';
+    const cleanRegion = String(body.region || '').trim();
+    const cleanCity = String(body.city || '').trim();
     const cleanVin = (body.vin && String(body.vin).trim()) ? String(body.vin).trim().toUpperCase() : 'UNKNOWN';
 
     const listingData: Record<string, any> = {
@@ -409,12 +409,12 @@ export async function POST(req: NextRequest) {
       priceUsd,
       priceUah,
       isPriceNegotiable: Boolean(body.isPriceNegotiable),
-      bodyType: body.bodyType || 'Sedan',
-      gearbox: body.gearbox || body.transmission || 'Автомат',
+      bodyType: body.bodyType || '',
+      gearbox: body.gearbox || body.transmission || '',
       gearsCount: Number(body.gearsCount) || null,
-      fuelType: body.fuelType || 'Бензин',
-      driveType: body.driveType || 'Повний',
-      engineVolume: String(body.engineVolume || body.engineDisplacement || '2.0'),
+      fuelType: body.fuelType || '',
+      driveType: body.driveType || '',
+      engineVolume: String(body.engineVolume || body.engineDisplacement || ''),
       enginePower: Number(body.enginePower || body.enginePowerHp) || null,
       enginePowerKw: Number(body.enginePowerKw) || null,
       engineType: body.engineType || null,
@@ -425,7 +425,7 @@ export async function POST(req: NextRequest) {
       fuelConsumptionHighway: Number(body.fuelConsumptionHighway) || null,
       fuelConsumptionCombined: Number(body.fuelConsumptionCombined) || null,
       ecoStandard: body.ecoStandard || null,
-      color: body.color || 'Чорний',
+      color: body.color || '',
       city: cleanCity,
       region: cleanRegion,
       doorsCount: Number(body.doorsCount) || null,
@@ -437,7 +437,7 @@ export async function POST(req: NextRequest) {
       hasAccident: Boolean(body.hasAccident),
       accidentDescription: body.hasAccident ? (body.accidentDescription || null) : null,
       technicalCondition: body.technicalCondition || null,
-      isCustomsCleared: body.isCustomsCleared !== undefined ? Boolean(body.isCustomsCleared) : true,
+      isCustomsCleared: Boolean(body.isCustomsCleared),
       hasServiceBook: Boolean(body.hasServiceBook),
       features: typeof body.features === 'string' ? body.features : (Array.isArray(body.features) ? JSON.stringify(body.features) : null),
       vin: cleanVin,

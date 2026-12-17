@@ -101,7 +101,7 @@ export default function EditListingPage() {
   // 5. History & Origin
   const [originCountry, setOriginCountry] = useState('');
   const [firstRegistrationCountry, setFirstRegistrationCountry] = useState('');
-  const [ownersCount, setOwnersCount] = useState('1');
+  const [ownersCount, setOwnersCount] = useState('');
   const [hasAccident, setHasAccident] = useState(false);
   const [accidentDescription, setAccidentDescription] = useState('');
   const [technicalCondition, setTechnicalCondition] = useState('');
@@ -227,7 +227,7 @@ export default function EditListingPage() {
           // History
           setOriginCountry(l.originCountry || '');
           setFirstRegistrationCountry(l.firstRegistrationCountry || '');
-          setOwnersCount(l.ownersCount ? String(l.ownersCount) : '1');
+          setOwnersCount(l.ownersCount ? String(l.ownersCount) : '');
           setHasAccident(Boolean(l.hasAccident));
           setAccidentDescription(l.accidentDescription || '');
           setTechnicalCondition(l.technicalCondition || '');
@@ -235,7 +235,7 @@ export default function EditListingPage() {
           setHasServiceBook(l.hasServiceBook !== undefined ? Boolean(l.hasServiceBook) : true);
 
           // VIN
-          setVin(l.vin || '');
+          setVin(l.vin === 'UNKNOWN' ? '' : l.vin || '');
           setVinVerified(Boolean(l.vinVerified));
           if (l.vinData) {
             try {
@@ -507,16 +507,12 @@ export default function EditListingPage() {
     const saveStatus = targetStatus || status;
     const cleanVin = vin.trim().toUpperCase().replace(/\s+/g, '');
 
-    if (!cleanVin) {
-      setError('VIN-код автомобіля обовʼязковий для збереження.');
-      return;
-    }
-    if (cleanVin.length !== 17 || /[IOQ]/i.test(cleanVin)) {
+    if (cleanVin && (cleanVin.length !== 17 || /[IOQ]/i.test(cleanVin))) {
       setError('VIN-код повинен містити рівно 17 символів без літер I, O, Q.');
       return;
     }
 
-    if (saveStatus === 'PUBLISHED' && !vinVerified) {
+    if (saveStatus === 'PUBLISHED' && cleanVin && !vinVerified) {
       setError(
         'Публікація неможлива: VIN-код автомобіля обовʼязково повинен бути верифікований адміністратором (поставте позначку «Підтвердити VIN» у Блоці 6).'
       );
@@ -1212,6 +1208,7 @@ export default function EditListingPage() {
                 onChange={(e) => setOwnersCount(e.target.value)}
                 className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white"
               >
+                <option value="">Не вказано</option>
                 <option value="1">1 власник</option>
                 <option value="2">2 власники</option>
                 <option value="3">3 власники</option>
