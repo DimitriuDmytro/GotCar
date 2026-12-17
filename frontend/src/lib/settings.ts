@@ -1,0 +1,51 @@
+import { unstable_cache } from 'next/cache';
+import { getSupabaseAdmin } from './supabaseServer';
+import { ContactInfo, DEFAULT_CONTACTS } from './site';
+
+export const DEFAULT_USD_RATE = 41.5;
+
+const CONTACT_KEYS = Object.keys(DEFAULT_CONTACTS) as (keyof ContactInfo)[];
+
+const loadContacts = unstable_cache(
+  async (): Promise<ContactInfo> => {
+    const { data, error } = await getSupabaseAdmin()
+      .from('ContactSettings')
+      .select(CONTACT_KEYS.join(', '))
+      .eq('id', 'default')
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+
+    const row = (data || {}) as Partial<ContactInfo>;
+    const result = { ...DEFAULT_CONTACTS };
+    for (const key of CONTACT_KEYS) {
+      // Адреса може бути порожньою навмисно, решту порожніх полів доповнюємо.
+      if (row[key] || (key === 'address' && typeof row[key] === 'string')) result[key] = row[key] as string;
+    }
+    return result;
+  },
+  ['contact-settings'],
+  { tags: ['settings'], revalidate: 300 }
+);
+
+/** Контакти для шапки, футера та сторінок. Ніколи не падає: у гіршому разі віддає дані з коду. */
+export async function getContacts(): Promise<ContactInfo> {
+  try {
+    return await loadContacts();
+  } catch {
+    return DEFAULT_CONTACTS;
+  }
+}
+
+/** Курс долара з адмінки. */
+export async function getUsdRate(): Promise<number> {
+  try {
+    const { data } = await getSupabaseAdmin()
+      .from('SiteSettings')
+      .select('usdToUahRate')
+      .eq('id', 'default')
+      .maybeSingle();
+    return Number(data?.usdToUahRate) || DEFAULT_USD_RATE;
+  } catch {
+    return DEFAULT_USD_RATE;
+  }
+}

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabaseServer';
 import { findBestMatchingModel } from '@/lib/brandModelNormalizer';
+import { requireAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,6 +10,9 @@ export async function POST(
   { params }: { params: { id: string } }
 ) {
   try {
+    const denied = await requireAdmin(req);
+    if (denied) return denied;
+
     const supabase = getSupabaseAdmin();
     const { data: sub, error: subError } = await supabase
       .from('VehicleSubmissionRequest')
@@ -166,7 +170,7 @@ export async function POST(
         mileage: sub.mileage,
         priceUsd: sub.price,
         city: sub.city || 'Київ',
-        region: specs.region || sub.region || 'Київська обл.',
+        region: specs.region || sub.region || '',
         vin: sub.vin || '',
         vinVerified: Boolean(sub.vinVerified),
         color: specs.color || sub.color || '',
@@ -191,12 +195,12 @@ export async function POST(
         condition: specs.condition || '',
         originCountry: specs.originCountry || vinData.specs?.plantCountry || '',
         firstRegistrationCountry: specs.firstRegistrationCountry || '',
-        ownersCount: specs.ownersCount || '1',
+        ownersCount: specs.ownersCount || '',
         hasAccident: Boolean(specs.hasAccident),
         accidentDescription: specs.accidentDescription || '',
         technicalCondition: specs.technicalCondition || '',
         isCustomsCleared: specs.isCustomsCleared !== undefined ? Boolean(specs.isCustomsCleared) : true,
-        hasServiceBook: specs.hasServiceBook !== undefined ? Boolean(specs.hasServiceBook) : true,
+        hasServiceBook: Boolean(specs.hasServiceBook),
         description: sub.description || '',
         photos: photosArr,
         features: featuresArr,

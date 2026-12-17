@@ -1,63 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getSupabaseAdmin } from '@/lib/supabaseServer';
+import { requireAdmin } from '@/lib/auth';
+import { storeImage } from '@/lib/uploadServer';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
   try {
+    const denied = await requireAdmin(req);
+    if (denied) return denied;
+
     const formData = await req.formData();
-    const file = (formData.get('photo') || formData.get('file')) as File | null;
+    const file = formData.get('photo') || formData.get('file');
 
-    if (!file || typeof file === 'string' || !file.arrayBuffer) {
-      return NextResponse.json(
-        { success: false, message: 'Файл не обрано.' },
-        { status: 400 }
-      );
+    if (!file || typeof file === 'string') {
+      return NextResponse.json({ success: false, message: 'Файл не обрано.' }, { status: 400 });
     }
 
-    const supabase = getSupabaseAdmin();
-
-    try {
-      const { data: buckets } = await supabase.storage.listBuckets();
-      const hasUploads = buckets?.some((b: any) => b.name === 'uploads');
-      if (!hasUploads) {
-        await supabase.storage.createBucket('uploads', { public: true });
-      }
-    } catch {}
-
-    const buffer = Buffer.from(await file.arrayBuffer());
-    const rawExt = file.name ? file.name.split('.').pop() || 'jpg' : 'jpg';
-    const ext = rawExt.toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
-    const filename = `car_${Date.now()}_${Math.random().toString(36).substring(2, 9)}.${ext}`;
-    const storagePath = `cars/${filename}`;
-
-    let fileUrl: string;
-
-    try {
-      const { error: uploadError } = await supabase.storage
-        .from('uploads')
-        .upload(storagePath, buffer, {
-          contentType: file.type || 'image/jpeg',
-          upsert: true,
-        });
-
-      if (uploadError) {
-        fileUrl = `data:${file.type || 'image/jpeg'};base64,${buffer.toString('base64')}`;
-      } else {
-        const { data: publicUrlData } = supabase.storage
-          .from('uploads')
-          .getPublicUrl(storagePath);
-        fileUrl = publicUrlData.publicUrl;
-      }
-    } catch {
-      fileUrl = `data:${file.type || 'image/jpeg'};base64,${buffer.toString('base64')}`;
-    }
-
-    return NextResponse.json({
-      success: true,
-      url: fileUrl,
-      filename,
-    });
+    const url = await storeImage(Buffer.from(await file.arrayBuffer()));
+    return NextResponse.json({ success: true, url, filename: url.split('/').pop() });
   } catch (error: any) {
     return NextResponse.json(
       { success: false, message: error.message || 'Помилка завантаження файлу.' },

@@ -2,10 +2,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { getSupabaseAdmin } from '@/lib/supabaseServer';
 import { signToken } from '@/lib/jwt';
+import { rateLimit } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
+  const limited = rateLimit(req, 'login', 15, 15 * 60 * 1000);
+  if (limited) return limited;
+
   try {
     const { email, password } = await req.json();
     const cleanEmail = email?.trim().toLowerCase();

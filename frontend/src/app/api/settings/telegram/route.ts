@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabaseServer';
+import { requireAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
+    const denied = await requireAdmin(req);
+    if (denied) return denied;
+
     const supabase = getSupabaseAdmin();
     const { data } = await supabase
       .from('ContactSettings')
@@ -33,10 +37,13 @@ export async function GET() {
 
 export async function PUT(req: NextRequest) {
   try {
+    const denied = await requireAdmin(req);
+    if (denied) return denied;
+
     const body = await req.json();
     const supabase = getSupabaseAdmin();
 
-    await supabase
+    const { error } = await supabase
       .from('ContactSettings')
       .upsert({
         id: 'telegram_config',
@@ -45,6 +52,7 @@ export async function PUT(req: NextRequest) {
         updatedAt: new Date().toISOString(),
       });
 
+    if (error) throw error;
     return NextResponse.json({ success: true, message: 'Налаштування збережено' });
   } catch (error: any) {
     return NextResponse.json({ success: false, message: error.message }, { status: 500 });

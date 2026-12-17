@@ -2,10 +2,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { getSupabaseAdmin } from '@/lib/supabaseServer';
 import { signToken } from '@/lib/jwt';
+import { rateLimit } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
+  const limited = rateLimit(req, 'register', 10, 60 * 60 * 1000);
+  if (limited) return limited;
+
   try {
     const data = await req.json();
     const cleanEmail = data.email?.trim().toLowerCase();
@@ -43,8 +47,8 @@ export async function POST(req: NextRequest) {
     const passwordHash = await bcrypt.hash(data.password, 10);
     const userId = 'usr_' + Math.random().toString(36).substring(2, 10) + Date.now().toString(36);
 
-    const isAdminAccount = cleanEmail === 'admin@gotcar.com.ua';
-    const role = isAdminAccount ? 'ADMIN' : 'USER';
+    // Роль адміністратора видається лише в базі, ніколи через відкриту реєстрацію.
+    const role = 'USER';
 
     const now = new Date().toISOString();
     const { data: newUser, error: userError } = await supabase

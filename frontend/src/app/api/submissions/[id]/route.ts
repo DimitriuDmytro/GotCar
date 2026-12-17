@@ -1,13 +1,24 @@
+import { revalidateTag } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabaseServer';
+import { requireAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
+
+const EDITABLE_COLUMNS = [
+  'name', 'phone', 'contactMethod', 'brand', 'model', 'year', 'mileage', 'price', 'city', 'vin',
+  'vinVerified', 'vinData', 'description', 'photos', 'status', 'adminNotes', 'createdListingId',
+  'specs', 'features',
+];
 
 export async function GET(
   req: NextRequest,
   { params }: { params: { id: string } }
 ) {
   try {
+    const denied = await requireAdmin(req);
+    if (denied) return denied;
+
     const supabase = getSupabaseAdmin();
     const { data, error } = await supabase
       .from('VehicleSubmissionRequest')
@@ -60,12 +71,20 @@ export async function PATCH(
   { params }: { params: { id: string } }
 ) {
   try {
+    const denied = await requireAdmin(req);
+    if (denied) return denied;
+
     const supabase = getSupabaseAdmin();
     const body = await req.json();
 
+    const changes: Record<string, any> = { updatedAt: new Date().toISOString() };
+    for (const key of EDITABLE_COLUMNS) {
+      if (key in body) changes[key] = body[key];
+    }
+
     const { data: updatedSub, error: updateError } = await supabase
       .from('VehicleSubmissionRequest')
-      .update(body)
+      .update(changes)
       .eq('id', params.id)
       .select('*')
       .single();
@@ -89,6 +108,7 @@ export async function PATCH(
           .from('Listing')
           .update({ status: newListingStatus, updatedAt: new Date().toISOString() })
           .eq('id', targetId);
+        revalidateTag('listings');
       }
     }
 
@@ -115,6 +135,7 @@ export async function PATCH(
           order: index,
         }));
         await supabase.from('ListingPhoto').insert(newListingPhotos);
+        revalidateTag('listings');
       }
     }
 
@@ -129,6 +150,9 @@ export async function DELETE(
   { params }: { params: { id: string } }
 ) {
   try {
+    const denied = await requireAdmin(req);
+    if (denied) return denied;
+
     const supabase = getSupabaseAdmin();
     const { error } = await supabase
       .from('VehicleSubmissionRequest')

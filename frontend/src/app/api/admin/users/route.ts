@@ -28,14 +28,18 @@ export async function GET(req: NextRequest) {
     }
 
     const { searchParams } = new URL(req.url);
-    const search = searchParams.get('search');
+    // Кома й дужки мають особливе значення у фільтрі .or()
+    const search = searchParams.get('search')?.replace(/[,()*%"\\]/g, ' ').trim();
     const limit = Number(searchParams.get('limit')) || 50;
     const page = Number(searchParams.get('page')) || 1;
     const offset = (page - 1) * limit;
 
     let query = supabase
       .from('User')
-      .select('*, profile:UserProfile(*), submissions:VehicleSubmissionRequest(*)', { count: 'exact' });
+      .select(
+        'id, email, phone, role, status, isEmailVerified, isPhoneVerified, createdAt, updatedAt, profile:UserProfile(*), submissions:VehicleSubmissionRequest(*)',
+        { count: 'exact' }
+      );
 
     if (search) {
       query = query.or(`email.ilike.%${search}%,phone.ilike.%${search}%`);

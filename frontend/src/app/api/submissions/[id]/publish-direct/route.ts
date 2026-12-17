@@ -1,6 +1,9 @@
+import { revalidateTag } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabaseServer';
 import { findBestMatchingModel } from '@/lib/brandModelNormalizer';
+import { requireAdmin } from '@/lib/auth';
+import { getUsdRate } from '@/lib/settings';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,6 +12,9 @@ export async function POST(
   { params }: { params: { id: string } }
 ) {
   try {
+    const denied = await requireAdmin(req);
+    if (denied) return denied;
+
     const supabase = getSupabaseAdmin();
     const { data: sub, error: subError } = await supabase
       .from('VehicleSubmissionRequest')
@@ -118,17 +124,40 @@ export async function POST(
     }
 
     const priceUsd = Math.round(Number(sub.price) || 0);
-    const priceUah = Math.round(priceUsd * 41.5);
+    const priceUah = Math.round(priceUsd * (await getUsdRate()));
 
     const featuresPayload = typeof sub.features === 'string'
       ? sub.features
       : (Array.isArray(sub.features) ? JSON.stringify(sub.features) : null);
 
+    const isElectric = /електро|electric/i.test(String(specs.fuelType || vinData.specs?.fuelType || ''));
+    const required: Array<[string, unknown]> = [
+      ['тип кузова', specs.bodyType || vinData.specs?.bodyType],
+      ['паливо', specs.fuelType || vinData.specs?.fuelType],
+      ['обʼєм двигуна', isElectric || specs.engineVolume || vinData.specs?.engineVolume],
+      ['коробка передач', specs.gearbox || specs.transmission || vinData.specs?.transmission],
+      ['привід', specs.driveType || vinData.specs?.driveType],
+      ['колір', specs.color || sub.color],
+      ['розмитнення', specs.isCustomsCleared !== undefined],
+    ];
+    const missing = required.filter(([, value]) => !value).map(([label]) => label);
+    if (missing.length > 0) {
+      // Раніше порожні поля мовчки заповнювалися вигаданими даними («Чорний», 2.0 л, розмитнений).
+      return NextResponse.json(
+        {
+          success: false,
+          message: `Не можна опублікувати без перевірки: не вказано ${missing.join(', ')}. Відкрийте створення оголошення із заявки й доповніть дані.`,
+          missing,
+        },
+        { status: 422 }
+      );
+    }
+
     const fullSpecs = {
       month: specs.month ? Number(specs.month) : null,
-      bodyType: specs.bodyType || vinData.specs?.bodyType || 'Sedan',
-      fuelType: specs.fuelType || vinData.specs?.fuelType || 'Бензин',
-      engineVolume: String(specs.engineVolume || vinData.specs?.engineVolume || '2.0'),
+      bodyType: specs.bodyType || vinData.specs?.bodyType,
+      fuelType: specs.fuelType || vinData.specs?.fuelType,
+      engineVolume: isElectric ? '' : String(specs.engineVolume || vinData.specs?.engineVolume),
       enginePower: Number(specs.enginePower || vinData.specs?.enginePower) || null,
       enginePowerKw: Number(specs.enginePowerKw || vinData.specs?.enginePowerKw) || null,
       engineType: specs.engineType || null,
@@ -139,9 +168,9 @@ export async function POST(
       fuelConsumptionHighway: Number(specs.fuelConsumptionHighway) || null,
       fuelConsumptionCombined: Number(specs.fuelConsumptionCombined) || null,
       ecoStandard: specs.ecoStandard || null,
-      gearbox: specs.gearbox || specs.transmission || vinData.specs?.transmission || 'Автомат',
+      gearbox: specs.gearbox || specs.transmission || vinData.specs?.transmission,
       gearsCount: Number(specs.gearsCount || vinData.specs?.gearsCount) || null,
-      driveType: specs.driveType || vinData.specs?.driveType || 'Передній (FWD)',
+      driveType: specs.driveType || vinData.specs?.driveType,
       doorsCount: Number(specs.doorsCount || vinData.specs?.doors) || null,
       seatsCount: Number(specs.seatsCount) || null,
       condition: specs.condition || null,
@@ -151,17 +180,16 @@ export async function POST(
       hasAccident: Boolean(specs.hasAccident),
       accidentDescription: specs.accidentDescription || null,
       technicalCondition: specs.technicalCondition || null,
-      isCustomsCleared: specs.isCustomsCleared !== undefined ? Boolean(specs.isCustomsCleared) : true,
-      hasServiceBook: specs.hasServiceBook !== undefined ? Boolean(specs.hasServiceBook) : true,
+      isCustomsCleared: Boolean(specs.isCustomsCleared),
+      hasServiceBook: Boolean(specs.hasServiceBook),
       features: featuresPayload,
-      color: specs.color || sub.color || 'Чорний',
+      color: specs.color || sub.color,
       city: sub.city || 'Київ',
-      region: (specs.region && specs.region.trim()) || (sub.region && sub.region.trim()) || 'Київська обл.',
+      region: (specs.region && specs.region.trim()) || (sub.region && sub.region.trim()) || '',
       vin: String(sub.vin || 'UNKNOWN').trim().toUpperCase(),
       vinVerified: Boolean(sub.vinVerified),
       vinData: sub.vinData ? (typeof sub.vinData === 'string' ? sub.vinData : JSON.stringify(sub.vinData)) : null,
     };
-
     // If an existing listing was found, update it instead of creating a duplicate!
     if (existingListingId) {
       const updateData = {
@@ -192,6 +220,7 @@ export async function POST(
         .update({ status: 'PUBLISHED', createdListingId: existingListingId, updatedAt: now })
         .eq('id', params.id);
 
+      revalidateTag('listings');
       return NextResponse.json({ success: true, listing: updatedListing, updatedExisting: true });
     }
 
@@ -215,9 +244,9 @@ export async function POST(
       isPriceNegotiable: false,
       mileage: Math.round(Number(sub.mileage) || 0),
       ...fullSpecs,
-      description: sub.description || `Продаж ${brandName} ${modelName} ${sub.year}. Чудовий стан.`,
+      description: sub.description || `${brandName} ${modelName} ${sub.year} року. Деталі уточнюйте у менеджера.`,
       status: 'PUBLISHED',
-      isFeatured: true,
+      isFeatured: false,
       isHot: false,
       createdAt: now,
       updatedAt: now,
@@ -261,6 +290,7 @@ export async function POST(
       .update({ status: 'PUBLISHED', createdListingId: listingId, updatedAt: now })
       .eq('id', params.id);
 
+    revalidateTag('listings');
     return NextResponse.json({ success: true, listing });
   } catch (error: any) {
     console.error('Error publishing submission directly:', error);

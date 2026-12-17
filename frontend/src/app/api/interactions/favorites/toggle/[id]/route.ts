@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabaseServer';
 import { verifyToken } from '@/lib/jwt';
+import { isSafeId, notFound } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,6 +22,7 @@ export async function POST(
     }
 
     const listingId = params.id;
+    if (!isSafeId(listingId)) return notFound('Оголошення не знайдено.');
     const userId = decoded.id;
     const supabase = getSupabaseAdmin();
 

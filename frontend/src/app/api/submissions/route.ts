@@ -1,10 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabaseServer';
 import { verifyToken } from '@/lib/jwt';
+import { requireAdmin } from '@/lib/auth';
+import { rateLimit } from '@/lib/rateLimit';
+import { notifyNewSubmission } from '@/lib/telegramNotify';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
+  const limited = rateLimit(req, 'submission', 10, 60 * 60 * 1000);
+  if (limited) return limited;
+
   try {
     const authHeader = req.headers.get('authorization');
     let userId: string | null = null;
@@ -25,6 +31,12 @@ export async function POST(req: NextRequest) {
         { success: false, message: "Обов'язкові поля не заповнені (марка, модель, рік, контакти)." },
         { status: 400 }
       );
+    }
+    if (String(phone).replace(/\D/g, '').length < 10) {
+      return NextResponse.json({ success: false, message: 'Перевірте номер телефону: у ньому замало цифр.' }, { status: 400 });
+    }
+    if (year < 1950 || year > new Date().getFullYear() + 1) {
+      return NextResponse.json({ success: false, message: 'Перевірте рік випуску.' }, { status: 400 });
     }
 
     const id = 'sub_' + Math.random().toString(36).substring(2, 9) + Date.now().toString(36);
@@ -82,9 +94,10 @@ export async function POST(req: NextRequest) {
       year,
       mileage: Number(body.mileage) || 0,
       price: finalPrice,
-      city: String(body.sellerCity || body.city || 'Київ').trim(),
+      city: String(body.sellerCity || body.city || '').trim(),
       vin: String(body.vin || '').trim().toUpperCase(),
-      vinVerified: Boolean(body.vinVerified),
+      // VIN підтверджує лише менеджер після огляду, а не сама форма.
+      vinVerified: false,
       vinData: body.vinData ? (typeof body.vinData === 'string' ? body.vinData : JSON.stringify(body.vinData)) : null,
       description: body.description || null,
       photos: body.photos ? (typeof body.photos === 'string' ? body.photos : JSON.stringify(body.photos)) : null,
@@ -97,7 +110,26 @@ export async function POST(req: NextRequest) {
 
     if (error) throw error;
 
-    return NextResponse.json({ success: true, submission: data });
+    let photosCount = 0;
+    try {
+      const list = typeof body.photos === 'string' ? JSON.parse(body.photos) : body.photos;
+      if (Array.isArray(list)) photosCount = list.length;
+    } catch {}
+
+    await notifyNewSubmission({
+      name: data.name,
+      phone: data.phone,
+      contactMethod: data.contactMethod,
+      brand: data.brand,
+      model: data.model,
+      year: data.year,
+      mileage: data.mileage,
+      sellerPrice,
+      city: data.city,
+      photosCount,
+    });
+
+    return NextResponse.json({ success: true, submission: { id: data.id } });
   } catch (error: any) {
     return NextResponse.json({ success: false, message: error.message || 'Помилка надсилання заявки.' }, { status: 500 });
   }
@@ -105,6 +137,9 @@ export async function POST(req: NextRequest) {
 
 export async function GET(req: NextRequest) {
   try {
+    const denied = await requireAdmin(req);
+    if (denied) return denied;
+
     const supabase = getSupabaseAdmin();
     const { searchParams } = new URL(req.url);
     const status = searchParams.get('status');

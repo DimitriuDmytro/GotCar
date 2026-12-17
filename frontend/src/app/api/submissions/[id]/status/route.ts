@@ -1,5 +1,7 @@
+import { revalidateTag } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabaseServer';
+import { requireAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -8,6 +10,9 @@ export async function PATCH(
   { params }: { params: { id: string } }
 ) {
   try {
+    const denied = await requireAdmin(req);
+    if (denied) return denied;
+
     const supabase = getSupabaseAdmin();
     const body = await req.json();
     const { status, adminNotes } = body;
@@ -41,19 +46,7 @@ export async function PATCH(
         }
       }
 
-      if (!targetListingId && data.brand && data.model && data.year) {
-        const { data: fallbackListing } = await supabase
-          .from('Listing')
-          .select('id')
-          .eq('year', Number(data.year))
-          .ilike('title', `%${String(data.model).trim()}%`)
-          .order('createdAt', { ascending: false })
-          .limit(1)
-          .maybeSingle();
-        if (fallbackListing?.id) {
-          targetListingId = fallbackListing.id;
-        }
-      }
+      // Шукати оголошення за моделлю й роком не можна: закриття заявки позначило б «Продано» чуже схоже авто.
 
       if (targetListingId) {
         // Save createdListingId on submission if it was missing
@@ -79,6 +72,7 @@ export async function PATCH(
             .from('Listing')
             .update({ status: newListingStatus, updatedAt: now })
             .eq('id', targetListingId);
+          revalidateTag('listings');
         }
       }
     }

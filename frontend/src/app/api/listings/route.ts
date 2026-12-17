@@ -1,7 +1,11 @@
+import { revalidateTag } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabaseServer';
-import { verifyToken } from '@/lib/jwt';
 import { getStandardSeriesName, findBestMatchingModel } from '@/lib/brandModelNormalizer';
+import { getAuthUser, requireAdmin } from '@/lib/auth';
+import { getUsdRate } from '@/lib/settings';
+
+const PUBLIC_STATUSES = ['AVAILABLE', 'PUBLISHED', 'RESERVED', 'SOLD', 'ARCHIVED'];
 
 export const dynamic = 'force-dynamic';
 
@@ -27,12 +31,15 @@ export async function GET(req: NextRequest) {
     const isHot = searchParams.get('isHot');
     const isNewArrival = searchParams.get('isNewArrival') || searchParams.get('isFeatured');
 
-    const limit = Number(searchParams.get('limit')) || 24;
-    const page = Number(searchParams.get('page')) || 1;
+    const limit = Math.min(Math.max(Math.floor(Number(searchParams.get('limit'))) || 24, 1), 500);
+    const page = Math.max(Math.floor(Number(searchParams.get('page'))) || 1, 1);
     const offset = (page - 1) * limit;
 
     const status = searchParams.get('status');
     const search = searchParams.get('search');
+
+    const currentUser = await getAuthUser(req);
+    const isAdmin = currentUser?.role === 'ADMIN';
 
     let query = supabase
       .from('Listing')
@@ -43,8 +50,11 @@ export async function GET(req: NextRequest) {
         query = query.in('status', ['AVAILABLE', 'PUBLISHED']);
       } else if (status === 'SOLD') {
         query = query.in('status', ['SOLD', 'ARCHIVED']);
-      } else {
+      } else if (isAdmin || PUBLIC_STATUSES.includes(status)) {
         query = query.eq('status', status);
+      } else {
+        // Чернетки й приховані оголошення бачить лише адміністратор.
+        return NextResponse.json({ success: false, message: 'Доступ заборонено.' }, { status: 403 });
       }
     } else if (status === 'ALL') {
       query = query.not('status', 'in', '("DRAFT","HIDDEN")');
@@ -64,11 +74,12 @@ export async function GET(req: NextRequest) {
         const { data: bRec } = await supabase.from('Brand').select('name').eq('id', brandParam).maybeSingle();
         if (bRec?.name) resolvedBrandName = bRec.name;
       } else {
-        const cleanBrand = brandParam.trim().toLowerCase();
+        const cleanBrand = brandParam.replace(/[,()*%"\\]/g, ' ').trim().toLowerCase();
         const { data: bRecord } = await supabase
           .from('Brand')
           .select('id, name')
           .or(`slug.ilike.${cleanBrand},name.ilike.${cleanBrand}`)
+          .limit(1)
           .maybeSingle();
 
         if (bRecord) {
@@ -280,19 +291,10 @@ export async function GET(req: NextRequest) {
 
     const totalPages = Math.ceil(total / limit) || 1;
 
-    // Check if requester is admin or authenticated
-    let isAdmin = false;
     let userFavoriteIds = new Set<string>();
-    const authHeader = req.headers.get('authorization');
-    if (authHeader && authHeader.startsWith('Bearer ')) {
-      const decoded = verifyToken(authHeader.substring(7));
-      if (decoded && decoded.id) {
-        const { data: u } = await supabase.from('User').select('role').eq('id', decoded.id).maybeSingle();
-        if (u?.role === 'ADMIN') isAdmin = true;
-
-        const { data: favs } = await supabase.from('Favorite').select('listingId').eq('userId', decoded.id);
-        if (favs) userFavoriteIds = new Set(favs.map((f: any) => f.listingId));
-      }
+    if (currentUser) {
+      const { data: favs } = await supabase.from('Favorite').select('listingId').eq('userId', currentUser.id);
+      if (favs) userFavoriteIds = new Set(favs.map((f: any) => f.listingId));
     }
 
     // Compute actual favoritesCount for listings from Favorite table
@@ -306,7 +308,7 @@ export async function GET(req: NextRequest) {
     }
 
     // Load site public stats visibility settings
-    const { data: siteSettings } = await supabase.from('SiteSettings').select('showViewsToPublic, showLikesToPublic').maybeSingle();
+    const { data: siteSettings } = await supabase.from('SiteSettings').select('showViewsToPublic, showLikesToPublic').eq('id', 'default').maybeSingle();
     const showViews = isAdmin || Boolean(siteSettings?.showViewsToPublic);
 
     const sortPhotos = (photos: any[]) =>
@@ -316,8 +318,9 @@ export async function GET(req: NextRequest) {
 
     const formattedListings = (listings || []).map((car: any) => {
       const isBoosted = Boolean(car.isBoostEnabled);
+      const { boostLikes, contactClicksCount, telegramMessageId, ...publicFields } = car;
       return {
-        ...car,
+        ...(isAdmin ? car : publicFields),
         photos: sortPhotos(car.photos),
         viewsCount: showViews ? car.viewsCount : null,
         viewersNow: showViews && isBoosted && car.viewersNow > 0 ? car.viewersNow : null,
@@ -350,6 +353,9 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
+    const denied = await requireAdmin(req);
+    if (denied) return denied;
+
     const supabase = getSupabaseAdmin();
     const body = await req.json();
 
@@ -384,7 +390,7 @@ export async function POST(req: NextRequest) {
     const slug = `${title}-${randSuffix}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
     const priceUsd = Number(body.priceUsd || body.price) || 0;
-    const priceUah = Number(body.priceUah) || Math.round(priceUsd * 41.5);
+    const priceUah = Number(body.priceUah) || Math.round(priceUsd * (await getUsdRate()));
 
     const cleanRegion = (body.region && String(body.region).trim()) ? String(body.region).trim() : 'Київська обл.';
     const cleanCity = (body.city && String(body.city).trim()) ? String(body.city).trim() : 'Київ';
@@ -394,8 +400,8 @@ export async function POST(req: NextRequest) {
       id,
       slug,
       title,
-      brandId: body.brandId,
-      modelId: body.modelId,
+      brandId,
+      modelId,
       generationId: body.generationId || null,
       year: Number(body.year),
       month: body.month ? Number(body.month) : null,
@@ -403,7 +409,7 @@ export async function POST(req: NextRequest) {
       priceUsd,
       priceUah,
       isPriceNegotiable: Boolean(body.isPriceNegotiable),
-      bodyType: body.bodyType || 'SEDAN',
+      bodyType: body.bodyType || 'Sedan',
       gearbox: body.gearbox || body.transmission || 'Автомат',
       gearsCount: Number(body.gearsCount) || null,
       fuelType: body.fuelType || 'Бензин',
@@ -524,6 +530,7 @@ export async function POST(req: NextRequest) {
       console.warn('Auto-sync submission warning:', syncErr);
     }
 
+    revalidateTag('listings');
     return NextResponse.json({ success: true, listing });
   } catch (error: any) {
     return NextResponse.json({ success: false, message: error.message }, { status: 500 });

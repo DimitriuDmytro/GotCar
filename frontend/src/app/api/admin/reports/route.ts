@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabaseServer';
-import { verifyToken } from '@/lib/jwt';
+import { getAuthUser, requireAdmin } from '@/lib/auth';
+import { rateLimit } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
   try {
+    const denied = await requireAdmin(req);
+    if (denied) return denied;
+
     const supabase = getSupabaseAdmin();
     const { data: reports, error } = await supabase
       .from('Report')
@@ -32,10 +36,14 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const limited = rateLimit(req, 'report', 10, 60 * 60 * 1000);
+  if (limited) return limited;
+
   try {
     const supabase = getSupabaseAdmin();
     const body = await req.json();
-    const { listingId, reason, comment, userId } = body;
+    const { listingId, reason, comment } = body;
+    const author = await getAuthUser(req);
 
     if (!listingId) {
       return NextResponse.json({ success: false, message: 'Оголошення обовʼязкове.' }, { status: 400 });
@@ -49,9 +57,9 @@ export async function POST(req: NextRequest) {
       .insert({
         id,
         listingId,
-        userId: userId || null,
+        userId: author?.id || null,
         reason: reason || 'OTHER',
-        comment: comment || '',
+        comment: String(comment || '').slice(0, 2000),
         status: 'PENDING',
         createdAt: now,
       })

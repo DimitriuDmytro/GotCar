@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requireAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
-export async function POST(request: NextRequest) {
+export async function POST(req: NextRequest) {
   try {
+    const denied = await requireAdmin(req);
+    if (denied) return denied;
+
     const apiKey = process.env.ANTHROPIC_API_KEY;
     if (!apiKey) {
       return NextResponse.json(
@@ -15,7 +19,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const body = await request.json().catch(() => ({}));
+    const body = await req.json().catch(() => ({}));
     const {
       brand = '',
       model = '',
@@ -29,25 +33,26 @@ export async function POST(request: NextRequest) {
       extraDetails = '',
     } = body;
 
+    const facts = [
+      `Марка та модель: ${brand} ${model}`,
+      year && `Рік випуску: ${year}`,
+      mileage && `Пробіг: ${mileage} км`,
+      engineVolume && `Двигун: ${engineVolume} ${fuelType}`,
+      gearbox && `Коробка передач: ${gearbox}`,
+      condition && `Стан (зі слів продавця): ${condition}`,
+      features?.length && `Комплектація: ${Array.isArray(features) ? features.join(', ') : features}`,
+      extraDetails && `Додатково: ${extraDetails}`,
+    ].filter(Boolean);
+
     const userPrompt = `
-Склади привабливий, структурований та професійний опис автомобіля українською мовою для публікації на преміальній автомобільній платформі GotCar.
+Напиши опис автомобіля українською для оголошення на GotCar.
 
-Дані про автомобіль:
-- Марка та модель: ${brand} ${model}
-- Рік випуску: ${year}
-- Пробіг: ${mileage} тис. км
-- Двигун: ${engineVolume} (${fuelType})
-- Коробка передач: ${gearbox}
-- Стан: ${condition || 'Відмінний'}
-- Комплектація / опції: ${Array.isArray(features) ? features.join(', ') : features}
-- Додаткові особливості: ${extraDetails || 'Офіційне обслуговування, перевірений стан'}
+Дані:
+${facts.map((f) => `- ${f}`).join('\n')}
 
-Вимоги до тексту:
-1. Захоплюючий вступ із підкресленням статусу та надійності моделі.
-2. Короткий список ключових переваг (булети).
-3. Технічний стан та юридична чистота (перевірка VIN, готовність до будь-яких діагностик).
-4. Заклик до дії (запис на перегляд та тест-драйв через платформу GotCar).
-Текст має бути лаконічним, діловим, без надмірної води.
+Використовуй лише наведені дані. Якщо чогось немає у списку (історія обслуговування, стан, перевірки, кількість власників), не згадуй про це.
+Обсяг: 80–150 слів. Спершу одне речення про те, кому підійде це авто, потім 3–5 пунктів списком із головним про авто, наприкінці запрошення зателефонувати або написати менеджеру.
+Пиши просто, без вигуків і рекламних кліше. Поверни лише текст опису.
 `.trim();
 
     const anthropicResponse = await fetch('https://api.anthropic.com/v1/messages', {
@@ -58,8 +63,9 @@ export async function POST(request: NextRequest) {
         'anthropic-version': '2023-06-01',
       },
       body: JSON.stringify({
-        model: 'claude-3-5-sonnet-20241022',
-        max_tokens: 1024,
+        model: 'claude-opus-5-5',
+        max_tokens: 16000,
+        output_config: { effort: 'low' },
         messages: [{ role: 'user', content: userPrompt }],
       }),
     });
@@ -77,8 +83,15 @@ export async function POST(request: NextRequest) {
     }
 
     const anthropicData = await anthropicResponse.json();
-    const generatedText =
-      anthropicData?.content?.[0]?.text || 'Не вдалося сформувати опис.';
+    const generatedText = (anthropicData?.content || [])
+      .filter((block: any) => block.type === 'text')
+      .map((block: any) => block.text)
+      .join('')
+      .trim();
+
+    if (!generatedText || anthropicData.stop_reason === 'refusal') {
+      return NextResponse.json({ success: false, error: 'Не вдалося сформувати опис.' }, { status: 502 });
+    }
 
     return NextResponse.json({
       success: true,

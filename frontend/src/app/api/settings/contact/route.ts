@@ -1,5 +1,7 @@
-import { NextResponse } from 'next/server';
+import { revalidateTag } from 'next/cache';
+import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabaseServer';
+import { requireAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,8 +22,11 @@ export async function GET() {
   }
 }
 
-export async function PUT(req: Request) {
+export async function PUT(req: NextRequest) {
   try {
+    const denied = await requireAdmin(req);
+    if (denied) return denied;
+
     const supabase = getSupabaseAdmin();
     const body = await req.json();
     const now = new Date().toISOString();
@@ -45,6 +50,7 @@ export async function PUT(req: Request) {
       .single();
 
     if (error) throw error;
+    revalidateTag('settings');
     return NextResponse.json({ success: true, settings: data });
   } catch (error: any) {
     return NextResponse.json({ success: false, message: error.message }, { status: 500 });

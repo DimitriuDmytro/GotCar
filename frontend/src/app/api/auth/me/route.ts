@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
       .eq('id', decoded.id)
       .maybeSingle();
 
-    if (error || !user) {
+    if (error || !user || user.status === 'BLOCKED') {
       return NextResponse.json({ success: false, message: 'Користувача не знайдено.' }, { status: 404 });
     }
 

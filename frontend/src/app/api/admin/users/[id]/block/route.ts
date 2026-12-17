@@ -47,7 +47,7 @@ export async function PATCH(
       .from('User')
       .update({ status: nextStatus, updatedAt: new Date().toISOString() })
       .eq('id', targetUserId)
-      .select()
+      .select('id, email, phone, role, status, updatedAt')
       .single();
 
     if (error) throw error;

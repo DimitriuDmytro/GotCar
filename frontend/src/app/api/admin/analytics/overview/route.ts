@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabaseServer';
+import { requireAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
   try {
+    const denied = await requireAdmin(req);
+    if (denied) return denied;
+
     const supabase = getSupabaseAdmin();
     const { searchParams } = new URL(req.url);
     const period = searchParams.get('period') || '30d';
@@ -29,7 +33,6 @@ export async function GET(req: NextRequest) {
       { data: submissions },
       { data: vinChecks },
       { data: events },
-      { count: totalUsersCount },
       { count: allTimeViewsCount },
     ] = await Promise.all([
       supabase
@@ -56,7 +59,6 @@ export async function GET(req: NextRequest) {
         .gte('createdAt', periodStartIso)
         .order('createdAt', { ascending: false })
         .limit(2000),
-      supabase.from('User').select('*', { count: 'exact', head: true }),
       supabase.from('PageView').select('*', { count: 'exact', head: true }),
     ]);
 
@@ -111,8 +113,8 @@ export async function GET(req: NextRequest) {
     const totalSubmissions = subList.length;
     const totalVinChecks = vinList.length;
     const totalViews = pvList.length > 0 ? pvList.length : (allTimeViewsCount || 0);
-    const totalVisitors = Math.max(uniqueVisitorsAll.size, totalUsersCount || 0, totalViews > 0 ? 1 : 0);
-    const onlineNow = Math.max(1, onlineVisitors.size);
+    const totalVisitors = uniqueVisitorsAll.size;
+    const onlineNow = onlineVisitors.size;
 
     const conversionRate = totalVisitors > 0
       ? Number((((totalContacts + totalSubmissions) / totalVisitors) * 100).toFixed(1))
@@ -226,13 +228,6 @@ export async function GET(req: NextRequest) {
         percentage: totalViews > 0 ? Math.round((item.views / totalViews) * 100) : 0,
       }));
 
-    if (topPages.length === 0) {
-      topPages.push(
-        { path: '/', title: 'Головна', views: totalViews, visitors: totalVisitors, percentage: 60 },
-        { path: '/cars', title: 'Каталог авто', views: totalCarViews, visitors: Math.max(1, Math.round(totalVisitors * 0.7)), percentage: 40 }
-      );
-    }
-
     // Traffic Sources
     const refMap: Record<string, number> = {
       'Прямий (Direct)': 0,
@@ -252,8 +247,8 @@ export async function GET(req: NextRequest) {
 
     const trafficSources = Object.entries(refMap).map(([name, count]) => ({
       name,
-      count: totalViews > 0 ? count : (name === 'Прямий (Direct)' ? 1 : 0),
-      percentage: totalViews > 0 ? Math.round((count / totalViews) * 100) : (name === 'Прямий (Direct)' ? 100 : 0),
+      count,
+      percentage: totalViews > 0 ? Math.round((count / totalViews) * 100) : 0,
     }));
 
     // Devices
@@ -271,8 +266,8 @@ export async function GET(req: NextRequest) {
 
     const devices = Object.entries(devMap).map(([name, count]) => ({
       name,
-      count: totalViews > 0 ? count : (name === 'Компʼютери (Desktop)' ? 1 : 0),
-      percentage: totalViews > 0 ? Math.round((count / totalViews) * 100) : (name === 'Компʼютери (Desktop)' ? 100 : 0),
+      count,
+      percentage: totalViews > 0 ? Math.round((count / totalViews) * 100) : 0,
     }));
 
     // Browsers
@@ -285,8 +280,8 @@ export async function GET(req: NextRequest) {
 
     const browsers = Object.entries(brMap).map(([name, count]) => ({
       name,
-      count: totalViews > 0 ? count : (name === 'Chrome' ? 1 : 0),
-      percentage: totalViews > 0 ? Math.round((count / totalViews) * 100) : (name === 'Chrome' ? 100 : 0),
+      count,
+      percentage: totalViews > 0 ? Math.round((count / totalViews) * 100) : 0,
     }));
 
     // Activity Feed (merged 20 most recent events)

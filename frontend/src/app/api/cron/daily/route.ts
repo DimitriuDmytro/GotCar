@@ -2,33 +2,14 @@ import { NextRequest, NextResponse } from 'next/server';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET(request: NextRequest) {
-  try {
-    const authHeader = request.headers.get('authorization');
-    const cronSecret = process.env.CRON_SECRET;
-
-    if (cronSecret) {
-      if (!authHeader || authHeader !== `Bearer ${cronSecret}`) {
-        return NextResponse.json(
-          { error: 'Unauthorized: Invalid or missing CRON_SECRET token' },
-          { status: 401 }
-        );
-      }
-    }
-
-    // Auto-discount logic & daily digest trigger
-    const now = new Date().toISOString();
-    
-    // In production, Supabase or database update can be triggered here
-    return NextResponse.json({
-      success: true,
-      message: 'Daily cron job (auto-discount & AI digest trigger) completed successfully.',
-      timestamp: now,
-    });
-  } catch (error: any) {
-    return NextResponse.json(
-      { error: 'Internal Server Error', message: error.message },
-      { status: 500 }
-    );
+/**
+ * Щоденне завдання (автознижки, дайджест) ще не реалізоване. Маршрут лишається, бо на нього
+ * посилається розклад у vercel.json, і чесно повідомляє, що нічого не зробив.
+ */
+export async function GET(req: NextRequest) {
+  const secret = process.env.CRON_SECRET;
+  if (!secret || req.headers.get('authorization') !== `Bearer ${secret}`) {
+    return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
   }
+  return NextResponse.json({ success: true, implemented: false });
 }

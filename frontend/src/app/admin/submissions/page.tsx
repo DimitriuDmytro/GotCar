@@ -152,11 +152,7 @@ function AdminSubmissionsContent() {
     );
 
     try {
-      await fetch(`/api/submissions/${selectedSubDetails.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ photos: JSON.stringify(updated) }),
-      });
+      await api.adminUpdateSubmission(selectedSubDetails.id, { photos: JSON.stringify(updated) });
     } catch (e) {
       console.error('Failed to sync reordered photos:', e);
     }
