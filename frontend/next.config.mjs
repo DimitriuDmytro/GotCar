@@ -20,7 +20,16 @@ const nextConfig = {
     ];
   },
   async redirects() {
-    return [{ source: '/contacts', destination: '/contact', permanent: true }];
+    return [
+      { source: '/contacts', destination: '/contact', permanent: true },
+      { source: '/admin/chat', destination: '/admin/messages', permanent: false },
+    ];
+  },
+  async rewrites() {
+    return {
+      // Старі адреси оголошень за id: окрема динамічна сторінка відповідає редиректом на нову адресу.
+      beforeFiles: [{ source: '/cars/:id(lst_[a-z0-9]+)', destination: '/car-link/:id' }],
+    };
   },
 };
 

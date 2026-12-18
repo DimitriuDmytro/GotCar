@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound, permanentRedirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import { CompareButton, FavoriteButton } from '@/components/cards/CarActions';
 import { VehicleCard } from '@/components/cards/VehicleCard';
 import { CarContact, TrackView } from '@/components/car/CarContact';
@@ -67,7 +67,8 @@ export default async function CarPage({ params }: Props) {
   const id = decodeURIComponent(params.id);
   const details = await getCar(id);
   if (!details) notFound();
-  if (id !== details.card.slug) permanentRedirect(carHref(details.card));
+  // Редиректу тут немає навмисно: ця сторінка кешується, а закешований редирект втрачає адресу.
+  // Старі посилання за id перехоплює /car-link (див. next.config.mjs), решту зводить canonical.
 
   const { card: car, photos, videos, raw } = details;
   const similar = await getSimilarCars(car);
