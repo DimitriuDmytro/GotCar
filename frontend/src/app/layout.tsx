@@ -23,7 +23,7 @@ const onest = Onest({
 });
 
 const DESCRIPTION =
-  'Вживані авто в Україні з чесним описом: пробіг, ДТП, розмитнення та стан вказані в кожному оголошенні. Купити або продати авто з GotCar.';
+  'Вживані авто в Україні з чесним описом: пробіг, ДТП і розмитнення вказані в кожному оголошенні. Купити або продати авто з GotCar.';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -37,9 +37,9 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'uk_UA',
     siteName: SITE_NAME,
-    images: [{ url: '/icon-512.png', width: 512, height: 512, alt: 'GotCar, вживані авто з чесним описом' }],
+    images: [{ url: '/og.png', width: 1200, height: 630, alt: 'GotCar, вживані авто з чесним описом' }],
   },
-  twitter: { card: 'summary' },
+  twitter: { card: 'summary_large_image' },
   robots: {
     index: true,
     follow: true,

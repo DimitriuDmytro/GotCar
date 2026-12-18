@@ -1,25 +1,13 @@
-import { MetadataRoute } from 'next';
+import type { MetadataRoute } from 'next';
+import { SITE_URL } from '@/lib/site';
 
+/**
+ * Закриваємо лише те, що нема сенсу обходити. Кабінет, обране й порівняння мають власний noindex,
+ * а сторінки фільтрів каталогу закриті метатегом, тому тут їх не згадуємо: інакше Google його не побачить.
+ */
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://gotcar.com.ua';
-
   return {
-    rules: [
-      {
-        userAgent: '*',
-        allow: '/',
-        disallow: [
-          '/admin',
-          '/admin/',
-          '/profile',
-          '/profile/',
-          '/messages',
-          '/messages/',
-          '/api/',
-        ],
-      },
-    ],
-    sitemap: `${baseUrl}/sitemap.xml`,
-    host: baseUrl,
+    rules: [{ userAgent: '*', allow: '/', disallow: ['/admin', '/api/'] }],
+    sitemap: `${SITE_URL}/sitemap.xml`,
   };
 }

@@ -16,7 +16,7 @@ const ROWS: { label: string; value: (c: CarCard) => string; best?: (cars: CarCar
   { label: 'Коробка', value: (c) => c.gearbox },
   { label: 'Привід', value: (c) => c.driveType },
   { label: 'Кузов', value: (c) => bodyLabel(c.bodyType) },
-  { label: 'ДТП', value: (c) => (c.hasAccident ? 'Було, деталі в оголошенні' : 'Не вказано') },
+  { label: 'ДТП', value: (c) => (c.hasAccident ? 'Було, деталі в оголошенні' : 'Продавець не заявляв') },
   { label: 'Розмитнення', value: (c) => (c.isCustomsCleared ? 'Розмитнене' : 'Не розмитнене') },
   { label: 'Місто', value: (c) => c.city },
 ];

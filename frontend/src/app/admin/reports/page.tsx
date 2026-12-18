@@ -5,6 +5,14 @@ import Link from 'next/link';
 import { Flag, CheckCircle, XCircle, ExternalLink } from 'lucide-react';
 import { api } from '@/lib/api';
 
+const REASONS: Record<string, string> = {
+  WRONG_INFO: 'Опис не відповідає дійсності',
+  ALREADY_SOLD: 'Авто вже продане',
+  WRONG_PRICE: 'Неправильна ціна',
+  INCORRECT_VIN: 'Неправильний VIN-код',
+  OTHER: 'Інше',
+};
+
 export default function AdminReportsPage() {
   const [reports, setReports] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -85,7 +93,7 @@ export default function AdminReportsPage() {
                       </Link>
                     </td>
                     <td className="p-4 font-semibold text-amber-400">
-                      {r.reason}
+                      {REASONS[r.reason] || r.reason}
                     </td>
                     <td className="p-4 max-w-xs truncate">{r.comment}</td>
                     <td className="p-4 text-[#8491A5]">

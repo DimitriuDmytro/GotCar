@@ -2,7 +2,6 @@
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { api } from '@/lib/api';
-import { disconnectSocket } from '@/lib/socket';
 
 interface User {
   id: string;
@@ -60,11 +59,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (res.success && res.user) {
         setUser(res.user);
       }
-    } catch (err) {
-      console.warn('Session expired or invalid token');
-      localStorage.removeItem('godcar_token');
+    } catch (err: any) {
+      // Виходимо лише тоді, коли сервер сам відхилив сесію. Обрив звʼязку не повинен розлогінювати.
+      if (err?.status === 401 || err?.status === 403 || err?.status === 404) {
+        localStorage.removeItem('godcar_token');
+        setToken(null);
+      }
       setUser(null);
-      setToken(null);
     } finally {
       setIsLoading(false);
     }
@@ -98,7 +99,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     localStorage.removeItem('godcar_token');
     setUser(null);
     setToken(null);
-    disconnectSocket();
     window.location.href = '/';
   };
 

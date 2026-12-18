@@ -49,7 +49,7 @@ export async function apiRequest<T = any>(
   }));
 
   if (!response.ok) {
-    throw new Error(data.message || 'Сталася помилка при виконанні запиту.');
+    throw Object.assign(new Error(data.message || 'Сталася помилка при виконанні запиту.'), { status: response.status });
   }
 
   return data;

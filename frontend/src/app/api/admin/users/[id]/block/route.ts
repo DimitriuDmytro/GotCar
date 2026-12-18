@@ -31,6 +31,10 @@ export async function PATCH(
     }
 
     const targetUserId = params.id;
+    // Інакше адміністратор одним кліком закриває собі доступ, і відновити його можна лише через базу.
+    if (targetUserId === decoded.id) {
+      return NextResponse.json({ success: false, message: 'Не можна заблокувати власний акаунт.' }, { status: 400 });
+    }
     const { data: targetUser } = await supabase
       .from('User')
       .select('id, status')

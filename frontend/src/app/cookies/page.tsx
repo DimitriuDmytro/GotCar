@@ -1,30 +1,47 @@
-'use client';
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { LegalPage } from '@/components/common/LegalPage';
 
-import React from 'react';
+const title = 'Cookies та дані у браузері';
+const description = 'Що сайт GotCar зберігає у вашому браузері, навіщо це потрібно і як це видалити.';
+
+export const metadata: Metadata = {
+  title,
+  description,
+  alternates: { canonical: '/cookies' },
+  openGraph: { title, description, url: '/cookies', images: ['/og.png'] },
+};
 
 export default function CookiesPage() {
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-6">
-      <div className="bg-white p-8 sm:p-12 rounded-3xl border border-slate-200/80 shadow-premium space-y-6 text-slate-700 text-sm leading-relaxed">
-        <h1 className="text-3xl font-black text-[#080D18]">Політика файлів Cookie</h1>
-        <p className="text-xs text-slate-400">Останнє оновлення: 2026 рік</p>
+    <LegalPage title={title} path="/cookies" updated="грудень 2026">
+      <section>
+        <h2>Коротко</h2>
+        <p>
+          GotCar не ставить рекламних cookies і не підключає сторонні лічильники. Щоб сайт працював, ми зберігаємо кілька
+          записів у памʼяті вашого браузера.
+        </p>
+      </section>
 
-        <section className="space-y-2">
-          <h2 className="text-lg font-bold text-[#080D18]">1. Що таке файли Cookie</h2>
-          <p>
-            Cookie — це невеликі текстові файли, які зберігаються у вашому браузері під час відвідування сайту для запамʼятовування ваших уподобань, стану авторизації та обраних параметрів фільтрації.
-          </p>
-        </section>
+      <section>
+        <h2>Що саме зберігається</h2>
+        <ul>
+          <li><strong>Вхід у кабінет.</strong> Ключ сесії, щоб не вводити пароль на кожній сторінці. Діє 7 днів.</li>
+          <li><strong>Обране та порівняння.</strong> Поки ви не увійшли в кабінет, списки лежать тільки у браузері.</li>
+          <li><strong>Номер відвідувача.</strong> Випадковий набір символів, щоб рахувати перегляди без повторів.</li>
+        </ul>
+      </section>
 
-        <section className="space-y-2">
-          <h2 className="text-lg font-bold text-[#080D18]">2. Які типи Cookie використовуються</h2>
-          <ul className="list-disc pl-5 space-y-1.5 text-xs">
-            <li><strong>Обовʼязкові:</strong> необхідні для підтримки сесії користувача та безпеки.</li>
-            <li><strong>Функціональні:</strong> збереження списку порівняння, обраних автомобілів та мовних налаштувань.</li>
-            <li><strong>Аналітичні:</strong> для аналізу популярності брендів та покращення зручності сайту.</li>
-          </ul>
-        </section>
-      </div>
-    </div>
+      <section>
+        <h2>Як це видалити</h2>
+        <p>
+          Очистіть дані сайту в налаштуваннях браузера. Після цього ви вийдете з кабінету, а обране, збережене без входу,
+          зникне.
+        </p>
+        <p>
+          Про решту даних читайте в <Link href="/privacy" className="link">політиці конфіденційності</Link>.
+        </p>
+      </section>
+    </LegalPage>
   );
 }

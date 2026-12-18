@@ -797,14 +797,19 @@ function CreateListingForm() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#8491A5] mb-1.5">Пробіг (тис. км) *</label>
+              <label className="block text-xs font-semibold text-[#8491A5] mb-1.5">Пробіг, км *</label>
               <input
                 type="number"
                 value={mileage}
                 onChange={(e) => setMileage(e.target.value)}
-                placeholder="напр. 45"
+                placeholder="напр. 188000"
                 className="w-full bg-[#080D18] border border-white/10 rounded-xl p-3 text-xs text-white font-mono"
               />
+              {Number(mileage) > 0 && Number(mileage) < 1000 && (
+                <p className="mt-1.5 text-xs text-amber-400">
+                  Зараз вказано {mileage} км. Якщо це тисячі, введіть {Number(mileage) * 1000}.
+                </p>
+              )}
             </div>
           </div>
         </div>

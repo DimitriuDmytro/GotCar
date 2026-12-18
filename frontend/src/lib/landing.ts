@@ -186,7 +186,7 @@ export function landingHrefFor(filters: CarFilters): string | null {
 export async function landingMetadata(key: LandingKey): Promise<Metadata> {
   const landing = await getLanding(key);
   if (!landing) return { title: 'Сторінку не знайдено', robots: { index: false } };
-  const description = `${landing.intro} Пробіг, ДТП і стан вказані в кожному оголошенні.`.trim();
+  const description = `${landing.intro} Пробіг, ДТП і розмитнення вказані в кожному оголошенні.`.trim();
   const photo = sortCars(landing.cars)[0]?.photos[0];
   return {
     title: landing.title,
