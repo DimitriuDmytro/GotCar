@@ -21,7 +21,7 @@ const loadCars = unstable_cache(
   async (): Promise<CarCard[]> => {
     const rows: any[] = [];
     for (let from = 0; ; from += PAGE_SIZE) {
-      const { data, error } = await getSupabaseAdmin()
+      const { data, error } = await getSupabaseAdmin({ forCache: true })
         .from('Listing')
         .select(CARD_COLUMNS)
         .in('status', PUBLIC_STATUSES)
@@ -66,7 +66,7 @@ export interface CarDetails {
 const loadDetails = (id: string) =>
   unstable_cache(
     async (): Promise<CarDetails | null> => {
-      const { data, error } = await getSupabaseAdmin()
+      const { data, error } = await getSupabaseAdmin({ forCache: true })
         .from('Listing')
         .select('*, brand:Brand(name), model:Model(name), photos:ListingPhoto(url, isMain, order), videos:ListingVideo(url, order)')
         .eq('id', id)

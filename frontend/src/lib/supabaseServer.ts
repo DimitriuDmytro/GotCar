@@ -1,6 +1,11 @@
 import { createClient } from '@supabase/supabase-js';
 
-export function getSupabaseAdmin() {
+/**
+ * Звичайні запити йдуть повз кеш Next.js, інакше він зберіг би відповіді бази назавжди.
+ * `forCache: true` передають лише всередині unstable_cache: там Next і так не кешує fetch,
+ * а явний no-store зриває статичну генерацію сторінки.
+ */
+export function getSupabaseAdmin({ forCache = false }: { forCache?: boolean } = {}) {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL || '';
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
 
@@ -13,9 +18,6 @@ export function getSupabaseAdmin() {
       persistSession: false,
       autoRefreshToken: false,
     },
-    global: {
-      // Next.js інакше закешував би відповіді бази назавжди. Кешуванням керують unstable_cache і теги.
-      fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' }),
-    },
+    global: forCache ? {} : { fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' }) },
   });
 }

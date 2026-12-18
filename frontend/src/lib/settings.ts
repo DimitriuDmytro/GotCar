@@ -8,7 +8,7 @@ const CONTACT_KEYS = Object.keys(DEFAULT_CONTACTS) as (keyof ContactInfo)[];
 
 const loadContacts = unstable_cache(
   async (): Promise<ContactInfo> => {
-    const { data, error } = await getSupabaseAdmin()
+    const { data, error } = await getSupabaseAdmin({ forCache: true })
       .from('ContactSettings')
       .select(CONTACT_KEYS.join(', '))
       .eq('id', 'default')
@@ -36,16 +36,25 @@ export async function getContacts(): Promise<ContactInfo> {
   }
 }
 
-/** Автоматична націнка GotCar у доларах. 0, якщо її вимкнено в адмінці. */
-export async function getMarkupUsd(): Promise<number> {
-  try {
-    const { data } = await getSupabaseAdmin()
+const loadMarkupUsd = unstable_cache(
+  async (): Promise<number> => {
+    const { data, error } = await getSupabaseAdmin({ forCache: true })
       .from('SiteSettings')
       .select('usdToUahRate, showViewsToPublic')
       .eq('id', 'markup_config')
       .maybeSingle();
+    if (error) throw new Error(error.message);
     if (!data) return 100;
     return data.showViewsToPublic ? Math.max(0, Number(data.usdToUahRate) || 0) : 0;
+  },
+  ['markup-usd'],
+  { tags: ['settings'], revalidate: 300 }
+);
+
+/** Автоматична націнка GotCar у доларах. 0, якщо її вимкнено в адмінці. */
+export async function getMarkupUsd(): Promise<number> {
+  try {
+    return await loadMarkupUsd();
   } catch {
     return 100;
   }
